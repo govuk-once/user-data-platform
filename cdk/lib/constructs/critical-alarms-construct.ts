@@ -236,6 +236,7 @@ export class CriticalAlarms extends Construct {
 
     const usingMetrics: Record<string, cloudwatch.IMetric> = {};
     rules.forEach((rule, i) => {
+      GovUKTag.of(rule).DataClassification.OFFICIAL().PII.FALSE();
       rule.addTarget(new targets.SqsQueue(auditQueue));
       usingMetrics[`r${i}`] = new cloudwatch.Metric({
         namespace: 'AWS/Events',
