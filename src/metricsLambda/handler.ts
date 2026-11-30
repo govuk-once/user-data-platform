@@ -6,6 +6,8 @@ import {
   captureLambdaHandler,
   injectLambdaContext,
   udpErrorHandling,
+  zodValidator,
+  responseSanitiser,
   requireEnvVars,
 } from '@libs/utils';
 import { DynamoDBDocumentClient, ScanCommand } from '@aws-sdk/lib-dynamodb';
@@ -91,5 +93,7 @@ export const handler = middy()
       defaultContentType: 'application/json',
     }),
   )
+  .use(responseSanitiser({}))
   .use(udpErrorHandling(logger))
+  .use(zodValidator('metrics', logger))
   .handler(lambdaHandler);
