@@ -6,7 +6,7 @@ import * as iam from 'aws-cdk-lib/aws-iam';
 import * as dynamodb from 'aws-cdk-lib/aws-dynamodb';
 import * as apigateway from 'aws-cdk-lib/aws-apigateway';
 import * as ec2 from 'aws-cdk-lib/aws-ec2';
-import { Duration } from 'aws-cdk-lib';
+import { Duration, Tags } from 'aws-cdk-lib';
 import * as path from 'node:path';
 import { existsSync } from 'node:fs';
 import { getRemovalPolicy } from 'cdk/constants/environment';
@@ -97,7 +97,12 @@ export class LambdaApiConstruct extends Construct {
         : `${props.functionName}-${props.environment}`,
       cachingEnabled: props.cachingEnabled ?? false,
       checkovSuppressAWS116: props.checkovSuppressAWS116 ?? true,
-      reservedConcurrentExecutions: props.environment === 'dev' ? 2 : 50,
+      reservedConcurrentExecutions:
+        props.environment === 'dev'
+          ? 2
+          : props.environment === 'stag'
+            ? 45
+            : 50,
     };
   }
 
@@ -257,6 +262,10 @@ export class LambdaApiConstruct extends Construct {
       reservedConcurrentExecutions,
       codeSigningConfig: this.props.codeSigningConfig,
     });
+
+    if (process.env.GIT_COMMIT_SHA) {
+      Tags.of(this.function).add('GitCommitSha', process.env.GIT_COMMIT_SHA);
+    }
   }
 
   private buildEnvironmentVariables(
