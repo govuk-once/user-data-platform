@@ -2,6 +2,7 @@ import { Duration, Stack } from 'aws-cdk-lib';
 import * as cloudwatch from 'aws-cdk-lib/aws-cloudwatch';
 import * as events from 'aws-cdk-lib/aws-events';
 import * as targets from 'aws-cdk-lib/aws-events-targets';
+import * as kms from 'aws-cdk-lib/aws-kms';
 import * as logs from 'aws-cdk-lib/aws-logs';
 import * as sqs from 'aws-cdk-lib/aws-sqs';
 import { StringParameter } from 'aws-cdk-lib/aws-ssm';
@@ -17,6 +18,7 @@ import {
   JOURNEY_SLOS,
   SLO_MIN_REQUESTS,
 } from 'cdk/constants/slo';
+import { getRemovalPolicy } from 'cdk/constants/environment';
 import { mainStackParameterNames } from 'cdk/constants/shared-parameters';
 import { AlarmRouting, AlarmSeverity } from './alarm-routing';
 
@@ -180,9 +182,21 @@ export class CriticalAlarms extends Construct {
       }),
     ]);
 
+    // Deliberately not the shared UDP key: this queue has to stay writable and
+    // readable when that key is the one being disabled or deleted.
+    const auditKey = new kms.Key(this, 'DataAtRiskEventsKey', {
+      description: `${this.resourcePrefix} data-at-risk events queue encryption key`,
+      enableKeyRotation: true,
+      rotationPeriod: Duration.days(90),
+      pendingWindow: Duration.days(30),
+      removalPolicy: getRemovalPolicy(props.environment),
+    });
+    GovUKTag.of(auditKey).DataClassification.OFFICIAL();
+
     const auditQueue = new sqs.Queue(this, 'DataAtRiskEvents', {
       queueName: `${this.resourcePrefix}-data-at-risk-events`,
-      encryption: sqs.QueueEncryption.SQS_MANAGED,
+      encryption: sqs.QueueEncryption.KMS,
+      encryptionMasterKey: auditKey,
       enforceSSL: true,
       retentionPeriod: Duration.days(14),
     });
