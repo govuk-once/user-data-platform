@@ -44,7 +44,14 @@ import {
   getLogRetentionPeriod,
   GovUkOnceEnvironments,
 } from 'cdk/constants/environment';
-import { mainStackParameterNames } from 'cdk/constants/shared-parameters';
+import {
+  identifierExchangeConsumerParameterName,
+  mainStackParameterNames,
+} from 'cdk/constants/shared-parameters';
+import {
+  IDENTIFIER_EXCHANGE_CONSUMER_NAME,
+  identifierExchangePrincipals,
+} from 'cdk/constants/identifier-exchange';
 import {
   ConsumerThrottleConfig,
   ConsumerUsagePlanConstruct,
@@ -398,6 +405,10 @@ export class MainStack extends Stack {
       },
     ]);
 
+    if (vpcEndpointId) {
+      this.createIdentifierExchangeParameter(stackPrefix, vpcEndpointId);
+    }
+
     GovUKTag.buriedOf(this, 'AWS679f53fac')
       .DataClassification.OFFICIAL()
       .PII.FALSE()
@@ -692,6 +703,48 @@ export class MainStack extends Stack {
         exportName: `${id}-${outputId}`,
       });
     }
+  }
+
+  /**
+   * What the identifier-exchange API needs to admit UDP as a consumer. Kept in
+   * SSM because stack outputs are printed in the public GitHub Actions logs. See
+   * docs/identifier-exchange.md.
+   */
+  private createIdentifierExchangeParameter(
+    stackPrefix: string,
+    vpcEndpointId: string,
+  ): void {
+    const principals: Record<string, { arn: string; endpoints: string[] }> = {};
+
+    for (const [name, { routeName, endpoints }] of Object.entries(
+      identifierExchangePrincipals,
+    )) {
+      const role = this.lambdaApiConstructs.find(
+        (lambdaApiConstruct) => lambdaApiConstruct.node.id === routeName,
+      )?.function.role;
+      if (!role) {
+        throw new Error(
+          `Identifier exchange principal ${name}: no lambda role for route ${routeName}`,
+        );
+      }
+
+      principals[name] = { arn: role.roleArn, endpoints };
+    }
+
+    const param = new StringParameter(this, 'IdentifierExchangeConsumer', {
+      parameterName: identifierExchangeConsumerParameterName(stackPrefix),
+      stringValue: this.toJsonString({
+        [IDENTIFIER_EXCHANGE_CONSUMER_NAME]: {
+          accountId: this.account,
+          vpcEndpointId,
+          principals,
+        },
+      }),
+      description:
+        'Entry for the identifier-exchange CONSUMERS configuration; add an externalId',
+    });
+
+    GovUKTag.of(param).DataClassification.OFFICIAL().PII.FALSE();
   }
 
   private createReleaseNotifications(environment: string): void {
