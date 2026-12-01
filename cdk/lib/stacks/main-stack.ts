@@ -41,6 +41,10 @@ import {
 } from 'cdk/constants/environment';
 import { mainStackParameterNames } from 'cdk/constants/shared-parameters';
 import {
+  IDENTIFIER_EXCHANGE_CONSUMER_NAME,
+  identifierExchangePrincipals,
+} from 'cdk/constants/identifier-exchange';
+import {
   ConsumerThrottleConfig,
   ConsumerUsagePlanConstruct,
 } from '../constructs/consumer-usage-plan-construct';
@@ -249,7 +253,7 @@ export class MainStack extends Stack {
       {
         signingProfiles: [signingProfile],
         untrustedArtifactOnDeployment:
-          lambda.UntrustedArtifactOnDeployment.WARN,
+          lambda.UntrustedArtifactOnDeployment.ENFORCE,
       },
     );
 
@@ -381,6 +385,10 @@ export class MainStack extends Stack {
         description: 'KMS Key ARN',
       },
     ]);
+
+    if (vpcEndpointId) {
+      this.createIdentifierExchangeOutputs(id, vpcEndpointId);
+    }
 
     GovUKTag.buriedOf(this, 'AWS679f53fac')
       .DataClassification.OFFICIAL()
@@ -589,6 +597,54 @@ export class MainStack extends Stack {
         exportName: `${id}-${outputId}`,
       });
     }
+  }
+
+  /**
+   * What the identifier-exchange API needs to admit UDP as a consumer. See
+   * docs/identifier-exchange.md.
+   */
+  private createIdentifierExchangeOutputs(
+    id: string,
+    vpcEndpointId: string,
+  ): void {
+    const principals: Record<string, { arn: string; endpoints: string[] }> = {};
+
+    for (const [name, { routeName, outputId, endpoints }] of Object.entries(
+      identifierExchangePrincipals,
+    )) {
+      const role = this.lambdaApiConstructs.find(
+        (lambdaApiConstruct) => lambdaApiConstruct.node.id === routeName,
+      )?.function.role;
+      if (!role) {
+        throw new Error(
+          `Identifier exchange principal ${name}: no lambda role for route ${routeName}`,
+        );
+      }
+
+      principals[name] = { arn: role.roleArn, endpoints };
+      this.createCfnOutputs(id, [
+        {
+          outputId,
+          value: role.roleArn,
+          description: `Role that calls identifier-exchange ${endpoints.join(', ')}`,
+        },
+      ]);
+    }
+
+    this.createCfnOutputs(id, [
+      {
+        outputId: 'IdentifierExchangeConsumer',
+        value: this.toJsonString({
+          [IDENTIFIER_EXCHANGE_CONSUMER_NAME]: {
+            accountId: this.account,
+            vpcEndpointId,
+            principals,
+          },
+        }),
+        description:
+          'Entry for the identifier-exchange CONSUMERS variable; add an externalId',
+      },
+    ]);
   }
 
   private createReleaseNotifications(environment: string): void {
