@@ -65,7 +65,7 @@ jobs:
             github.event_name == 'push' &&
             github.ref == 'refs/heads/main'
           }}
-        continues-on-error: true
+        continue-on-error: true
         env:
           SONAR_URL: ${{ secrets.SONAR_URL }}
           SONAR_TOKEN_UDP: ${{ secrets.SONAR_TOKEN_UDP }}
