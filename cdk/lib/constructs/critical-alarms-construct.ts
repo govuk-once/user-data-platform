@@ -114,7 +114,7 @@ export class CriticalAlarms extends Construct {
         slug: slo.alarmSlug,
         alertText: slo.alertText,
         detail:
-          `${slo.journey}: 5xx rate > ${thresholdPercent}% over both 1h and 5m ` +
+          `${slo.journey}: 5xx rate above ${thresholdPercent}% over both 1h and 5m ` +
           `(min ${SLO_MIN_REQUESTS} requests/h). Routes: ` +
           journeyRoutes.map((r) => `${r.method} ${r.path}`).join(', '),
         total,
@@ -134,7 +134,7 @@ export class CriticalAlarms extends Construct {
         AlarmSeverity.Critical,
       ),
       alarmDescription: this.description(
-        '🔴 DATA INTEGRITY: Saved user data cannot be read back correctly.',
+        'DATA INTEGRITY: Saved user data cannot be read back correctly.',
         'At least one KMS data-key decrypt or AES-GCM integrity failure in 5 minutes. ' +
           'Search Lambda logs for "DecryptionFailure" to see decryptStage and errorName.',
         'c5',
@@ -267,7 +267,7 @@ export class CriticalAlarms extends Construct {
         AlarmSeverity.Critical,
       ),
       alarmDescription: this.description(
-        '🔴 DATA AT RISK: A destructive change has been made to a critical UDP resource.',
+        'DATA AT RISK: A destructive change has been made to a critical UDP resource.',
         'KMS key disabled/scheduled for deletion/policy changed, DynamoDB table deleted, or PITR disabled. ' +
           `The CloudTrail event is on SQS queue ${auditQueue.queueName}.`,
         'c6',
@@ -305,9 +305,8 @@ export class CriticalAlarms extends Construct {
 
     this.createBurnRateAlarm({
       slug: 'c7-auth-failure',
-      alertText:
-        '🔴 AUTH FAILURE: UDP is rejecting most authenticated requests.',
-      detail: `403s > 50% of requests over both 15m and 5m (min ${SLO_MIN_REQUESTS} requests/15m).`,
+      alertText: 'AUTH FAILURE: UDP is rejecting most authenticated requests.',
+      detail: `403s above 50% of requests over both 15m and 5m (min ${SLO_MIN_REQUESTS} requests/15m).`,
       total,
       bad: forbidden,
       thresholdPercent: 50,
@@ -388,6 +387,16 @@ export class CriticalAlarms extends Construct {
     detail: string,
     anchor: string,
   ): string {
-    return `${alertText}\n${detail}\nRunbook: ${RUNBOOK_URL}#${anchor}`;
+    const text = `${alertText}\n${detail}\nRunbook: ${RUNBOOK_URL}#${anchor}`;
+    // CloudWatch rejects "restricted XML characters" (emoji and other
+    // characters outside the Basic Multilingual Plane, markup characters) in
+    // AlarmDescription. Fail at synth rather than mid-deploy.
+    const restricted = text.match(/[^\t\n\r -퟿-�]|[<>&]/u);
+    if (restricted) {
+      throw new Error(
+        `Alarm description contains restricted character ${JSON.stringify(restricted[0])}: ${text}`,
+      );
+    }
+    return text;
   }
 }
