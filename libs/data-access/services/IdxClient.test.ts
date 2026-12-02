@@ -26,7 +26,7 @@ describe('IdxClient', () => {
     region: 'eu-west-2',
     apiAccountId: '222222222222',
     apiUrl: 'https://abc123.execute-api.eu-west-2.amazonaws.com/v1/',
-    consumerRoleArn: 'arn:aws:iam::222222222222:role/consumer-udp-createUser',
+    consumerRoleArn: 'arn:aws:iam::222222222222:role/consumer-udp-create-user',
     externalId: 'external-id',
   };
   const linkInput = {
