@@ -65,9 +65,10 @@ export class DynamoDBIdentityService {
   ): Promise<CreateUserResult> {
     const pk = `app#${input.appId}`;
 
-    if (await this.findByPk(pk)) {
+    const existing = await this.findByPk(pk);
+    if (existing) {
       this.logger?.debug('User already exists', { pk });
-      return { udpId: '', created: false };
+      return { udpId: existing.udpId, created: false };
     }
 
     const udpId = uuidv4();

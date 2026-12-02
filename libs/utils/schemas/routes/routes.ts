@@ -119,6 +119,7 @@ export const routes: Record<string, RouteConfig> = {
       'dynamodb:Scan',
     ],
     authorizationScopes: ['udp/write'],
+    idxConsumer: true,
     method: 'POST',
     path: '/v1/user',
     summary: 'Create User Record',

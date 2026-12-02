@@ -161,3 +161,27 @@ export class OutOfSequenceError extends BaseUDPError {
     this.requestedAt = requestedAt;
   }
 }
+
+export class IdxRequestError extends BaseUDPError {
+  public operation: string;
+  public statusCode?: number;
+  public idxErrorCode?: string;
+  public idxRequestId?: string;
+
+  constructor(
+    message: string,
+    operation: string,
+    details: {
+      statusCode?: number;
+      idxErrorCode?: string;
+      idxRequestId?: string;
+    } = {},
+  ) {
+    super(message, UDP_ERROR_TYPES.INTERNAL_SERVER_ERROR);
+    this.name = 'IdxRequestError';
+    this.operation = operation;
+    this.statusCode = details.statusCode;
+    this.idxErrorCode = details.idxErrorCode;
+    this.idxRequestId = details.idxRequestId;
+  }
+}

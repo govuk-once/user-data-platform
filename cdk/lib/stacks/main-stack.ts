@@ -18,6 +18,11 @@ import { ApiGatewayConstruct } from '../constructs/api-gateway-construct';
 import { LambdaApiConstruct } from '../constructs/lambda-construct';
 import { AppConfigConstruct } from '../constructs/appconfig-construct';
 import { featureFlagsByEnvironment } from '../../constants/appconfig-feature-flags';
+import {
+  idxParameterName,
+  parseIdxConfig,
+  type IdxConnectionConfig,
+} from '../../constants/idx';
 import { WafConstruct } from '../constructs/waf-construct';
 import { MacieAccess } from '../macie/macie-access';
 
@@ -47,6 +52,12 @@ import {
 import { GovUKTag } from '@govuk-connect/tag';
 
 type RoutesConfig = Record<string, RouteConfig>;
+
+interface AppConfigIds {
+  applicationId: string;
+  environmentId: string;
+  profileId: string;
+}
 
 export interface MainStackProps extends StackProps {
   developerId?: string;
@@ -276,6 +287,11 @@ export class MainStack extends Stack {
       dynamoDbEndpointUrl,
       routes,
       codeSigningConfig,
+      appConfig: {
+        applicationId: this.appConfigApplicationId,
+        environmentId: this.appConfigEnvironmentId,
+        profileId: this.appConfigProfileId,
+      },
     });
     this.lambdas = this.lambdaApiConstructs.map(
       (lambdaApiConstruct) => lambdaApiConstruct.function,
@@ -437,6 +453,7 @@ export class MainStack extends Stack {
     dynamoDbEndpointUrl?: string;
     routes: RoutesConfig;
     codeSigningConfig: lambda.CodeSigningConfig;
+    appConfig: AppConfigIds;
   }): LambdaApiConstruct[] {
     const {
       developerId,
@@ -454,12 +471,21 @@ export class MainStack extends Stack {
       dynamoDbEndpointUrl,
       routes,
       codeSigningConfig,
+      appConfig,
     } = params;
+
+    const idxConfig = Object.values(routes).some((route) => route.idxConsumer)
+      ? this.lookupIdxConfig(environment)
+      : undefined;
 
     const lambdaApiConstructsList = [];
     for (const route of Object.values(routes)) {
       const routeQueue = route.queueName
         ? eventQueues.get(route.queueName)
+        : undefined;
+
+      const idxAccess = route.idxConsumer
+        ? this.buildIdxConsumerAccess(appConfig, idxConfig)
         : undefined;
 
       const lambdaConstruct = new LambdaApiConstruct(this, route.name, {
@@ -484,7 +510,14 @@ export class MainStack extends Stack {
           ...(dynamoDbEndpointUrl
             ? { DYNAMODB_ENDPOINT: dynamoDbEndpointUrl }
             : {}),
+          ...idxAccess?.environmentVariables,
         },
+        ...(idxAccess
+          ? {
+              roleName: `${developerId ? `${developerId}-` : ''}${route.name}-lambda-${environment}`,
+              additionalPolicyStatements: idxAccess.policyStatements,
+            }
+          : {}),
         ...(routeQueue
           ? {
               sqsQueueUrl: routeQueue.queueUrl,
@@ -509,6 +542,76 @@ export class MainStack extends Stack {
     }
 
     return lambdaApiConstructsList;
+  }
+
+  /**
+   * Looks up the IDX connection config (JSON) from SSM at synth time. Unset
+   * means the environment is not onboarded with IDX yet.
+   */
+  private lookupIdxConfig(
+    environment: string,
+  ): IdxConnectionConfig | undefined {
+    const parameterName = idxParameterName(environment);
+    return parseIdxConfig(
+      StringParameter.valueFromLookup(this, parameterName, '{}'),
+      parameterName,
+    );
+  }
+
+  /**
+   * Env vars and IAM for a Lambda that calls the identifier-exchange (IDX)
+   * service: read the AppConfig feature flags (enableIdx), and, once the
+   * environment is onboarded with IDX, read the consumer config secret and
+   * assume the IDX consumer role.
+   */
+  private buildIdxConsumerAccess(
+    appConfig: AppConfigIds,
+    idxConfig: IdxConnectionConfig | undefined,
+  ): {
+    environmentVariables: Record<string, string>;
+    policyStatements: iam.PolicyStatement[];
+  } {
+    const environmentVariables: Record<string, string> = {
+      APPCONFIG_APPLICATION_ID: appConfig.applicationId,
+      APPCONFIG_ENVIRONMENT_ID: appConfig.environmentId,
+      APPCONFIG_PROFILE_ID: appConfig.profileId,
+    };
+
+    const policyStatements = [
+      new iam.PolicyStatement({
+        actions: [
+          'appconfig:StartConfigurationSession',
+          'appconfig:GetLatestConfiguration',
+        ],
+        resources: [
+          this.formatArn({
+            service: 'appconfig',
+            resource: 'application',
+            resourceName: `${appConfig.applicationId}/environment/${appConfig.environmentId}/configuration/${appConfig.profileId}`,
+          }),
+        ],
+      }),
+    ];
+
+    if (idxConfig) {
+      environmentVariables.IDX_CONFIG_SECRET_ARN = idxConfig.configSecretArn;
+      policyStatements.push(
+        new iam.PolicyStatement({
+          actions: ['secretsmanager:GetSecretValue'],
+          resources: [idxConfig.configSecretArn],
+        }),
+        new iam.PolicyStatement({
+          actions: ['kms:Decrypt'],
+          resources: [idxConfig.configKeyArn],
+        }),
+        new iam.PolicyStatement({
+          actions: ['sts:AssumeRole'],
+          resources: [idxConfig.consumerRoleArn],
+        }),
+      );
+    }
+
+    return { environmentVariables, policyStatements };
   }
 
   private buildConsumerConfigs(

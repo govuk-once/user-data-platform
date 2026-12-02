@@ -10,10 +10,18 @@ export const featureFlagsByEnvironment: Record<string, AppConfigFeatureFlags> =
           name: 'Enable new identity flow',
           description: 'Turns on the new identity creation flow',
         },
+        enableIdx: {
+          name: 'Enable IDX',
+          description:
+            'Links new app users to their udpId in the identifier-exchange (IDX) service',
+        },
       },
       values: {
         enableNewIdentityFlow: {
           enabled: true,
+        },
+        enableIdx: {
+          enabled: false,
         },
       },
     },
@@ -24,9 +32,17 @@ export const featureFlagsByEnvironment: Record<string, AppConfigFeatureFlags> =
           name: 'Enable new identity flow',
           description: 'Turns on the new identity creation flow',
         },
+        enableIdx: {
+          name: 'Enable IDX',
+          description:
+            'Links new app users to their udpId in the identifier-exchange (IDX) service',
+        },
       },
       values: {
         enableNewIdentityFlow: {
+          enabled: false,
+        },
+        enableIdx: {
           enabled: false,
         },
       },
@@ -38,9 +54,17 @@ export const featureFlagsByEnvironment: Record<string, AppConfigFeatureFlags> =
           name: 'Enable new identity flow',
           description: 'Turns on the new identity creation flow',
         },
+        enableIdx: {
+          name: 'Enable IDX',
+          description:
+            'Links new app users to their udpId in the identifier-exchange (IDX) service',
+        },
       },
       values: {
         enableNewIdentityFlow: {
+          enabled: false,
+        },
+        enableIdx: {
           enabled: false,
         },
       },

@@ -9,11 +9,30 @@ import {
 } from '@aws-sdk/lib-dynamodb';
 import { mockClient } from 'aws-sdk-client-mock';
 import { IdentityRecordEntity } from 'libs/data-access/types/Entity';
+import { IdxRequestError } from '@libs/utils';
 
-vi.hoisted(() => {
+const { mockIsFeatureEnabled, mockLinkIdentifier } = vi.hoisted(() => {
   process.env['TABLE_NAME'] = 'test-table';
   process.env['IDENTITY_TABLE_NAME'] = 'identity-test-table';
+  process.env['IDX_CONFIG_SECRET_ARN'] =
+    'arn:aws:secretsmanager:eu-west-2:111111111111:secret:idx-config';
+  return {
+    mockIsFeatureEnabled: vi.fn(),
+    mockLinkIdentifier: vi.fn(),
+  };
 });
+
+vi.mock('@libs/utils', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@libs/utils')>()),
+  isFeatureEnabled: mockIsFeatureEnabled,
+}));
+
+vi.mock('@libs/data-access', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@libs/data-access')>()),
+  IdxClient: class {
+    linkIdentifier = mockLinkIdentifier;
+  },
+}));
 
 vi.mock('uuid', () => ({
   v4: vi.fn(() => 'mock-string-uuid4'),
@@ -40,6 +59,20 @@ describe('createItentityHandler', () => {
   beforeEach(() => {
     dynamoMock.reset();
     vi.resetAllMocks();
+    mockIsFeatureEnabled.mockResolvedValue(false);
+  });
+
+  const createUserEvent = (appId: string): APIGatewayProxyEventV2 => ({
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    requestContext: {} as any,
+    isBase64Encoded: false,
+    rawPath: '/v1/user',
+    rawQueryString: '',
+    version: '2.0',
+    routeKey: 'POST /v1/user',
+    body: JSON.stringify({ appId }) as any,
   });
 
   describe('Create App User', () => {
@@ -156,6 +189,105 @@ describe('createItentityHandler', () => {
 
       expect(result.statusCode).toBe(204);
       expect(JSON.parse(result.body)).toMatchObject({});
+    });
+  });
+
+  describe('IDX enabled', () => {
+    const appId = '8538bc99-3596-4eb3-8101-263e70519315';
+    const udpId = 'mock-string-uuid4';
+    const existingUdpId = '0f8c2f5e-9a51-4d63-9a5e-0c7c0b1c6b11';
+
+    beforeEach(() => {
+      mockIsFeatureEnabled.mockResolvedValue(true);
+    });
+
+    it('does not call IDX when the flag is off', async () => {
+      mockIsFeatureEnabled.mockResolvedValue(false);
+      dynamoMock.on(QueryCommand).resolves({ Items: [] });
+      dynamoMock.on(PutCommand).resolves({});
+
+      const result = await handler(createUserEvent(appId), mockContext);
+
+      expect(result.statusCode).toBe(204);
+      expect(mockIsFeatureEnabled).toHaveBeenCalledWith(
+        'enableIdx',
+        expect.anything(),
+      );
+      expect(mockLinkIdentifier).not.toHaveBeenCalled();
+    });
+
+    it('links a newly created user to the minted udpId', async () => {
+      dynamoMock.on(QueryCommand).resolves({ Items: [] });
+      dynamoMock.on(PutCommand).resolves({});
+      mockLinkIdentifier.mockResolvedValue({ created: true });
+
+      const result = await handler(createUserEvent(appId), mockContext);
+
+      expect(result.statusCode).toBe(204);
+      expect(JSON.parse(result.body)).toEqual({});
+      expect(dynamoMock.commandCalls(PutCommand)).toHaveLength(1);
+      expect(mockLinkIdentifier).toHaveBeenCalledWith({
+        service: 'app',
+        serviceId: appId,
+        linkedService: 'udp',
+        linkedServiceId: udpId,
+      });
+    });
+
+    it('re-links an existing user with their existing udpId', async () => {
+      dynamoMock.on(QueryCommand).resolves({
+        Items: [
+          {
+            pk: `app#${appId}`,
+            sk: existingUdpId,
+            serviceName: 'app',
+            serviceId: appId,
+            udpId: existingUdpId,
+          },
+        ],
+      });
+      mockLinkIdentifier.mockResolvedValue({ created: false });
+
+      const result = await handler(createUserEvent(appId), mockContext);
+
+      expect(result.statusCode).toBe(204);
+      expect(dynamoMock.commandCalls(PutCommand)).toHaveLength(0);
+      expect(mockLinkIdentifier).toHaveBeenCalledWith({
+        service: 'app',
+        serviceId: appId,
+        linkedService: 'udp',
+        linkedServiceId: existingUdpId,
+      });
+    });
+
+    it('returns a 500 when the IDX call fails', async () => {
+      dynamoMock.on(QueryCommand).resolves({ Items: [] });
+      dynamoMock.on(PutCommand).resolves({});
+      mockLinkIdentifier.mockRejectedValue(
+        new IdxRequestError(
+          'IDX linkIdentifier returned status 500',
+          'linkIdentifier',
+          { statusCode: 500 },
+        ),
+      );
+
+      const result = await handler(createUserEvent(appId), mockContext);
+
+      expect(result.statusCode).toBe(500);
+      expect(JSON.parse(result.body)).toMatchObject({
+        errorCode: 500,
+        errorType: 'INTERNAL_SERVER_ERROR',
+      });
+    });
+
+    it('does not call IDX when the DynamoDB write fails', async () => {
+      dynamoMock.on(QueryCommand).resolves({ Items: [] });
+      dynamoMock.on(PutCommand).rejects(new Error('DB Failure'));
+
+      const result = await handler(createUserEvent(appId), mockContext);
+
+      expect(result.statusCode).toBe(500);
+      expect(mockLinkIdentifier).not.toHaveBeenCalled();
     });
   });
 });
