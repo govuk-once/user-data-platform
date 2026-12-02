@@ -38,7 +38,7 @@ export async function isFeatureEnabled(
       environment,
       transform: 'json',
       maxAge: options.maxAge ?? DEFAULT_MAX_AGE_SECONDS,
-    })) as FeatureFlagValues | undefined;
+    })) as unknown as FeatureFlagValues | undefined;
 
     return flags?.[flag]?.enabled === true;
   } catch (error) {
