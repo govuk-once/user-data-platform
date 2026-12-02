@@ -13,6 +13,10 @@ export const identifierExchangePrincipals: Record<
   string,
   { routeName: string; endpoints: string[] }
 > = {
+  createUser: {
+    routeName: 'createUser',
+    endpoints: ['linkIdentifier'],
+  },
   exchange: {
     routeName: 'exchangeIdentity',
     endpoints: ['exchangeIdentifier'],
