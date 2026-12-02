@@ -421,7 +421,7 @@ export class VpcConstruct extends Construct {
     this.appConfigDataEndpoint = this.vpc.addInterfaceEndpoint(
       'AppConfigDataEndpoint',
       {
-        service: ec2.InterfaceVpcEndpointAwsService.APP_CONFIGDATA,
+        service: ec2.InterfaceVpcEndpointAwsService.APPCONFIGDATA,
         securityGroups: [this.vpcEndpointSecurityGroup],
         privateDnsEnabled: true,
         subnets: {
