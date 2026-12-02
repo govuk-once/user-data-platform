@@ -106,7 +106,10 @@ describe('Identity Service', () => {
         Limit: 1,
       });
       expect(dynamoMock.commandCalls(PutCommand).length).toEqual(0);
-      expect(result).toEqual({ created: false, udpId: '' });
+      expect(result).toEqual({
+        created: false,
+        udpId: mockAppIdentityRecord.udpId,
+      });
     });
 
     it('should throw the underlying error from a repository failure', async () => {

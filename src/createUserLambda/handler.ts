@@ -2,7 +2,7 @@ import middy from '@middy/core';
 import jsonBodyParser from '@middy/http-json-body-parser';
 import httpResponseSerializer from '@middy/http-response-serializer';
 import type { APIGatewayProxyEventV2 } from 'aws-lambda';
-import { ServiceFactory, IdentityInput } from '@libs/data-access';
+import { ServiceFactory, IdentityInput, IdxClient } from '@libs/data-access';
 import {
   getTracer,
   captureLambdaHandler,
@@ -13,6 +13,9 @@ import {
   CreateUserRequest,
   CreateUserResponse,
   requireEnvVars,
+  isFeatureEnabled,
+  MissingEnvironmentVariablesError,
+  UDP_ERROR_TYPES,
 } from '@libs/utils';
 
 const { TABLE_NAME, IDENTITY_TABLE_NAME } = requireEnvVars(
@@ -38,12 +41,53 @@ const factory = new ServiceFactory({
   logger,
 });
 
+let idxClient: IdxClient | undefined;
+
+const getIdxClient = (): IdxClient => {
+  if (!idxClient) {
+    const configSecretArn = process.env.IDX_CONFIG_SECRET_ARN;
+    if (!configSecretArn) {
+      throw new MissingEnvironmentVariablesError(
+        'IDX is enabled but IDX_CONFIG_SECRET_ARN is not set',
+        UDP_ERROR_TYPES.INTERNAL_SERVER_ERROR,
+        ['IDX_CONFIG_SECRET_ARN'],
+      );
+    }
+    idxClient = new IdxClient({
+      configSecretArn,
+      logger,
+      roleSessionName: serviceName,
+    });
+  }
+  return idxClient;
+};
+
 export const lambdaHandler = async (event: APIGatewayProxyEventV2) => {
   const input = {
     ...(event.body as unknown as CreateUserRequest),
   } as unknown as IdentityInput;
 
-  await factory.getService('identity').createAppUser(input);
+  // The udpId is minted (or the existing one returned) in DynamoDB either way,
+  // so the rest of UDP keeps working while identity moves to IDX.
+  const { udpId, created } = await factory
+    .getService('identity')
+    .createAppUser(input);
+
+  if (await isFeatureEnabled('enableIdx', { logger })) {
+    // Re-linking an existing user is safe: IDX returns 200 for an existing
+    // link, which also repairs a previous attempt that failed after the
+    // DynamoDB write.
+    const { created: linkCreated } = await getIdxClient().linkIdentifier({
+      service: 'app',
+      serviceId: input.appId,
+      linkedService: 'udp',
+      linkedServiceId: udpId,
+    });
+    logger.info('Linked app user to udp in IDX', {
+      userCreated: created,
+      linkCreated,
+    });
+  }
 
   return {
     statusCode: 204,

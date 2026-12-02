@@ -13,6 +13,13 @@ export { DynamoDbDataService } from './services/DynamoDbDataService';
 export { DynamoDBIdentityService } from './services/DynamoDbIdentityService';
 export { SarService } from './services/SarService';
 export { EncryptionService } from './services/EncryptionService';
+export { IdxClient } from './services/IdxClient';
+export type {
+  IdxClientOptions,
+  IdxConsumerConfig,
+  LinkIdentifierInput,
+  LinkIdentifierResult,
+} from './services/IdxClient';
 
 // Factories
 export * from './factory/ServiceFactory';

@@ -47,6 +47,7 @@ export class VpcConstruct extends Construct {
   public sqsEndpoint!: ec2.InterfaceVpcEndpoint;
   public ecrDockerEndpoint!: ec2.InterfaceVpcEndpoint;
   public stsEndpoint!: ec2.InterfaceVpcEndpoint;
+  public appConfigDataEndpoint!: ec2.InterfaceVpcEndpoint;
   public nacl!: ec2.NetworkAcl;
   public flowLogGroup!: logs.LogGroup;
   public flowLogBucket!: s3.Bucket;
@@ -415,6 +416,19 @@ export class VpcConstruct extends Construct {
         subnetType: ec2.SubnetType.PRIVATE_ISOLATED,
       },
     });
+
+    // Lambdas read feature flags from AppConfig at runtime.
+    this.appConfigDataEndpoint = this.vpc.addInterfaceEndpoint(
+      'AppConfigDataEndpoint',
+      {
+        service: ec2.InterfaceVpcEndpointAwsService.APP_CONFIGDATA,
+        securityGroups: [this.vpcEndpointSecurityGroup],
+        privateDnsEnabled: true,
+        subnets: {
+          subnetType: ec2.SubnetType.PRIVATE_ISOLATED,
+        },
+      },
+    );
   }
 
   private setupPrivateIsolatedNacl() {
