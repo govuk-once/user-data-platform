@@ -21,7 +21,7 @@ export const featureFlagsByEnvironment: Record<string, AppConfigFeatureFlags> =
           enabled: true,
         },
         enableIdx: {
-          enabled: false,
+          enabled: true,
         },
       },
     },
