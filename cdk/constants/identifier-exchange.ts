@@ -7,13 +7,14 @@ export const IDENTIFIER_EXCHANGE_CONSUMER_NAME = 'udp';
  * (identifier-exchange operationIds).
  *
  * Keyed by principal name, which becomes part of an IAM role name in the
- * exchange account, so keep it short: lower-case letters, digits and hyphens.
+ * exchange account, so keep it short: lower-case letters, digits and hyphens
+ * (identifier-exchange rejects anything else).
  */
 export const identifierExchangePrincipals: Record<
   string,
   { routeName: string; endpoints: string[] }
 > = {
-  createUser: {
+  'create-user': {
     routeName: 'createUser',
     endpoints: ['linkIdentifier'],
   },

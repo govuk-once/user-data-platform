@@ -496,7 +496,7 @@ export class MainStack extends Stack {
         : undefined;
 
       const idxAccess = route.idxConsumer
-        ? this.buildIdxConsumerAccess(appConfig, idxConfig)
+        ? this.buildIdxConsumerAccess(appConfig, route.name, idxConfig)
         : undefined;
 
       const lambdaConstruct = new LambdaApiConstruct(this, route.name, {
@@ -572,11 +572,12 @@ export class MainStack extends Stack {
   /**
    * Env vars and IAM for a Lambda that calls the identifier-exchange (IDX)
    * service: read the AppConfig feature flags (enableIdx), and, once the
-   * environment is onboarded with IDX, read the consumer config secret and
-   * assume the IDX consumer role.
+   * environment is onboarded with IDX, read its principal's consumer config
+   * secret and assume its principal's IDX consumer role.
    */
   private buildIdxConsumerAccess(
     appConfig: AppConfigIds,
+    routeName: string,
     idxConfig: IdxConnectionConfig | undefined,
   ): {
     environmentVariables: Record<string, string>;
@@ -605,11 +606,26 @@ export class MainStack extends Stack {
     ];
 
     if (idxConfig) {
-      environmentVariables.IDX_CONFIG_SECRET_ARN = idxConfig.configSecretArn;
+      const principalName = Object.entries(identifierExchangePrincipals).find(
+        ([, principal]) => principal.routeName === routeName,
+      )?.[0];
+      if (!principalName) {
+        throw new Error(
+          `Route ${routeName} is an IDX consumer but has no entry in identifierExchangePrincipals`,
+        );
+      }
+      const principal = idxConfig.principals[principalName];
+      if (!principal) {
+        throw new Error(
+          `IDX config has no principal ${principalName} (route ${routeName}); add its ConfigSecretArn and RoleArn to the parameter`,
+        );
+      }
+
+      environmentVariables.IDX_CONFIG_SECRET_ARN = principal.configSecretArn;
       policyStatements.push(
         new iam.PolicyStatement({
           actions: ['secretsmanager:GetSecretValue'],
-          resources: [idxConfig.configSecretArn],
+          resources: [principal.configSecretArn],
         }),
         new iam.PolicyStatement({
           actions: ['kms:Decrypt'],
@@ -617,7 +633,7 @@ export class MainStack extends Stack {
         }),
         new iam.PolicyStatement({
           actions: ['sts:AssumeRole'],
-          resources: [idxConfig.consumerRoleArn],
+          resources: [principal.consumerRoleArn],
         }),
       );
     }
