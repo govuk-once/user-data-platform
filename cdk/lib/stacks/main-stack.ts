@@ -572,8 +572,8 @@ export class MainStack extends Stack {
   /**
    * Env vars and IAM for a Lambda that calls the identifier-exchange (IDX)
    * service: read the AppConfig feature flags (enableIdx), and, once the
-   * environment is onboarded with IDX, read its principal's consumer config
-   * secret and assume its principal's IDX consumer role.
+   * environment is onboarded with IDX, read the consumer config secret and
+   * assume this principal's IDX consumer role.
    */
   private buildIdxConsumerAccess(
     appConfig: AppConfigIds,
@@ -614,26 +614,32 @@ export class MainStack extends Stack {
           `Route ${routeName} is an IDX consumer but has no entry in identifierExchangePrincipals`,
         );
       }
-      const principal = idxConfig.principals[principalName];
-      if (!principal) {
-        throw new Error(
-          `IDX config has no principal ${principalName} (route ${routeName}); add its ConfigSecretArn and RoleArn to the parameter`,
-        );
-      }
 
-      environmentVariables.IDX_CONFIG_SECRET_ARN = principal.configSecretArn;
+      // The secret holds the principal's role ARN (read at runtime), so the
+      // key and role are granted by pattern in the IDX account; IDX's key
+      // policy and role trust policy limit them to this principal.
+      const { configSecretArn, region, accountId } = idxConfig;
+      environmentVariables.IDX_CONFIG_SECRET_ARN = configSecretArn;
+      environmentVariables.IDX_PRINCIPAL_NAME = principalName;
       policyStatements.push(
         new iam.PolicyStatement({
           actions: ['secretsmanager:GetSecretValue'],
-          resources: [principal.configSecretArn],
+          resources: [configSecretArn],
         }),
         new iam.PolicyStatement({
           actions: ['kms:Decrypt'],
-          resources: [idxConfig.configKeyArn],
+          resources: [`arn:${this.partition}:kms:${region}:${accountId}:key/*`],
+          conditions: {
+            StringEquals: {
+              'kms:ViaService': `secretsmanager.${region}.amazonaws.com`,
+            },
+          },
         }),
         new iam.PolicyStatement({
           actions: ['sts:AssumeRole'],
-          resources: [principal.consumerRoleArn],
+          resources: [
+            `arn:${this.partition}:iam::${accountId}:role/*-consumer-${IDENTIFIER_EXCHANGE_CONSUMER_NAME}-${principalName}`,
+          ],
         }),
       );
     }

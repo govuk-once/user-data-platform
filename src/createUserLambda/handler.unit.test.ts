@@ -16,6 +16,7 @@ const { mockIsFeatureEnabled, mockLinkIdentifier } = vi.hoisted(() => {
   process.env['IDENTITY_TABLE_NAME'] = 'identity-test-table';
   process.env['IDX_CONFIG_SECRET_ARN'] =
     'arn:aws:secretsmanager:eu-west-2:111111111111:secret:idx-config';
+  process.env['IDX_PRINCIPAL_NAME'] = 'create-user';
   return {
     mockIsFeatureEnabled: vi.fn(),
     mockLinkIdentifier: vi.fn(),

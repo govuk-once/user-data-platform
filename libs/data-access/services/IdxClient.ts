@@ -12,17 +12,23 @@ import { IdxRequestError, Logger } from '@libs/utils';
 
 /**
  * Contents of the consumer config secret that the identifier-exchange (IDX)
- * stack creates for each registered consumer principal.
+ * stack shares with each consumer: one secret for all of its principals.
  */
 const idxConsumerConfigSchema = z.object({
   region: z.string().min(1),
   apiUrl: z.url(),
-  consumerRoleArn: z.string().min(1),
   externalId: z.string().min(1),
   apiAccountId: z.string().optional(),
+  principals: z.record(z.string(), z.object({ roleArn: z.string().min(1) })),
 });
 
-export type IdxConsumerConfig = z.infer<typeof idxConsumerConfigSchema>;
+/** The consumer config resolved for this client's principal. */
+export interface IdxConsumerConfig {
+  region: string;
+  apiUrl: string;
+  externalId: string;
+  roleArn: string;
+}
 
 export interface LinkIdentifierInput {
   service: string;
@@ -38,6 +44,8 @@ export interface LinkIdentifierResult {
 export interface IdxClientOptions {
   /** ARN of the IDX consumer config secret (shared cross-account by IDX). */
   configSecretArn: string;
+  /** This caller's principal name in IDX; selects its role from the secret. */
+  principalName: string;
   logger?: Logger;
   /** Per-request timeout for calls to IDX. */
   timeoutMs?: number;
@@ -54,9 +62,9 @@ const CREDENTIAL_REFRESH_WINDOW_MS = 5 * 60 * 1000;
 /**
  * Client for the identifier-exchange (IDX) private API.
  *
- * IDX uses IAM auth. Following its consumer model, the client reads its
- * consumer config secret, assumes the consumer role (with ExternalId) and
- * SigV4-signs each request for `execute-api`.
+ * IDX uses IAM auth. Following its consumer model, the client reads the
+ * consumer config secret, assumes its principal's role from it (with the
+ * ExternalId) and SigV4-signs each request for `execute-api`.
  */
 export class IdxClient {
   private credentials?: {
@@ -168,7 +176,20 @@ export class IdxClient {
       );
     }
 
-    return parsed.data;
+    const { region, apiUrl, externalId, principals } = parsed.data;
+    const principal = principals[this.options.principalName];
+    if (!principal) {
+      this.options.logger?.error('IDX config has no entry for this principal', {
+        principalName: this.options.principalName,
+        principals: Object.keys(principals),
+      });
+      throw new IdxRequestError(
+        `IDX config has no principal ${this.options.principalName}`,
+        'loadConfig',
+      );
+    }
+
+    return { region, apiUrl, externalId, roleArn: principal.roleArn };
   }
 
   /**
@@ -178,12 +199,12 @@ export class IdxClient {
   private async getCredentials(
     config: IdxConsumerConfig,
   ): Promise<AwsCredentialIdentity> {
-    if (this.credentials?.roleArn !== config.consumerRoleArn) {
+    if (this.credentials?.roleArn !== config.roleArn) {
       this.credentials = {
-        roleArn: config.consumerRoleArn,
+        roleArn: config.roleArn,
         provider: fromTemporaryCredentials({
           params: {
-            RoleArn: config.consumerRoleArn,
+            RoleArn: config.roleArn,
             ExternalId: config.externalId,
             RoleSessionName: this.options.roleSessionName ?? 'udp-idx-client',
           },

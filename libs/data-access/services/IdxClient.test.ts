@@ -26,9 +26,19 @@ describe('IdxClient', () => {
     region: 'eu-west-2',
     apiAccountId: '222222222222',
     apiUrl: 'https://abc123.execute-api.eu-west-2.amazonaws.com/v1/',
-    consumerRoleArn: 'arn:aws:iam::222222222222:role/consumer-udp-create-user',
     externalId: 'external-id',
+    principals: {
+      'create-user': {
+        roleArn:
+          'arn:aws:iam::222222222222:role/dev-identifier-exchange-consumer-udp-create-user',
+      },
+      exchange: {
+        roleArn:
+          'arn:aws:iam::222222222222:role/dev-identifier-exchange-consumer-udp-exchange',
+      },
+    },
   };
+  const principalName = 'create-user';
   const linkInput = {
     service: 'app',
     serviceId: '8538bc99-3596-4eb3-8101-263e70519315',
@@ -65,7 +75,7 @@ describe('IdxClient', () => {
 
   it('sends a signed PUT to {apiUrl}link with the link body', async () => {
     mockFetch.mockResolvedValue(jsonResponse(201, {}));
-    const client = new IdxClient({ configSecretArn });
+    const client = new IdxClient({ configSecretArn, principalName });
 
     const result = await client.linkIdentifier(linkInput);
 
@@ -77,7 +87,7 @@ describe('IdxClient', () => {
     expect(mockFromTemporaryCredentials).toHaveBeenCalledWith(
       expect.objectContaining({
         params: expect.objectContaining({
-          RoleArn: consumerConfig.consumerRoleArn,
+          RoleArn: consumerConfig.principals['create-user'].roleArn,
           ExternalId: consumerConfig.externalId,
         }),
       }),
@@ -100,7 +110,7 @@ describe('IdxClient', () => {
 
   it('treats 200 (already linked) as success', async () => {
     mockFetch.mockResolvedValue(jsonResponse(200, {}));
-    const client = new IdxClient({ configSecretArn });
+    const client = new IdxClient({ configSecretArn, principalName });
 
     await expect(client.linkIdentifier(linkInput)).resolves.toEqual({
       created: false,
@@ -109,7 +119,7 @@ describe('IdxClient', () => {
 
   it('reuses assumed-role credentials across calls', async () => {
     mockFetch.mockImplementation(async () => jsonResponse(200, {}));
-    const client = new IdxClient({ configSecretArn });
+    const client = new IdxClient({ configSecretArn, principalName });
 
     await client.linkIdentifier(linkInput);
     await client.linkIdentifier(linkInput);
@@ -128,7 +138,7 @@ describe('IdxClient', () => {
           requestId: 'req-1',
         }),
       );
-      const client = new IdxClient({ configSecretArn });
+      const client = new IdxClient({ configSecretArn, principalName });
 
       const error = await client.linkIdentifier(linkInput).catch((e) => e);
 
@@ -143,7 +153,7 @@ describe('IdxClient', () => {
 
   it('throws IdxRequestError when the request itself fails', async () => {
     mockFetch.mockRejectedValue(new DOMException('timed out', 'TimeoutError'));
-    const client = new IdxClient({ configSecretArn });
+    const client = new IdxClient({ configSecretArn, principalName });
 
     await expect(client.linkIdentifier(linkInput)).rejects.toBeInstanceOf(
       IdxRequestError,
@@ -152,10 +162,37 @@ describe('IdxClient', () => {
 
   it('throws IdxRequestError when the config secret is invalid', async () => {
     mockGetSecret.mockResolvedValue({ region: 'eu-west-2' });
-    const client = new IdxClient({ configSecretArn });
+    const client = new IdxClient({ configSecretArn, principalName });
 
     await expect(client.linkIdentifier(linkInput)).rejects.toBeInstanceOf(
       IdxRequestError,
+    );
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it("assumes this client's principal's role, not another principal's", async () => {
+    mockFetch.mockResolvedValue(jsonResponse(201, {}));
+    const client = new IdxClient({
+      configSecretArn,
+      principalName: 'exchange',
+    });
+
+    await client.linkIdentifier(linkInput);
+
+    expect(mockFromTemporaryCredentials).toHaveBeenCalledWith(
+      expect.objectContaining({
+        params: expect.objectContaining({
+          RoleArn: consumerConfig.principals.exchange.roleArn,
+        }),
+      }),
+    );
+  });
+
+  it('throws IdxRequestError when the config has no entry for the principal', async () => {
+    const client = new IdxClient({ configSecretArn, principalName: 'unlink' });
+
+    await expect(client.linkIdentifier(linkInput)).rejects.toThrow(
+      'IDX config has no principal unlink',
     );
     expect(mockFetch).not.toHaveBeenCalled();
   });
