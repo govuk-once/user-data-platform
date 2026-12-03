@@ -21,5 +21,15 @@ export type {
   LinkIdentifierResult,
 } from './services/IdxClient';
 
+export {
+  buildDeterministicPairwiseUrn,
+  decryptDeterministicPairwiseUrn,
+  loadPairwiseUrnSecrets,
+} from './services/pairwiseUrn';
+export type {
+  PairwiseUrnSecrets,
+  PairwiseTokenPayload,
+} from './services/pairwiseUrn';
+
 // Factories
 export * from './factory/ServiceFactory';
