@@ -616,8 +616,10 @@ export class MainStack extends Stack {
       }
 
       // The secret holds the principal's role ARN (read at runtime), so the
-      // key and role are granted by pattern in the IDX account; IDX's key
-      // policy and role trust policy limit them to this principal.
+      // key and role are granted by pattern. The key is wherever the secret
+      // is; the role is in the IDX account, which need not be the secret's
+      // account, so any account. IDX's role trust policy (this exact
+      // principal, plus the external ID) limits who can assume it.
       const { configSecretArn, region, accountId } = idxConfig;
       environmentVariables.IDX_CONFIG_SECRET_ARN = configSecretArn;
       environmentVariables.IDX_PRINCIPAL_NAME = principalName;
@@ -638,7 +640,7 @@ export class MainStack extends Stack {
         new iam.PolicyStatement({
           actions: ['sts:AssumeRole'],
           resources: [
-            `arn:${this.partition}:iam::${accountId}:role/*-consumer-${IDENTIFIER_EXCHANGE_CONSUMER_NAME}-${principalName}`,
+            `arn:${this.partition}:iam::*:role/*-consumer-${IDENTIFIER_EXCHANGE_CONSUMER_NAME}-${principalName}`,
           ],
         }),
       );
