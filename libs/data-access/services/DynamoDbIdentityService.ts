@@ -60,8 +60,18 @@ export class DynamoDBIdentityService {
     });
   }
 
+  /** The app user's udpId, or undefined if there is no app user. */
+  public async findAppUserUdpId(appId: string): Promise<string | undefined> {
+    return (await this.findByPk(`app#${appId}`))?.udpId;
+  }
+
+  /**
+   * Returns the existing app user, or creates one. A new user gets `udpId`
+   * when given (the IDX path passes the one DSQL holds), else a fresh UUID.
+   */
   public async createAppUser(
     input: CreateUserInput,
+    udpIdForNewUser?: string,
   ): Promise<CreateUserResult> {
     const pk = `app#${input.appId}`;
 
@@ -71,7 +81,7 @@ export class DynamoDBIdentityService {
       return { udpId: existing.udpId, created: false };
     }
 
-    const udpId = uuidv4();
+    const udpId = udpIdForNewUser ?? uuidv4();
 
     await this.put({
       pk,

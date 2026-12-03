@@ -185,3 +185,22 @@ export class IdxRequestError extends BaseUDPError {
     this.idxRequestId = details.idxRequestId;
   }
 }
+
+/** Building, decrypting or configuring a pairwise URN failed. */
+export class PairwiseUrnError extends BaseUDPError {
+  constructor(message: string) {
+    super(message, UDP_ERROR_TYPES.INTERNAL_SERVER_ERROR);
+    this.name = 'PairwiseUrnError';
+  }
+}
+
+/**
+ * The stores disagree on a user's udpId during the DynamoDB to DSQL
+ * migration. Carries no identifiers: the caller logs what it may.
+ */
+export class UdpIdentifierMismatchError extends BaseUDPError {
+  constructor(message: string) {
+    super(message, UDP_ERROR_TYPES.INTERNAL_SERVER_ERROR);
+    this.name = 'UdpIdentifierMismatchError';
+  }
+}

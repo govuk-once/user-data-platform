@@ -89,6 +89,9 @@ importers:
       '@middy/http-response-serializer':
         specifier: ^6.4.5
         version: 6.4.5
+      '@noble/ciphers':
+        specifier: ^2.4.0
+        version: 2.4.0
       '@smithy/protocol-http':
         specifier: ^5.3.13
         version: 5.3.13
@@ -1337,6 +1340,10 @@ packages:
   '@middy/util@6.4.5':
     resolution: {integrity: sha512-170ml5Q8QIHjric+ynwmDoa1sbcaMkUJumpUNxubqzStN7rEebVHnzXLQBwvSAhp7Fhcja7q2JLo0yjHpyPO4Q==}
     engines: {node: '>=20'}
+
+  '@noble/ciphers@2.4.0':
+    resolution: {integrity: sha512-AnjFn0Jv92laAkvMrghlFZq4qQCIN/4DxFV/eooqtC2YTjB7kBeLMS2T9KJX4Dn+ZVXLOwK0lSgqDtx9gvxtiw==}
+    engines: {node: '>= 20.19.0'}
 
   '@octokit/auth-token@6.0.0':
     resolution: {integrity: sha512-P4YJBPdPSpWTQ1NU4XYdvHvXJJDxM6YwpS0FZHRgP7YFkdVxsWcpWGy/NVqlAA7PcPCnMacXlRm1y2PFZRWL/w==}
@@ -6373,6 +6380,8 @@ snapshots:
       '@middy/util': 6.4.5
 
   '@middy/util@6.4.5': {}
+
+  '@noble/ciphers@2.4.0': {}
 
   '@octokit/auth-token@6.0.0': {}
 

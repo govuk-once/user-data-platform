@@ -47,6 +47,7 @@ import {
 import {
   identifierExchangeConsumerParameterName,
   mainStackParameterNames,
+  udpIdentifiersParameterNames,
 } from 'cdk/constants/shared-parameters';
 import {
   IDENTIFIER_EXCHANGE_CONSUMER_NAME,
@@ -499,6 +500,12 @@ export class MainStack extends Stack {
         ? this.buildIdxConsumerAccess(appConfig, route.name, idxConfig)
         : undefined;
 
+      // createUser's IDX path keeps udpIds in the udp_identifiers DSQL cluster.
+      const identifiersAccess =
+        route.name === 'createUser' && idxConfig && vpc
+          ? this.buildUdpIdentifiersAccess(stackPrefix, environment, vpc)
+          : undefined;
+
       const lambdaConstruct = new LambdaApiConstruct(this, route.name, {
         developerId,
         environment,
@@ -522,11 +529,15 @@ export class MainStack extends Stack {
             ? { DYNAMODB_ENDPOINT: dynamoDbEndpointUrl }
             : {}),
           ...idxAccess?.environmentVariables,
+          ...identifiersAccess?.environmentVariables,
         },
         ...(idxAccess
           ? {
               roleName: `${developerId ? `${developerId}-` : ''}${route.name}-lambda-${environment}`,
-              additionalPolicyStatements: idxAccess.policyStatements,
+              additionalPolicyStatements: [
+                ...idxAccess.policyStatements,
+                ...(identifiersAccess?.policyStatements ?? []),
+              ],
             }
           : {}),
         ...(routeQueue
@@ -536,7 +547,10 @@ export class MainStack extends Stack {
             }
           : {}),
         vpc,
-        securityGroups: lambdaSecurityGroup ? [lambdaSecurityGroup] : [],
+        securityGroups: [
+          ...(lambdaSecurityGroup ? [lambdaSecurityGroup] : []),
+          ...(identifiersAccess ? [identifiersAccess.securityGroup] : []),
+        ],
         cachingEnabled,
         logRetentionDays: getLogRetentionPeriod(environment),
         codeSigningConfig,
@@ -647,6 +661,68 @@ export class MainStack extends Stack {
     }
 
     return { environmentVariables, policyStatements };
+  }
+
+  /**
+   * DSQL and URN-secret access for createUser's IDX path. The cluster's
+   * endpoint and ARN come from SSM, published by UdpIdentifiersStack (which
+   * deploys first), resolved at deploy time. The URN secret is provisioned
+   * outside CDK, one per environment, so PR stacks share their base
+   * environment's and produce the same URNs.
+   */
+  private buildUdpIdentifiersAccess(
+    stackPrefix: string,
+    environment: string,
+    vpc: ec2.IVpc,
+  ): {
+    environmentVariables: Record<string, string>;
+    policyStatements: iam.PolicyStatement[];
+    securityGroup: ec2.SecurityGroup;
+  } {
+    const params = udpIdentifiersParameterNames(stackPrefix);
+    const resolve = (name: string) =>
+      StringParameter.valueForStringParameter(this, name);
+    const urnSecretName = `/${environmentLongNames[environment]}/udp/pairwise-urn`;
+
+    const securityGroup = new ec2.SecurityGroup(this, 'CreateUserDsqlSg', {
+      vpc,
+      description: 'createUser - Postgres to the udp_identifiers DSQL endpoint',
+      allowAllOutbound: false,
+    });
+    securityGroup.addEgressRule(
+      ec2.Peer.ipv4(vpc.vpcCidrBlock),
+      ec2.Port.tcp(5432),
+      'Postgres to DSQL',
+    );
+    GovUKTag.of(securityGroup)
+      .DataClassification.OFFICIAL_SENSITIVE()
+      .Exposure.ISOLATED();
+
+    return {
+      environmentVariables: {
+        DSQL_ENDPOINT: resolve(params.dsqlEndpoint),
+        PAIRWISE_URN_SECRET_ID: urnSecretName,
+      },
+      policyStatements: [
+        new iam.PolicyStatement({
+          actions: ['dsql:DbConnect'],
+          resources: [resolve(params.dsqlClusterArn)],
+        }),
+        new iam.PolicyStatement({
+          actions: ['secretsmanager:GetSecretValue'],
+          // Secrets Manager appends a random 6-character suffix to the ARN.
+          resources: [
+            this.formatArn({
+              service: 'secretsmanager',
+              resource: 'secret',
+              resourceName: `${urnSecretName}-??????`,
+              arnFormat: cdk.ArnFormat.COLON_RESOURCE_NAME,
+            }),
+          ],
+        }),
+      ],
+      securityGroup,
+    };
   }
 
   private buildConsumerConfigs(

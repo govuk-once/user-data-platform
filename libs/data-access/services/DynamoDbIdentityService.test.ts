@@ -112,6 +112,50 @@ describe('Identity Service', () => {
       });
     });
 
+    it('should create a new App user with the given udpId', async () => {
+      dynamoMock.on(QueryCommand).resolves({ Items: [] });
+
+      const result = await service.createAppUser(
+        { appId: 'test' },
+        'given-udp-id',
+      );
+
+      expect(getCommandCall(PutCommand, 1)).toMatchObject({
+        Item: { pk: 'app#test', sk: 'given-udp-id', udpId: 'given-udp-id' },
+      });
+      expect(result).toEqual({ created: true, udpId: 'given-udp-id' });
+    });
+
+    it('should keep the existing udpId even when one is given', async () => {
+      dynamoMock.on(QueryCommand).resolves({ Items: [mockAppIdentityRecord] });
+
+      const result = await service.createAppUser(
+        { appId: 'test' },
+        'given-udp-id',
+      );
+
+      expect(dynamoMock.commandCalls(PutCommand).length).toEqual(0);
+      expect(result).toEqual({
+        created: false,
+        udpId: mockAppIdentityRecord.udpId,
+      });
+    });
+
+    it('should find an App user udpId, or undefined', async () => {
+      dynamoMock
+        .on(QueryCommand)
+        .resolvesOnce({ Items: [mockAppIdentityRecord] })
+        .resolvesOnce({ Items: [] });
+
+      await expect(service.findAppUserUdpId('test')).resolves.toBe(
+        mockAppIdentityRecord.udpId,
+      );
+      await expect(service.findAppUserUdpId('test')).resolves.toBeUndefined();
+      expect(getCommandCall(QueryCommand, 1)).toMatchObject({
+        ExpressionAttributeValues: { ':pk': 'app#test' },
+      });
+    });
+
     it('should throw the underlying error from a repository failure', async () => {
       const input: CreateUserInput = {
         appId: 'test',

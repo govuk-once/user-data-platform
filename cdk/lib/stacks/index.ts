@@ -9,3 +9,4 @@ export * from './e2e-stack';
 export * from './perf-stack';
 export * from './live-schema-stack';
 export * from './metrics-stack';
+export * from './udp-identifiers-stack';

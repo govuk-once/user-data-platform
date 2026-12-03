@@ -9,6 +9,7 @@ import {
   E2EStack,
   PerfStack,
   LiveSchemaStack,
+  UdpIdentifiersStack,
 } from 'cdk/lib/stacks';
 import { GovUkOnceEnvironments, repoMetaData } from '../constants/environment';
 import { CheckovSuppressionAspect } from 'cdk/lib/checkov/checkov-suppression-aspect';
@@ -69,6 +70,32 @@ if (!skipMainStack) {
     stackPrefix,
   });
 
+  // udp_identifiers DSQL cluster. Deploys before the main stack, which reads
+  // its endpoint from SSM. Only one private-DNS endpoint per DSQL service can
+  // exist in a VPC, so by default the endpoint is created only where the
+  // live-schema stack (which makes its own) is not deployed: override with
+  // -c udpIdentifiersDsqlEndpoint=true|false.
+  const identifiersEndpointContext = app.node.tryGetContext(
+    'udpIdentifiersDsqlEndpoint',
+  );
+  const udpIdentifiersStack = new UdpIdentifiersStack(
+    app,
+    `${stackPrefix}-udp-identifiers`,
+    {
+      developerId,
+      environment,
+      stackPrefix,
+      env: awsEnv,
+      description: `udp_identifiers DSQL stack ${stackDescription}`,
+      createDsqlVpcEndpoint:
+        identifiersEndpointContext === undefined
+          ? !developerId && !isNotProd
+          : identifiersEndpointContext === 'true',
+      signingProfile: vpcStack.lambdaSigningProfile,
+    },
+  );
+  udpIdentifiersStack.node.addDependency(vpcStack);
+
   // Main stack
   const mainStack = new MainStack(app, `${stackPrefix}-main`, {
     developerId,
@@ -88,6 +115,7 @@ if (!skipMainStack) {
   });
 
   mainStack.node.addDependency(vpcStack);
+  mainStack.node.addDependency(udpIdentifiersStack);
 
   // SAR stack
   const sarStack = new SarStack(app, `${stackPrefix}-sar`, {
