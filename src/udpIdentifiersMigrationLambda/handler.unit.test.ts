@@ -24,6 +24,7 @@ const sql = () => query.mock.calls.map(([text]) => text as string);
 
 const respond = ({ roleExists = false, mappedArns = [] as string[] } = {}) =>
   query.mockImplementation(async (text: string) => {
+    if (!text) return { rowCount: 0, rows: [] };
     if (text.includes('pg_roles')) {
       return { rowCount: roleExists ? 1 : 0, rows: [] };
     }
