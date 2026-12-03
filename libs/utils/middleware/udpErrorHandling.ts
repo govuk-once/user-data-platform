@@ -109,6 +109,7 @@ export function udpErrorHandling(
           return;
         }
 
+        logger.error(errorMessage, { errorName: error.name });
         const responseBody: InternalServerErrorResponse = {
           errorCode,
           errorMessage,

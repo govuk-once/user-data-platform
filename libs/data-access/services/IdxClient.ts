@@ -170,6 +170,12 @@ export class IdxClient {
 
     const parsed = idxConsumerConfigSchema.safeParse(raw);
     if (!parsed.success) {
+      // Paths and messages only: never log the secret's values.
+      this.options.logger?.error('IDX consumer config secret is invalid', {
+        issues: parsed.error.issues.map(
+          (issue) => `${issue.path.join('.') || '(root)'}: ${issue.message}`,
+        ),
+      });
       throw new IdxRequestError(
         'IDX consumer config secret is missing or invalid',
         'loadConfig',
