@@ -45,16 +45,24 @@ let idxClient: IdxClient | undefined;
 
 const getIdxClient = (): IdxClient => {
   if (!idxClient) {
-    const configSecretArn = process.env.IDX_CONFIG_SECRET_ARN;
-    if (!configSecretArn) {
+    const {
+      IDX_CONFIG_SECRET_ARN: configSecretArn,
+      IDX_PRINCIPAL_NAME: principalName,
+    } = process.env;
+    if (!configSecretArn || !principalName) {
+      const missing = [
+        ...(configSecretArn ? [] : ['IDX_CONFIG_SECRET_ARN']),
+        ...(principalName ? [] : ['IDX_PRINCIPAL_NAME']),
+      ];
       throw new MissingEnvironmentVariablesError(
-        'IDX is enabled but IDX_CONFIG_SECRET_ARN is not set',
+        `IDX is enabled but ${missing.join(', ')} not set`,
         UDP_ERROR_TYPES.INTERNAL_SERVER_ERROR,
-        ['IDX_CONFIG_SECRET_ARN'],
+        missing,
       );
     }
     idxClient = new IdxClient({
       configSecretArn,
+      principalName,
       logger,
       roleSessionName: serviceName,
     });
