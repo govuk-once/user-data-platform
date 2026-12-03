@@ -97,16 +97,19 @@ export class UdpIdentifiersStack extends Stack {
 
     const hostname = this.privateLinkHostname();
     const params = udpIdentifiersParameterNames(stackPrefix);
-    new StringParameter(this, 'DsqlEndpointParam', {
+    const endpointParam = new StringParameter(this, 'DsqlEndpointParam', {
       parameterName: params.dsqlEndpoint,
       stringValue: hostname,
       description: 'PrivateLink hostname of the udp_identifiers DSQL cluster',
     });
-    new StringParameter(this, 'DsqlClusterArnParam', {
+    const clusterArnParam = new StringParameter(this, 'DsqlClusterArnParam', {
       parameterName: params.dsqlClusterArn,
       stringValue: this.cluster.attrResourceArn,
       description: 'ARN of the udp_identifiers DSQL cluster',
     });
+    for (const param of [endpointParam, clusterArnParam]) {
+      GovUKTag.of(param).DataClassification.OFFICIAL().PII.FALSE();
+    }
 
     const createUserRoleArn = `arn:${Aws.PARTITION}:iam::${Aws.ACCOUNT_ID}:role/${createUserRoleName(developerId, environment)}`;
 
