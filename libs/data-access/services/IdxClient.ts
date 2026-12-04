@@ -41,6 +41,16 @@ export interface LinkIdentifierResult {
   created: boolean;
 }
 
+export interface ExchangeIdentifierInput {
+  service: string;
+  serviceId: string;
+  linkedService: string;
+}
+
+const exchangeResponseSchema = z.object({
+  exchangedId: z.string().min(1),
+});
+
 export interface IdxClientOptions {
   /** ARN of the IDX consumer config secret (shared cross-account by IDX). */
   configSecretArn: string;
@@ -83,18 +93,57 @@ export class IdxClient {
     return { created: response.status === 201 };
   }
 
+  /**
+   * The identifier `serviceId` in `service` is linked to in `linkedService`,
+   * or undefined when IDX has no such link (404). Any other failure throws.
+   */
+  public async exchangeIdentifier(
+    input: ExchangeIdentifierInput,
+  ): Promise<string | undefined> {
+    const path = [
+      'exchange',
+      input.service,
+      input.serviceId,
+      input.linkedService,
+    ]
+      .map(encodeURIComponent)
+      .join('/');
+    const response = await this.send(
+      'exchangeIdentifier',
+      'GET',
+      path,
+      undefined,
+      [200, 404],
+    );
+    if (response.status === 404) return undefined;
+
+    const parsed = exchangeResponseSchema.safeParse(
+      await response.json().catch(() => undefined),
+    );
+    if (!parsed.success) {
+      this.options.logger?.error('IDX exchange response is invalid');
+      throw new IdxRequestError(
+        'IDX exchangeIdentifier returned an invalid body',
+        'exchangeIdentifier',
+        { statusCode: response.status },
+      );
+    }
+    return parsed.data.exchangedId;
+  }
+
   private async send(
     operation: string,
     method: string,
     path: string,
     body: unknown,
+    okStatuses: number[] = [200, 201],
   ): Promise<Response> {
     const config = await this.loadConfig();
 
     // apiUrl ends in the stage (`.../v1/`), so the path must be relative
     // (no leading slash) or URL resolution drops the stage.
     const url = new URL(path, config.apiUrl);
-    const payload = JSON.stringify(body);
+    const payload = body === undefined ? undefined : JSON.stringify(body);
 
     const signer = new SignatureV4({
       service: 'execute-api',
@@ -111,9 +160,9 @@ export class IdxClient {
         path: url.pathname,
         headers: {
           host: url.hostname,
-          'content-type': 'application/json',
+          ...(payload !== undefined && { 'content-type': 'application/json' }),
         },
-        body: payload,
+        ...(payload !== undefined && { body: payload }),
       }),
     );
 
@@ -138,7 +187,7 @@ export class IdxClient {
       );
     }
 
-    if (response.status === 200 || response.status === 201) {
+    if (okStatuses.includes(response.status)) {
       return response;
     }
 

@@ -45,6 +45,7 @@ describe('metricsLambda handler', () => {
     });
 
     const response = (await handler({} as any, mockContext)) as any;
+
     const body = JSON.parse(response.body);
 
     expect(response.statusCode).toBe(200);

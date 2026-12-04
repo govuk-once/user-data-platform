@@ -47,7 +47,6 @@ import {
   patchDataResponseSchema,
 } from '../endpoints/data/patchData';
 import { healthCheckResponseSchema } from '../endpoints/health/healthCheck';
-import { metricsResponseSchema } from '../endpoints/health/metrics';
 
 export * from './types';
 
@@ -68,32 +67,6 @@ export const routes: Record<string, RouteConfig> = {
         status: 200,
         description: 'OK',
         schema: healthCheckResponseSchema,
-      },
-    ],
-    errorResponses: [
-      {
-        status: 500,
-        description: 'Internal Server Error',
-        schema: internalServerErrorResponseSchema,
-      },
-    ],
-  },
-  metrics: {
-    name: 'metrics',
-    dynamoDbActions: [],
-    identityTableActions: ['dynamodb:Scan'],
-    authorizationScopes: [],
-    method: 'GET',
-    path: '/v1/_metrics',
-    summary: 'Identity Link Metrics',
-    description:
-      'Returns distinct identity link types and counts from the identity table',
-    tags: ['health'],
-    successResponses: [
-      {
-        status: 200,
-        description: 'OK',
-        schema: metricsResponseSchema,
       },
     ],
     errorResponses: [
@@ -316,6 +289,7 @@ export const routes: Record<string, RouteConfig> = {
     dynamoDbActions: ['dynamodb:GetItem', 'dynamodb:PutItem', 'dynamodb:Query'],
     identityTableActions: ['dynamodb:GetItem', 'dynamodb:Query'],
     authorizationScopes: ['udp/write'],
+    idxConsumer: true,
     method: 'POST',
     path: '/v1/{resourcePath+}',
     summary: 'Create Resource path data Record',
@@ -358,6 +332,7 @@ export const routes: Record<string, RouteConfig> = {
     ],
     identityTableActions: ['dynamodb:GetItem', 'dynamodb:Query'],
     authorizationScopes: ['udp/write'],
+    idxConsumer: true,
     method: 'PATCH',
     path: '/v1/{resourcePath+}',
     summary: 'Patch Resource path data Record',
@@ -396,6 +371,7 @@ export const routes: Record<string, RouteConfig> = {
     dynamoDbActions: ['dynamodb:GetItem', 'dynamodb:Query'],
     identityTableActions: ['dynamodb:GetItem', 'dynamodb:Query'],
     authorizationScopes: ['udp/read'],
+    idxConsumer: true,
     method: 'GET',
     path: '/v1/{resourcePath+}',
     summary: 'Read resource path data Record',
@@ -433,6 +409,7 @@ export const routes: Record<string, RouteConfig> = {
     dynamoDbActions: ['dynamodb:DeleteItem', 'dynamodb:Query'],
     identityTableActions: ['dynamodb:GetItem', 'dynamodb:Query'],
     authorizationScopes: ['udp/delete'],
+    idxConsumer: true,
     method: 'DELETE',
     path: '/v1/{resourcePath+}',
     summary: 'Delete resource path Record',

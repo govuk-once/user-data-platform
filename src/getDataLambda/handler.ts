@@ -11,7 +11,7 @@ import {
   zodValidator,
   requireEnvVars,
 } from '@libs/utils';
-import { ServiceFactory } from '@libs/data-access';
+import { ServiceFactory, createIdentityLookup } from '@libs/data-access';
 
 const { STACK: stack, SERVICE_NAME: serviceName = 'udpGetData' } = process.env;
 
@@ -35,13 +35,18 @@ const factory = new ServiceFactory({
   logger,
 });
 
+const getIdentity = createIdentityLookup({
+  legacy: (service, id) =>
+    factory.getService('identity').getByServiceId(service, id),
+  logger,
+  roleSessionName: serviceName,
+});
+
 export const lambdaHandler = async (event: APIGatewayProxyEventV2) => {
-  const identity = await factory
-    .getService('identity')
-    .getByServiceId(
-      event.headers['requesting-service'],
-      event.headers['requesting-service-user-id'],
-    );
+  const identity = await getIdentity(
+    event.headers['requesting-service'],
+    event.headers['requesting-service-user-id'],
+  );
 
   const entity = await factory
     .getService('data')

@@ -196,4 +196,84 @@ describe('IdxClient', () => {
     );
     expect(mockFetch).not.toHaveBeenCalled();
   });
+
+  describe('exchangeIdentifier', () => {
+    const exchangeInput = {
+      service: 'app',
+      serviceId: 'app user/1',
+      linkedService: 'udp',
+    };
+
+    it('sends a signed GET to {apiUrl}exchange/... and returns exchangedId', async () => {
+      mockFetch.mockResolvedValue(
+        jsonResponse(200, {
+          service: 'app',
+          serviceId: 'app user/1',
+          linkedService: 'udp',
+          exchangedId: 'urn:udp.gov.uk:token',
+          idxId: null,
+          createdAt: '2026-12-03T00:00:00Z',
+          attributes: [],
+        }),
+      );
+      const client = new IdxClient({ configSecretArn, principalName });
+
+      await expect(client.exchangeIdentifier(exchangeInput)).resolves.toBe(
+        'urn:udp.gov.uk:token',
+      );
+
+      const [url, init] = mockFetch.mock.calls[0];
+      expect(url.toString()).toBe(
+        'https://abc123.execute-api.eu-west-2.amazonaws.com/v1/exchange/app/app%20user%2F1/udp',
+      );
+      expect(init.method).toBe('GET');
+      expect(init.body).toBeUndefined();
+      expect(init.headers['content-type']).toBeUndefined();
+      expect(init.headers.authorization).toMatch(/^AWS4-HMAC-SHA256 /);
+    });
+
+    it('returns undefined when IDX has no link (404), without an error log', async () => {
+      mockFetch.mockResolvedValue(
+        jsonResponse(404, { code: 'NOT_FOUND', message: 'Resource not found' }),
+      );
+      const logger = { error: vi.fn() };
+      const client = new IdxClient({
+        configSecretArn,
+        principalName,
+        logger: logger as never,
+      });
+
+      await expect(
+        client.exchangeIdentifier(exchangeInput),
+      ).resolves.toBeUndefined();
+      expect(logger.error).not.toHaveBeenCalled();
+    });
+
+    it.each([400, 403, 409, 500])(
+      'throws IdxRequestError on %i',
+      async (status) => {
+        mockFetch.mockResolvedValue(
+          jsonResponse(status, { code: 'X', requestId: 'req-1' }),
+        );
+        const client = new IdxClient({ configSecretArn, principalName });
+
+        await expect(
+          client.exchangeIdentifier(exchangeInput),
+        ).rejects.toMatchObject({
+          name: 'IdxRequestError',
+          statusCode: status,
+          idxRequestId: 'req-1',
+        });
+      },
+    );
+
+    it('throws IdxRequestError when the 200 body has no exchangedId', async () => {
+      mockFetch.mockResolvedValue(jsonResponse(200, { service: 'app' }));
+      const client = new IdxClient({ configSecretArn, principalName });
+
+      await expect(
+        client.exchangeIdentifier(exchangeInput),
+      ).rejects.toBeInstanceOf(IdxRequestError);
+    });
+  });
 });

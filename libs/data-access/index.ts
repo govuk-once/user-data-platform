@@ -17,6 +17,7 @@ export { IdxClient } from './services/IdxClient';
 export type {
   IdxClientOptions,
   IdxConsumerConfig,
+  ExchangeIdentifierInput,
   LinkIdentifierInput,
   LinkIdentifierResult,
 } from './services/IdxClient';
@@ -30,6 +31,15 @@ export type {
   PairwiseUrnSecrets,
   PairwiseTokenPayload,
 } from './services/pairwiseUrn';
+
+export {
+  createIdxIdentityResolver,
+  createIdentityLookup,
+} from './services/idxIdentity';
+export type {
+  IdxIdentityResolverOptions,
+  ResolveIdentity,
+} from './services/idxIdentity';
 
 // Factories
 export * from './factory/ServiceFactory';
