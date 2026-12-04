@@ -130,10 +130,20 @@ export async function loadPairwiseUrnSecrets(
   secretId: string,
   options: { logger?: Logger; maxAgeSeconds?: number } = {},
 ): Promise<PairwiseUrnSecrets> {
-  const raw = await getSecret(secretId, {
-    transform: 'json',
-    maxAge: options.maxAgeSeconds ?? DEFAULT_MAX_AGE_SECONDS,
-  });
+  let raw: unknown;
+  try {
+    raw = await getSecret(secretId, {
+      transform: 'json',
+      maxAge: options.maxAgeSeconds ?? DEFAULT_MAX_AGE_SECONDS,
+    });
+  } catch (error) {
+    // The secret id is a name, not a value: safe to log.
+    options.logger?.error('Could not read pairwise URN secret', {
+      secretId,
+      errorName: (error as Error)?.name,
+    });
+    throw error;
+  }
 
   const parsed = pairwiseUrnSecretsSchema.safeParse(raw);
   if (!parsed.success) {

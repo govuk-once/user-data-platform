@@ -204,4 +204,26 @@ describe('loadPairwiseUrnSecrets', () => {
     expect(logged).not.toContain('too-short-secret-value');
     expect(logged).not.toContain('pairwise-base');
   });
+
+  it('logs which secret it could not read, and rethrows', async () => {
+    const logger = { error: vi.fn() };
+    const error = Object.assign(
+      new Error("Secrets Manager can't find the specified secret."),
+      { name: 'ResourceNotFoundException' },
+    );
+    mockGetSecret.mockRejectedValue(error);
+
+    await expect(
+      loadPairwiseUrnSecrets('/development/udp/pairwise-urn', {
+        logger: logger as never,
+      }),
+    ).rejects.toBe(error);
+    expect(logger.error).toHaveBeenCalledWith(
+      'Could not read pairwise URN secret',
+      {
+        secretId: '/development/udp/pairwise-urn',
+        errorName: 'ResourceNotFoundException',
+      },
+    );
+  });
 });
