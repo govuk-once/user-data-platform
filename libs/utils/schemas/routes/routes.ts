@@ -47,6 +47,7 @@ import {
   patchDataResponseSchema,
 } from '../endpoints/data/patchData';
 import { healthCheckResponseSchema } from '../endpoints/health/healthCheck';
+import { metricsResponseSchema } from '../endpoints/health/metrics';
 
 export * from './types';
 
@@ -67,6 +68,32 @@ export const routes: Record<string, RouteConfig> = {
         status: 200,
         description: 'OK',
         schema: healthCheckResponseSchema,
+      },
+    ],
+    errorResponses: [
+      {
+        status: 500,
+        description: 'Internal Server Error',
+        schema: internalServerErrorResponseSchema,
+      },
+    ],
+  },
+  metrics: {
+    name: 'metrics',
+    dynamoDbActions: [],
+    identityTableActions: ['dynamodb:Scan'],
+    authorizationScopes: [],
+    method: 'GET',
+    path: '/v1/_metrics',
+    summary: 'Identity Link Metrics',
+    description:
+      'Returns distinct identity link types and counts from the identity table',
+    tags: ['health'],
+    successResponses: [
+      {
+        status: 200,
+        description: 'OK',
+        schema: metricsResponseSchema,
       },
     ],
     errorResponses: [
