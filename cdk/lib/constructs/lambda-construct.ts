@@ -42,6 +42,12 @@ export interface LambdaApiConstructProps {
   readonly cachingEnabled?: boolean;
   readonly disableRoute?: boolean;
   readonly codeSigningConfig?: lambda.CodeSigningConfig;
+  /**
+   * Fixed name for the execution role. Use when another account must name
+   * this role as a principal (for example, an IDX consumer registration).
+   */
+  readonly roleName?: string;
+  readonly additionalPolicyStatements?: iam.PolicyStatement[];
 }
 
 interface LambdaApiConstructPropsWithDefaults extends LambdaApiConstructProps {
@@ -75,6 +81,7 @@ export class LambdaApiConstruct extends Construct {
     this.applyDynamoDbPolicyToLambda();
     this.applyIdentityDbPolicyToLambda();
     this.applySqsPolicyToLambda();
+    this.applyAdditionalPolicyStatements();
 
     // DB KMS Encrypt / Decrypt
     this.applyDBKMSEncryptDecrypt();
@@ -104,6 +111,12 @@ export class LambdaApiConstruct extends Construct {
             ? 45
             : 50,
     };
+  }
+
+  private applyAdditionalPolicyStatements(): void {
+    for (const statement of this.props.additionalPolicyStatements ?? []) {
+      this.function.addToRolePolicy(statement);
+    }
   }
 
   private applyDBKMSEncryptDecrypt(): void {
@@ -244,6 +257,7 @@ export class LambdaApiConstruct extends Construct {
 
     this.function = new lambda.Function(this, 'Function', {
       functionName: this.props.fullFunctionName,
+      role: this.createNamedRole(),
       runtime,
       handler,
       code: lambda.Code.fromAsset(codePath),
@@ -266,6 +280,35 @@ export class LambdaApiConstruct extends Construct {
     if (process.env.GIT_COMMIT_SHA) {
       Tags.of(this.function).add('GitCommitSha', process.env.GIT_COMMIT_SHA);
     }
+  }
+
+  /**
+   * Mirrors the role lambda.Function would create by default, but with a fixed
+   * name. Returns undefined (use the default role) when no name is given.
+   */
+  private createNamedRole(): iam.IRole | undefined {
+    const { roleName, vpc } = this.props;
+
+    if (!roleName) {
+      return undefined;
+    }
+
+    return new iam.Role(this, 'ServiceRole', {
+      roleName,
+      assumedBy: new iam.ServicePrincipal('lambda.amazonaws.com'),
+      managedPolicies: [
+        iam.ManagedPolicy.fromAwsManagedPolicyName(
+          'service-role/AWSLambdaBasicExecutionRole',
+        ),
+        ...(vpc
+          ? [
+              iam.ManagedPolicy.fromAwsManagedPolicyName(
+                'service-role/AWSLambdaVPCAccessExecutionRole',
+              ),
+            ]
+          : []),
+      ],
+    });
   }
 
   private buildEnvironmentVariables(

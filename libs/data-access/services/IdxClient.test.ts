@@ -1,0 +1,199 @@
+import { IdxRequestError } from '@libs/utils';
+import { IdxClient } from './IdxClient';
+
+const { mockGetSecret, mockFromTemporaryCredentials, mockCredentialProvider } =
+  vi.hoisted(() => {
+    const mockCredentialProvider = vi.fn();
+    return {
+      mockGetSecret: vi.fn(),
+      mockCredentialProvider,
+      mockFromTemporaryCredentials: vi.fn(() => mockCredentialProvider),
+    };
+  });
+
+vi.mock('@aws-lambda-powertools/parameters/secrets', () => ({
+  getSecret: mockGetSecret,
+}));
+
+vi.mock('@aws-sdk/credential-providers', () => ({
+  fromTemporaryCredentials: mockFromTemporaryCredentials,
+}));
+
+describe('IdxClient', () => {
+  const configSecretArn =
+    'arn:aws:secretsmanager:eu-west-2:222222222222:secret:idx-config-AbCdEf';
+  const consumerConfig = {
+    region: 'eu-west-2',
+    apiAccountId: '222222222222',
+    apiUrl: 'https://abc123.execute-api.eu-west-2.amazonaws.com/v1/',
+    externalId: 'external-id',
+    principals: {
+      'create-user': {
+        roleArn:
+          'arn:aws:iam::222222222222:role/dev-identifier-exchange-consumer-udp-create-user',
+      },
+      exchange: {
+        roleArn:
+          'arn:aws:iam::222222222222:role/dev-identifier-exchange-consumer-udp-exchange',
+      },
+    },
+  };
+  const principalName = 'create-user';
+  const linkInput = {
+    service: 'app',
+    serviceId: '8538bc99-3596-4eb3-8101-263e70519315',
+    linkedService: 'udp',
+    linkedServiceId: '0f8c2f5e-9a51-4d63-9a5e-0c7c0b1c6b11',
+  };
+
+  const mockFetch = vi.fn();
+
+  beforeEach(() => {
+    vi.resetAllMocks();
+    vi.stubGlobal('fetch', mockFetch);
+    mockFromTemporaryCredentials.mockImplementation(
+      () => mockCredentialProvider,
+    );
+    mockCredentialProvider.mockResolvedValue({
+      accessKeyId: 'AKIA',
+      secretAccessKey: 'secret', // pragma: allowlist secret
+      sessionToken: 'token',
+      expiration: new Date(Date.now() + 60 * 60 * 1000),
+    });
+    mockGetSecret.mockResolvedValue(consumerConfig);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  const jsonResponse = (status: number, body: unknown) =>
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { 'content-type': 'application/json' },
+    });
+
+  it('sends a signed PUT to {apiUrl}link with the link body', async () => {
+    mockFetch.mockResolvedValue(jsonResponse(201, {}));
+    const client = new IdxClient({ configSecretArn, principalName });
+
+    const result = await client.linkIdentifier(linkInput);
+
+    expect(result).toEqual({ created: true });
+    expect(mockGetSecret).toHaveBeenCalledWith(
+      configSecretArn,
+      expect.objectContaining({ transform: 'json' }),
+    );
+    expect(mockFromTemporaryCredentials).toHaveBeenCalledWith(
+      expect.objectContaining({
+        params: expect.objectContaining({
+          RoleArn: consumerConfig.principals['create-user'].roleArn,
+          ExternalId: consumerConfig.externalId,
+        }),
+      }),
+    );
+
+    const [url, init] = mockFetch.mock.calls[0];
+    expect(url.toString()).toBe(
+      'https://abc123.execute-api.eu-west-2.amazonaws.com/v1/link',
+    );
+    expect(init.method).toBe('PUT');
+    expect(JSON.parse(init.body)).toEqual(linkInput);
+    expect(init.headers.authorization).toMatch(
+      /^AWS4-HMAC-SHA256 Credential=AKIA\/\d{8}\/eu-west-2\/execute-api\/aws4_request/,
+    );
+    expect(init.headers['x-amz-security-token']).toBe('token');
+    expect(init.headers.host).toBe(
+      'abc123.execute-api.eu-west-2.amazonaws.com',
+    );
+  });
+
+  it('treats 200 (already linked) as success', async () => {
+    mockFetch.mockResolvedValue(jsonResponse(200, {}));
+    const client = new IdxClient({ configSecretArn, principalName });
+
+    await expect(client.linkIdentifier(linkInput)).resolves.toEqual({
+      created: false,
+    });
+  });
+
+  it('reuses assumed-role credentials across calls', async () => {
+    mockFetch.mockImplementation(async () => jsonResponse(200, {}));
+    const client = new IdxClient({ configSecretArn, principalName });
+
+    await client.linkIdentifier(linkInput);
+    await client.linkIdentifier(linkInput);
+
+    expect(mockFromTemporaryCredentials).toHaveBeenCalledTimes(1);
+    expect(mockCredentialProvider).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([400, 403, 500])(
+    'throws IdxRequestError when IDX returns %i',
+    async (status) => {
+      mockFetch.mockResolvedValue(
+        jsonResponse(status, {
+          code: 'SOME_ERROR',
+          message: 'nope',
+          requestId: 'req-1',
+        }),
+      );
+      const client = new IdxClient({ configSecretArn, principalName });
+
+      const error = await client.linkIdentifier(linkInput).catch((e) => e);
+
+      expect(error).toBeInstanceOf(IdxRequestError);
+      expect(error).toMatchObject({
+        statusCode: status,
+        idxErrorCode: 'SOME_ERROR',
+        idxRequestId: 'req-1',
+      });
+    },
+  );
+
+  it('throws IdxRequestError when the request itself fails', async () => {
+    mockFetch.mockRejectedValue(new DOMException('timed out', 'TimeoutError'));
+    const client = new IdxClient({ configSecretArn, principalName });
+
+    await expect(client.linkIdentifier(linkInput)).rejects.toBeInstanceOf(
+      IdxRequestError,
+    );
+  });
+
+  it('throws IdxRequestError when the config secret is invalid', async () => {
+    mockGetSecret.mockResolvedValue({ region: 'eu-west-2' });
+    const client = new IdxClient({ configSecretArn, principalName });
+
+    await expect(client.linkIdentifier(linkInput)).rejects.toBeInstanceOf(
+      IdxRequestError,
+    );
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it("assumes this client's principal's role, not another principal's", async () => {
+    mockFetch.mockResolvedValue(jsonResponse(201, {}));
+    const client = new IdxClient({
+      configSecretArn,
+      principalName: 'exchange',
+    });
+
+    await client.linkIdentifier(linkInput);
+
+    expect(mockFromTemporaryCredentials).toHaveBeenCalledWith(
+      expect.objectContaining({
+        params: expect.objectContaining({
+          RoleArn: consumerConfig.principals.exchange.roleArn,
+        }),
+      }),
+    );
+  });
+
+  it('throws IdxRequestError when the config has no entry for the principal', async () => {
+    const client = new IdxClient({ configSecretArn, principalName: 'unlink' });
+
+    await expect(client.linkIdentifier(linkInput)).rejects.toThrow(
+      'IDX config has no principal unlink',
+    );
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+});

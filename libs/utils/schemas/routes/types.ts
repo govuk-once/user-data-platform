@@ -33,6 +33,12 @@ export interface RouteConfig<
   successResponses: HttpResponse<TResponse>[];
   errorResponses: HttpResponse<TResponse>[];
   disableRoute?: boolean;
+  /**
+   * The route's Lambda calls the identifier-exchange (IDX) service. It gets a
+   * fixed role name (registered with IDX as a consumer principal), read access
+   * to the AppConfig feature flags, and the IDX consumer permissions.
+   */
+  idxConsumer?: boolean;
 }
 
 export type RouteParams<T extends RouteConfig> = T['params'] extends z.ZodAny
