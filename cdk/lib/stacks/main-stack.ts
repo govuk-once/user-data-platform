@@ -497,13 +497,18 @@ export class MainStack extends Stack {
         : undefined;
 
       const idxAccess = route.idxConsumer
-        ? this.buildIdxConsumerAccess(appConfig, route.name, idxConfig)
+        ? this.buildIdxConsumerAccess(
+            appConfig,
+            route.name,
+            environment,
+            idxConfig,
+          )
         : undefined;
 
       // createUser's IDX path keeps udpIds in the udp_identifiers DSQL cluster.
       const identifiersAccess =
         route.name === 'createUser' && idxConfig && vpc
-          ? this.buildUdpIdentifiersAccess(stackPrefix, environment, vpc)
+          ? this.buildUdpIdentifiersAccess(stackPrefix, vpc)
           : undefined;
 
       const lambdaConstruct = new LambdaApiConstruct(this, route.name, {
@@ -592,6 +597,7 @@ export class MainStack extends Stack {
   private buildIdxConsumerAccess(
     appConfig: AppConfigIds,
     routeName: string,
+    environment: string,
     idxConfig: IdxConnectionConfig | undefined,
   ): {
     environmentVariables: Record<string, string>;
@@ -635,9 +641,26 @@ export class MainStack extends Stack {
       // account, so any account. IDX's role trust policy (this exact
       // principal, plus the external ID) limits who can assume it.
       const { configSecretArn, region, accountId } = idxConfig;
+      // The pairwise URN secret is provisioned outside CDK, one per
+      // environment, so PR stacks share their base environment's and make
+      // and read the same URNs.
+      const urnSecretName = `/${environmentLongNames[environment]}/udp/pairwise-urn`;
       environmentVariables.IDX_CONFIG_SECRET_ARN = configSecretArn;
       environmentVariables.IDX_PRINCIPAL_NAME = principalName;
+      environmentVariables.PAIRWISE_URN_SECRET_ID = urnSecretName;
       policyStatements.push(
+        new iam.PolicyStatement({
+          actions: ['secretsmanager:GetSecretValue'],
+          // Secrets Manager appends a random 6-character suffix to the ARN.
+          resources: [
+            this.formatArn({
+              service: 'secretsmanager',
+              resource: 'secret',
+              resourceName: `${urnSecretName}-??????`,
+              arnFormat: cdk.ArnFormat.COLON_RESOURCE_NAME,
+            }),
+          ],
+        }),
         new iam.PolicyStatement({
           actions: ['secretsmanager:GetSecretValue'],
           resources: [configSecretArn],
@@ -664,15 +687,12 @@ export class MainStack extends Stack {
   }
 
   /**
-   * DSQL and URN-secret access for createUser's IDX path. The cluster's
-   * endpoint and ARN come from SSM, published by UdpIdentifiersStack (which
-   * deploys first), resolved at deploy time. The URN secret is provisioned
-   * outside CDK, one per environment, so PR stacks share their base
-   * environment's and produce the same URNs.
+   * DSQL access for createUser's IDX path. The cluster's endpoint and ARN
+   * come from SSM, published by UdpIdentifiersStack (which deploys first),
+   * resolved at deploy time.
    */
   private buildUdpIdentifiersAccess(
     stackPrefix: string,
-    environment: string,
     vpc: ec2.IVpc,
   ): {
     environmentVariables: Record<string, string>;
@@ -682,8 +702,6 @@ export class MainStack extends Stack {
     const params = udpIdentifiersParameterNames(stackPrefix);
     const resolve = (name: string) =>
       StringParameter.valueForStringParameter(this, name);
-    const urnSecretName = `/${environmentLongNames[environment]}/udp/pairwise-urn`;
-
     const securityGroup = new ec2.SecurityGroup(this, 'CreateUserDsqlSg', {
       vpc,
       description: 'createUser - Postgres to the udp_identifiers DSQL endpoint',
@@ -701,24 +719,11 @@ export class MainStack extends Stack {
     return {
       environmentVariables: {
         DSQL_ENDPOINT: resolve(params.dsqlEndpoint),
-        PAIRWISE_URN_SECRET_ID: urnSecretName,
       },
       policyStatements: [
         new iam.PolicyStatement({
           actions: ['dsql:DbConnect'],
           resources: [resolve(params.dsqlClusterArn)],
-        }),
-        new iam.PolicyStatement({
-          actions: ['secretsmanager:GetSecretValue'],
-          // Secrets Manager appends a random 6-character suffix to the ARN.
-          resources: [
-            this.formatArn({
-              service: 'secretsmanager',
-              resource: 'secret',
-              resourceName: `${urnSecretName}-??????`,
-              arnFormat: cdk.ArnFormat.COLON_RESOURCE_NAME,
-            }),
-          ],
         }),
       ],
       securityGroup,

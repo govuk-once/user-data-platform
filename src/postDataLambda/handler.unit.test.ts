@@ -10,11 +10,48 @@ import {
 import { mockClient } from 'aws-sdk-client-mock';
 import { IdentityRecordEntity } from 'libs/data-access/types/Entity';
 import { handler } from './handler';
+import { buildDeterministicPairwiseUrn } from '@libs/data-access';
 
 vi.hoisted(() => {
   process.env['TABLE_NAME'] = 'test-table';
   process.env['IDENTITY_TABLE_NAME'] = 'identity-table';
 });
+
+const idxMocks = vi.hoisted(() => {
+  process.env['IDX_CONFIG_SECRET_ARN'] =
+    'arn:aws:secretsmanager:eu-west-2:111111111111:secret:idx-config';
+  process.env['IDX_PRINCIPAL_NAME'] = 'data';
+  process.env['PAIRWISE_URN_SECRET_ID'] = '/development/udp/pairwise-urn';
+  return {
+    isFeatureEnabled: vi.fn(),
+    exchange: vi.fn(),
+    getSecret: vi.fn(),
+  };
+});
+
+vi.mock('@libs/utils', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@libs/utils')>()),
+  isFeatureEnabled: idxMocks.isFeatureEnabled,
+}));
+
+vi.mock('@aws-lambda-powertools/parameters/secrets', () => ({
+  getSecret: idxMocks.getSecret,
+}));
+
+vi.mock('../../libs/data-access/services/IdxClient', () => ({
+  IdxClient: class {
+    exchangeIdentifier = idxMocks.exchange;
+  },
+}));
+
+const urnSecrets = {
+  encryptionSecret: 'k'.repeat(48),
+  pairwiseBase: 'pairwise-base',
+  constantSalt: 'constant-salt',
+  ogdSectorId: 'ogd-sector-1',
+  sectorRef: 'udp.gov.uk',
+};
+const idxUdpId = '3f0c8b8e-8d55-4b8f-9f5e-2a7d0c1b6e01';
 
 const dynamoMock = mockClient(DynamoDBDocumentClient);
 
@@ -333,6 +370,115 @@ describe('postDataLambda handler', () => {
         serviceName: mockAppService,
         serviceUserId: mockAppId,
       });
+    });
+  });
+
+  describe('IDX enabled', () => {
+    beforeEach(() => {
+      idxMocks.isFeatureEnabled.mockResolvedValue(true);
+      idxMocks.getSecret.mockResolvedValue(urnSecrets);
+      idxMocks.exchange.mockResolvedValue(
+        buildDeterministicPairwiseUrn(idxUdpId, urnSecrets),
+      );
+    });
+
+    afterEach(() => {
+      idxMocks.isFeatureEnabled.mockReset();
+      idxMocks.exchange.mockReset();
+    });
+
+    it('saves under the udpId resolved via IDX', async () => {
+      dynamoMock.on(GetCommand).resolves({});
+      dynamoMock.on(PutCommand).resolves({});
+
+      const response = await handler(
+        createEvent(
+          { 'requesting-service-user-id': mockAppId },
+          { resourcePath: 'topics' },
+          { data: { a: 1 } },
+        ),
+        mockContext,
+      );
+
+      expect(response.statusCode).toBe(200);
+      expect(dynamoMock.commandCalls(QueryCommand)).toHaveLength(0);
+      expect(
+        dynamoMock.commandCalls(PutCommand)[0].args[0].input.Item,
+      ).toMatchObject({
+        pk: idxUdpId,
+        sk: 'topics',
+      });
+    });
+
+    it('retries a transient write failure', async () => {
+      dynamoMock.on(GetCommand).resolves({});
+      dynamoMock
+        .on(PutCommand)
+        .rejectsOnce(
+          Object.assign(new Error('throttled'), {
+            name: 'ThrottlingException',
+          }),
+        )
+        .resolves({});
+
+      const response = await handler(
+        createEvent(
+          { 'requesting-service-user-id': mockAppId },
+          { resourcePath: 'topics' },
+          { data: { a: 1 } },
+        ),
+        mockContext,
+      );
+
+      expect(response.statusCode).toBe(200);
+      expect(dynamoMock.commandCalls(PutCommand)).toHaveLength(2);
+    });
+
+    it('returns 200, not 409, when a retry finds its own earlier write', async () => {
+      const requestedAt = '2026-12-03T10:00:00.000Z';
+      const stored = {
+        pk: idxUdpId,
+        sk: 'topics',
+        data: { a: 1 },
+        last_updated: requestedAt,
+      };
+      dynamoMock.on(GetCommand).resolvesOnce({}).resolves({ Item: stored });
+      dynamoMock
+        .on(PutCommand)
+        .rejectsOnce(
+          Object.assign(new Error('timeout'), { name: 'TimeoutError' }),
+        );
+
+      const response = await handler(
+        createEvent(
+          {
+            'requesting-service-user-id': mockAppId,
+            'requested-at': requestedAt,
+          },
+          { resourcePath: 'topics' },
+          { data: { a: 1 } },
+        ),
+        mockContext,
+      );
+
+      expect(response.statusCode).toBe(200);
+      expect(dynamoMock.commandCalls(PutCommand)).toHaveLength(1);
+    });
+
+    it('returns 404 without writing when IDX has no link', async () => {
+      idxMocks.exchange.mockResolvedValue(undefined);
+
+      const response = await handler(
+        createEvent(
+          { 'requesting-service-user-id': mockAppId },
+          { resourcePath: 'topics' },
+          { data: { a: 1 } },
+        ),
+        mockContext,
+      );
+
+      expect(response.statusCode).toBe(404);
+      expect(dynamoMock.commandCalls(PutCommand)).toHaveLength(0);
     });
   });
 });

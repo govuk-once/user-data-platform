@@ -1,7 +1,7 @@
 import middy from '@middy/core';
 import httpResponseSerializer from '@middy/http-response-serializer';
 import type { APIGatewayProxyEventV2 } from 'aws-lambda';
-import { ServiceFactory } from '@libs/data-access';
+import { ServiceFactory, createIdentityLookup } from '@libs/data-access';
 import {
   getLogger,
   injectLambdaContext,
@@ -11,6 +11,8 @@ import {
   zodValidator,
   DeleteDataResponse,
   requireEnvVars,
+  withWriteRetry,
+  isAlreadyDeleted,
 } from '@libs/utils';
 
 const serviceName = 'udpDeleteData';
@@ -36,17 +38,28 @@ const factory = new ServiceFactory({
   logger,
 });
 
-export const lambdaHandler = async (event: APIGatewayProxyEventV2) => {
-  const identity = await factory
-    .getService('identity')
-    .getByServiceId(
-      event.headers['requesting-service'],
-      event.headers['requesting-service-user-id'],
-    );
+const getIdentity = createIdentityLookup({
+  legacy: (service, id) =>
+    factory.getService('identity').getByServiceId(service, id),
+  logger,
+  roleSessionName: serviceName,
+});
 
-  await factory
-    .getService('data')
-    .deleteByKey(identity, event.pathParameters.resourcePath);
+export const lambdaHandler = async (event: APIGatewayProxyEventV2) => {
+  const identity = await getIdentity(
+    event.headers['requesting-service'],
+    event.headers['requesting-service-user-id'],
+  );
+
+  const data = factory.getService('data');
+  await withWriteRetry(
+    'data.deleteByKey',
+    () => data.deleteByKey(identity, event.pathParameters.resourcePath),
+    {
+      logger,
+      alreadyApplied: (error) => (isAlreadyDeleted(error) ? true : undefined),
+    },
+  );
 
   return {
     statusCode: 200,

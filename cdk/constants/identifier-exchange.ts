@@ -30,4 +30,20 @@ export const identifierExchangePrincipals: Record<
     routeName: 'deleteIdentity',
     endpoints: ['unlinkIdentifier'],
   },
+  'get-data': {
+    routeName: 'getData',
+    endpoints: ['exchangeIdentifier'],
+  },
+  'post-data': {
+    routeName: 'postData',
+    endpoints: ['exchangeIdentifier'],
+  },
+  'patch-data': {
+    routeName: 'patchData',
+    endpoints: ['exchangeIdentifier'],
+  },
+  'delete-data': {
+    routeName: 'deleteData',
+    endpoints: ['exchangeIdentifier'],
+  },
 };
