@@ -204,16 +204,42 @@ describe('IdxClient', () => {
       linkedService: 'udp',
     };
 
-    it('sends a signed GET to {apiUrl}exchange/... and returns exchangedId', async () => {
+    it('sends a signed GET to {apiUrl}exchange/... and returns the newest exchangedId', async () => {
       mockFetch.mockResolvedValue(
         jsonResponse(200, {
           service: 'app',
           serviceId: 'app user/1',
           linkedService: 'udp',
-          exchangedId: 'urn:udp.gov.uk:token',
-          idxId: null,
-          createdAt: '2026-12-03T00:00:00Z',
-          attributes: [],
+          linkedIdentifiers: [
+            {
+              id: '7d0f1c1e-1111-4a4a-8a8a-000000000001',
+              service: 'app',
+              serviceId: 'app user/1',
+              linkedService: 'udp',
+              linkedServiceId: 'urn:udp.gov.uk:token',
+              scope: null,
+              scopeId: null,
+              idxId: '7d0f1c1e-1111-4a4a-8a8a-0000000000ff',
+              createdAt: '2026-12-03T00:00:00Z',
+              exchangedId: 'urn:udp.gov.uk:token',
+              exchangedService: 'udp',
+              attributes: [],
+            },
+            {
+              id: '7d0f1c1e-1111-4a4a-8a8a-000000000002',
+              service: 'app',
+              serviceId: 'app user/1',
+              linkedService: 'udp',
+              linkedServiceId: 'urn:udp.gov.uk:older',
+              scope: null,
+              scopeId: null,
+              idxId: '7d0f1c1e-1111-4a4a-8a8a-0000000000ff',
+              createdAt: '2026-12-01T00:00:00Z',
+              exchangedId: 'urn:udp.gov.uk:older',
+              exchangedService: 'udp',
+              attributes: [],
+            },
+          ],
         }),
       );
       const client = new IdxClient({ configSecretArn, principalName });
@@ -267,8 +293,12 @@ describe('IdxClient', () => {
       },
     );
 
-    it('throws IdxRequestError when the 200 body has no exchangedId', async () => {
-      mockFetch.mockResolvedValue(jsonResponse(200, { service: 'app' }));
+    it.each([
+      ['no linkedIdentifiers', { service: 'app' }],
+      ['an empty linkedIdentifiers', { linkedIdentifiers: [] }],
+      ['a top-level exchangedId only', { exchangedId: 'urn:udp.gov.uk:x' }],
+    ])('throws IdxRequestError when the 200 body has %s', async (_, body) => {
+      mockFetch.mockResolvedValue(jsonResponse(200, body));
       const client = new IdxClient({ configSecretArn, principalName });
 
       await expect(

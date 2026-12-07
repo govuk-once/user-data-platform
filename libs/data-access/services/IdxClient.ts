@@ -47,8 +47,15 @@ export interface ExchangeIdentifierInput {
   linkedService: string;
 }
 
+/**
+ * IDX's exchangeIdentifier 200 body (only the fields used here). The links
+ * come newest first, and exchangedId is the identifier on the linkedService
+ * side, whichever side of the link that is.
+ */
 const exchangeResponseSchema = z.object({
-  exchangedId: z.string().min(1),
+  linkedIdentifiers: z
+    .array(z.object({ exchangedId: z.string().min(1) }))
+    .min(1),
 });
 
 export interface IdxClientOptions {
@@ -94,8 +101,9 @@ export class IdxClient {
   }
 
   /**
-   * The identifier `serviceId` in `service` is linked to in `linkedService`,
-   * or undefined when IDX has no such link (404). Any other failure throws.
+   * The identifier `serviceId` in `service` is linked to in `linkedService`
+   * (the newest link, when there are several), or undefined when IDX has no
+   * such link (404). Any other failure throws.
    */
   public async exchangeIdentifier(
     input: ExchangeIdentifierInput,
@@ -128,7 +136,7 @@ export class IdxClient {
         { statusCode: response.status },
       );
     }
-    return parsed.data.exchangedId;
+    return parsed.data.linkedIdentifiers[0].exchangedId;
   }
 
   private async send(
