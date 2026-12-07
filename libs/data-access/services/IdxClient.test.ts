@@ -196,4 +196,114 @@ describe('IdxClient', () => {
     );
     expect(mockFetch).not.toHaveBeenCalled();
   });
+
+  describe('exchangeIdentifier', () => {
+    const exchangeInput = {
+      service: 'app',
+      serviceId: 'app user/1',
+      linkedService: 'udp',
+    };
+
+    it('sends a signed GET to {apiUrl}exchange/... and returns the newest exchangedId', async () => {
+      mockFetch.mockResolvedValue(
+        jsonResponse(200, {
+          service: 'app',
+          serviceId: 'app user/1',
+          linkedService: 'udp',
+          linkedIdentifiers: [
+            {
+              id: '7d0f1c1e-1111-4a4a-8a8a-000000000001',
+              service: 'app',
+              serviceId: 'app user/1',
+              linkedService: 'udp',
+              linkedServiceId: 'urn:udp.gov.uk:token',
+              scope: null,
+              scopeId: null,
+              idxId: '7d0f1c1e-1111-4a4a-8a8a-0000000000ff',
+              createdAt: '2026-12-03T00:00:00Z',
+              exchangedId: 'urn:udp.gov.uk:token',
+              exchangedService: 'udp',
+              attributes: [],
+            },
+            {
+              id: '7d0f1c1e-1111-4a4a-8a8a-000000000002',
+              service: 'app',
+              serviceId: 'app user/1',
+              linkedService: 'udp',
+              linkedServiceId: 'urn:udp.gov.uk:older',
+              scope: null,
+              scopeId: null,
+              idxId: '7d0f1c1e-1111-4a4a-8a8a-0000000000ff',
+              createdAt: '2026-12-01T00:00:00Z',
+              exchangedId: 'urn:udp.gov.uk:older',
+              exchangedService: 'udp',
+              attributes: [],
+            },
+          ],
+        }),
+      );
+      const client = new IdxClient({ configSecretArn, principalName });
+
+      await expect(client.exchangeIdentifier(exchangeInput)).resolves.toBe(
+        'urn:udp.gov.uk:token',
+      );
+
+      const [url, init] = mockFetch.mock.calls[0];
+      expect(url.toString()).toBe(
+        'https://abc123.execute-api.eu-west-2.amazonaws.com/v1/exchange/app/app%20user%2F1/udp',
+      );
+      expect(init.method).toBe('GET');
+      expect(init.body).toBeUndefined();
+      expect(init.headers['content-type']).toBeUndefined();
+      expect(init.headers.authorization).toMatch(/^AWS4-HMAC-SHA256 /);
+    });
+
+    it('returns undefined when IDX has no link (404), without an error log', async () => {
+      mockFetch.mockResolvedValue(
+        jsonResponse(404, { code: 'NOT_FOUND', message: 'Resource not found' }),
+      );
+      const logger = { error: vi.fn() };
+      const client = new IdxClient({
+        configSecretArn,
+        principalName,
+        logger: logger as never,
+      });
+
+      await expect(
+        client.exchangeIdentifier(exchangeInput),
+      ).resolves.toBeUndefined();
+      expect(logger.error).not.toHaveBeenCalled();
+    });
+
+    it.each([400, 403, 409, 500])(
+      'throws IdxRequestError on %i',
+      async (status) => {
+        mockFetch.mockResolvedValue(
+          jsonResponse(status, { code: 'X', requestId: 'req-1' }),
+        );
+        const client = new IdxClient({ configSecretArn, principalName });
+
+        await expect(
+          client.exchangeIdentifier(exchangeInput),
+        ).rejects.toMatchObject({
+          name: 'IdxRequestError',
+          statusCode: status,
+          idxRequestId: 'req-1',
+        });
+      },
+    );
+
+    it.each([
+      ['no linkedIdentifiers', { service: 'app' }],
+      ['an empty linkedIdentifiers', { linkedIdentifiers: [] }],
+      ['a top-level exchangedId only', { exchangedId: 'urn:udp.gov.uk:x' }],
+    ])('throws IdxRequestError when the 200 body has %s', async (_, body) => {
+      mockFetch.mockResolvedValue(jsonResponse(200, body));
+      const client = new IdxClient({ configSecretArn, principalName });
+
+      await expect(
+        client.exchangeIdentifier(exchangeInput),
+      ).rejects.toBeInstanceOf(IdxRequestError);
+    });
+  });
 });

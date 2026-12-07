@@ -11,8 +11,10 @@ import {
   zodValidator,
   responseSanitiser,
   requireEnvVars,
+  withWriteRetry,
+  isOwnSequencedWrite,
 } from '@libs/utils';
-import { ServiceFactory } from '@libs/data-access';
+import { ServiceFactory, createIdentityLookup } from '@libs/data-access';
 import { DataInput } from 'libs/data-access/types/Entity';
 
 const { STACK: stack, SERVICE_NAME: serviceName = 'udpPostData' } = process.env;
@@ -37,13 +39,18 @@ const factory = new ServiceFactory({
   logger,
 });
 
+const getIdentity = createIdentityLookup({
+  legacy: (service, id) =>
+    factory.getService('identity').getByServiceId(service, id),
+  logger,
+  roleSessionName: serviceName,
+});
+
 export const lambdaHandler = async (event: APIGatewayProxyEventV2) => {
-  const identity = await factory
-    .getService('identity')
-    .getByServiceId(
-      event.headers['requesting-service'],
-      event.headers['requesting-service-user-id'],
-    );
+  const identity = await getIdentity(
+    event.headers['requesting-service'],
+    event.headers['requesting-service-user-id'],
+  );
 
   const requestedAt = event.headers['requested-at'];
   if (!requestedAt) {
@@ -52,14 +59,25 @@ export const lambdaHandler = async (event: APIGatewayProxyEventV2) => {
     );
   }
 
-  const record = await factory
-    .getService('data')
-    .save(
-      identity,
-      event.pathParameters.resourcePath,
-      event.body as unknown as DataInput,
-      requestedAt,
-    );
+  const data = factory.getService('data');
+  const resourcePath = event.pathParameters.resourcePath;
+  const record = await withWriteRetry(
+    'data.save',
+    () =>
+      data.save(
+        identity,
+        resourcePath,
+        event.body as unknown as DataInput,
+        requestedAt,
+      ),
+    {
+      logger,
+      alreadyApplied: (error) =>
+        isOwnSequencedWrite(error, requestedAt)
+          ? data.getByKey(identity, resourcePath)
+          : undefined,
+    },
+  );
 
   tracer.putAnnotation('putEntitySuccess', true);
   return {

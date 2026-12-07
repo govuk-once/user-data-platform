@@ -9,11 +9,49 @@ import {
 import { mockClient } from 'aws-sdk-client-mock';
 import { IdentityRecordEntity } from 'libs/data-access/types/Entity';
 import { handler } from './handler';
+import { buildDeterministicPairwiseUrn } from '@libs/data-access';
+import { IdxRequestError } from '@libs/utils';
 
 vi.hoisted(() => {
   process.env['TABLE_NAME'] = 'test-table';
   process.env['IDENTITY_TABLE_NAME'] = 'identity-table';
 });
+
+const idxMocks = vi.hoisted(() => {
+  process.env['IDX_CONFIG_SECRET_ARN'] =
+    'arn:aws:secretsmanager:eu-west-2:111111111111:secret:idx-config';
+  process.env['IDX_PRINCIPAL_NAME'] = 'data';
+  process.env['PAIRWISE_URN_SECRET_ID'] = '/development/udp/pairwise-urn';
+  return {
+    isFeatureEnabled: vi.fn(),
+    exchange: vi.fn(),
+    getSecret: vi.fn(),
+  };
+});
+
+vi.mock('@libs/utils', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@libs/utils')>()),
+  isFeatureEnabled: idxMocks.isFeatureEnabled,
+}));
+
+vi.mock('@aws-lambda-powertools/parameters/secrets', () => ({
+  getSecret: idxMocks.getSecret,
+}));
+
+vi.mock('../../libs/data-access/services/IdxClient', () => ({
+  IdxClient: class {
+    exchangeIdentifier = idxMocks.exchange;
+  },
+}));
+
+const urnSecrets = {
+  encryptionSecret: 'k'.repeat(48),
+  pairwiseBase: 'pairwise-base',
+  constantSalt: 'constant-salt',
+  ogdSectorId: 'ogd-sector-1',
+  sectorRef: 'udp.gov.uk',
+};
+const idxUdpId = '3f0c8b8e-8d55-4b8f-9f5e-2a7d0c1b6e01';
 
 const dynamoMock = mockClient(DynamoDBDocumentClient);
 
@@ -216,6 +254,102 @@ describe('getDataLambda handler', () => {
         errorType: 'INTERNAL_SERVER_ERROR',
         errorMessage: 'Internal Server Error - unexpected error of name: Error',
       });
+    });
+  });
+
+  describe('IDX enabled', () => {
+    beforeEach(() => {
+      idxMocks.isFeatureEnabled.mockResolvedValue(true);
+      idxMocks.getSecret.mockResolvedValue(urnSecrets);
+      idxMocks.exchange.mockResolvedValue(
+        buildDeterministicPairwiseUrn(idxUdpId, urnSecrets),
+      );
+    });
+
+    afterEach(() => {
+      idxMocks.isFeatureEnabled.mockReset();
+      idxMocks.exchange.mockReset();
+    });
+
+    it('resolves the udpId via IDX exchange, not the identity table', async () => {
+      dynamoMock.on(GetCommand).resolves({
+        Item: { pk: idxUdpId, sk: 'topics', name: 'Test Topic' },
+      });
+
+      const response = await handler(
+        createEvent(
+          { 'requesting-service-user-id': mockAppId },
+          { resourcePath: 'topics' },
+        ),
+        mockContext,
+      );
+
+      expect(response.statusCode).toBe(200);
+      expect(idxMocks.exchange).toHaveBeenCalledWith({
+        service: 'app',
+        serviceId: mockAppId,
+        linkedService: 'udp',
+      });
+      expect(dynamoMock.commandCalls(QueryCommand)).toHaveLength(0);
+      expect(dynamoMock.commandCalls(GetCommand)[0].args[0].input.Key).toEqual({
+        pk: idxUdpId,
+        sk: 'topics',
+      });
+    });
+
+    it('returns 404 when IDX has no link for the identifier', async () => {
+      idxMocks.exchange.mockResolvedValue(undefined);
+
+      const response = await handler(
+        createEvent(
+          { 'requesting-service-user-id': mockAppId },
+          { resourcePath: 'topics' },
+        ),
+        mockContext,
+      );
+
+      expect(response.statusCode).toBe(404);
+      expect(dynamoMock.commandCalls(GetCommand)).toHaveLength(0);
+    });
+
+    it('returns 500 when the URN from IDX does not decrypt', async () => {
+      idxMocks.exchange.mockResolvedValue(
+        buildDeterministicPairwiseUrn(idxUdpId, {
+          ...urnSecrets,
+          encryptionSecret: 'j'.repeat(48),
+        }),
+      );
+
+      const response = await handler(
+        createEvent(
+          { 'requesting-service-user-id': mockAppId },
+          { resourcePath: 'topics' },
+        ),
+        mockContext,
+      );
+
+      expect(response.statusCode).toBe(500);
+      expect(dynamoMock.commandCalls(GetCommand)).toHaveLength(0);
+    });
+
+    it('returns 500 when IDX fails', async () => {
+      idxMocks.exchange.mockRejectedValue(
+        new IdxRequestError(
+          'IDX exchangeIdentifier returned status 403',
+          'exchangeIdentifier',
+          { statusCode: 403 },
+        ),
+      );
+
+      const response = await handler(
+        createEvent(
+          { 'requesting-service-user-id': mockAppId },
+          { resourcePath: 'topics' },
+        ),
+        mockContext,
+      );
+
+      expect(response.statusCode).toBe(500);
     });
   });
 });
