@@ -41,7 +41,7 @@ jobs:
       - name: Setup Node & pnpm
         uses: ./.github/actions/setup-node-pnpm
         with:
-          codeartifact-account: ${{ secrets.CODEARTIFACT_ACCOUNT }}
+          codeartifact-role: ${{ secrets.DEPLOYMENT_ROLE }}
 
       - name: Run tests
         run: pnpm test:all
