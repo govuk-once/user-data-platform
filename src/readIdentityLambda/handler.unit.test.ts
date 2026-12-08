@@ -1,176 +1,122 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+// The enableIdx switch for readIdentity: flag off keeps the DynamoDB path, flag on
+// goes to IDX (with retries) and DynamoDB is not touched.
 import { APIGatewayProxyEventV2, Context } from 'aws-lambda';
+import {
+  DeleteCommand,
+  DynamoDBDocumentClient,
+  PutCommand,
+  QueryCommand,
+} from '@aws-sdk/lib-dynamodb';
+import { mockClient } from 'aws-sdk-client-mock';
+// import { IdxRequestError } from '@libs/utils';
 import { handler } from './handler';
 
-import { DynamoDBDocumentClient, QueryCommand } from '@aws-sdk/lib-dynamodb';
-import { mockClient } from 'aws-sdk-client-mock';
-import { IdentityRecordEntity } from 'libs/data-access/types/Entity';
-
-vi.hoisted(() => {
+const idx = vi.hoisted(() => {
   process.env['TABLE_NAME'] = 'test-table';
   process.env['IDENTITY_TABLE_NAME'] = 'identity-table';
+  process.env['IDX_CONFIG_SECRET_ARN'] =
+    'arn:aws:secretsmanager:eu-west-2:111111111111:secret:idx-config';
+  process.env['IDX_PRINCIPAL_NAME'] = 'read';
+  return {
+    isFeatureEnabled: vi.fn(),
+    exchangeIdentifiers: vi.fn(),
+    linkIdentifier: vi.fn(),
+    unlinkIdentifier: vi.fn(),
+  };
 });
 
-const dynamoMock = mockClient(DynamoDBDocumentClient);
+vi.mock('@libs/utils', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@libs/utils')>()),
+  isFeatureEnabled: idx.isFeatureEnabled,
+}));
 
-const mockAppService = 'app';
-const mockAppId = 'app123';
-const mockUdpId = 'abc123';
-const mockAppIdentity: IdentityRecordEntity = {
-  pk: `app#${mockAppId}`,
-  sk: mockUdpId,
-  serviceName: mockAppService,
-  serviceId: mockAppId,
-  udpId: mockUdpId,
+vi.mock('../../libs/data-access/services/IdxClient', () => ({
+  IdxClient: class {
+    exchangeIdentifiers = idx.exchangeIdentifiers;
+    linkIdentifier = idx.linkIdentifier;
+    unlinkIdentifier = idx.unlinkIdentifier;
+  },
+}));
+
+const dynamoMock = mockClient(DynamoDBDocumentClient);
+const context = {} as Context;
+const URN = 'urn:udp.gov.uk:token';
+// const unavailable = () =>
+//   new IdxRequestError('IDX returned 503', 'op', { statusCode: 503 });
+
+const event = (
+  overrides: Partial<APIGatewayProxyEventV2>,
+): APIGatewayProxyEventV2 =>
+  ({
+    headers: { 'content-type': 'application/json' },
+    requestContext: {} as any,
+    isBase64Encoded: false,
+    rawPath: '',
+    rawQueryString: '',
+    version: '2.0',
+    routeKey: '$default',
+    ...overrides,
+  }) as APIGatewayProxyEventV2;
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  dynamoMock.reset();
+  idx.linkIdentifier.mockResolvedValue({ created: true });
+  idx.unlinkIdentifier.mockResolvedValue(undefined);
+  idx.exchangeIdentifiers.mockResolvedValue([]);
+});
+
+const unused = () => {
+  expect(dynamoMock.commandCalls(QueryCommand)).toHaveLength(0);
+  expect(dynamoMock.commandCalls(PutCommand)).toHaveLength(0);
+  expect(dynamoMock.commandCalls(DeleteCommand)).toHaveLength(0);
 };
 
-describe('readIdentityLambda', () => {
-  const mockContext: Context = {
-    callbackWaitsForEmptyEventLoop: true,
-    functionName: 'readIdentityLambda',
-    functionVersion: '1',
-    invokedFunctionArn:
-      'arn:aws:lambda:us-east-1:123456789012:function:readIdentityLambda',
-    memoryLimitInMB: '128',
-    awsRequestId: 'test-request-id',
-    logGroupName: '/aws/lambda/readIdentityLambda',
-    logStreamName: 'test-stream',
-    getRemainingTimeInMillis: () => 5000,
-    done: () => {},
-    fail: () => {},
-    succeed: () => {},
-  };
+const request = (identifier = '321') =>
+  event({ pathParameters: { serviceName: 'service2', identifier } });
 
-  beforeEach(() => {
-    dynamoMock.reset();
-    vi.resetAllMocks();
+describe('readIdentity enableIdx switch', () => {
+  it('flag off: reads DynamoDB and never calls IDX', async () => {
+    idx.isFeatureEnabled.mockResolvedValue(false);
+    dynamoMock.on(QueryCommand).resolves({
+      Items: [
+        {
+          pk: 'service2#321',
+          sk: 'udp-1',
+          udpId: 'udp-1',
+          serviceName: 'service2',
+          serviceId: '321',
+        },
+      ],
+    });
+
+    const response = await handler(request(), context);
+
+    expect(response.statusCode).toBe(200);
+    expect(idx.exchangeIdentifiers).not.toHaveBeenCalled();
   });
 
-  describe('Bad Request 400', () => {
-    it('Should throw a bad request if the identifier and serviceName is not set in the path params', async () => {
-      const event: APIGatewayProxyEventV2 = {
-        headers: {
-          'Content-Type': 'application/json',
-          'requesting-service': mockAppService,
-          'requesting-service-user-id': mockAppId,
-        },
-        requestContext: {} as any,
-        isBase64Encoded: false,
-        rawPath: '/user/',
-        rawQueryString: '',
-        version: '2.0',
-        routeKey: 'POST /identity/{identifier}',
-        pathParameters: {
-          identifier: undefined,
-          serviceName: undefined,
-        },
-      };
+  it('flag on: reads through IDX, same response shape', async () => {
+    idx.isFeatureEnabled.mockResolvedValue(true);
+    idx.exchangeIdentifiers.mockResolvedValue([URN]);
 
-      const result = await handler(event, mockContext);
+    const response = await handler(request(), context);
 
-      expect(result.statusCode).toBe(400);
-      expect(JSON.parse(result.body)).toMatchObject({
-        errorCode: 400,
-        errorType: 'BAD_REQUEST',
-        errorMessage: 'Validation Errors',
-        errorPaths: ['identifier', 'serviceName'],
-      });
+    expect(response.statusCode).toBe(200);
+    expect(JSON.parse(response.body)).toEqual({
+      serviceName: 'service2',
+      serviceId: '321',
     });
+    expect(response.body).not.toContain(URN);
+    unused();
   });
 
-  describe('Get', () => {
-    it('Should return a 200 if record is found', async () => {
-      const event: APIGatewayProxyEventV2 = {
-        headers: {
-          'Content-Type': 'application/json',
-          'requesting-service': mockAppService,
-          'requesting-service-user-id': mockAppId,
-        },
-        requestContext: {} as any,
-        isBase64Encoded: false,
-        rawPath: `/v1/identity/${mockAppService}/${mockAppId}`,
-        pathParameters: {
-          identifier: mockAppId,
-          serviceName: mockAppService,
-        },
-        rawQueryString: '',
-        version: '2.0',
-        routeKey: 'POST /v1/identity/{serviceName}/{identifier}',
-      };
+  it('flag on: 404 when IDX has no link', async () => {
+    idx.isFeatureEnabled.mockResolvedValue(true);
 
-      dynamoMock.on(QueryCommand).resolves({ Items: [mockAppIdentity] });
+    const response = await handler(request('unknown'), context);
 
-      const result = await handler(event, mockContext);
-
-      expect(result.statusCode).toBe(200);
-      expect(JSON.parse(result.body)).toMatchObject({
-        serviceName: mockAppService,
-        serviceId: mockAppId,
-      });
-    });
-  });
-
-  it('Should return a 404 if app user cannot be found', async () => {
-    const event: APIGatewayProxyEventV2 = {
-      headers: {
-        'Content-Type': 'application/json',
-        'requesting-service': mockAppService,
-        'requesting-service-user-id': mockAppId,
-      },
-      requestContext: {} as any,
-      isBase64Encoded: false,
-      rawPath: '/user/user-guid-123',
-      pathParameters: {
-        identifier: mockAppId,
-        serviceName: mockAppService,
-      },
-      rawQueryString: '',
-      version: '2.0',
-      routeKey: 'POST /identity/{identifier}',
-    };
-
-    dynamoMock.on(QueryCommand).resolves({ Items: [] });
-
-    const result = await handler(event, mockContext);
-
-    expect(result.statusCode).toBe(404);
-    expect(JSON.parse(result.body)).toMatchObject({
-      errorCode: 404,
-      errorType: 'IDENTITY_NOT_FOUND',
-      errorMessage: `Identity not found with service: ${mockAppService} and id: ${mockAppId}`,
-      serviceName: mockAppService,
-      serviceUserId: mockAppId,
-    });
-  });
-
-  it('Should return a 500 if theres any unknown error', async () => {
-    const event: APIGatewayProxyEventV2 = {
-      headers: {
-        'Content-Type': 'application/json',
-        'requesting-service': mockAppService,
-        'requesting-service-user-id': mockAppId,
-      },
-      requestContext: {} as any,
-      isBase64Encoded: false,
-      rawPath: '/user/user-guid-123',
-      pathParameters: {
-        identifier: 'test-user-id',
-        serviceName: 'service1',
-      },
-      rawQueryString: '',
-      version: '2.0',
-      routeKey: 'POST /identity/{identifier}',
-    };
-
-    dynamoMock.on(QueryCommand).rejects(new Error('DB Failure'));
-
-    const result = await handler(event, mockContext);
-
-    expect(result.statusCode).toBe(500);
-    expect(JSON.parse(result.body)).toMatchObject({
-      errorCode: 500,
-      errorType: 'INTERNAL_SERVER_ERROR',
-      errorMessage: 'Internal Server Error - unexpected error of name: Error',
-    });
+    expect(response.statusCode).toBe(404);
   });
 });

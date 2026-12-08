@@ -22,13 +22,19 @@ export const identifierExchangePrincipals: Record<
     routeName: 'exchangeIdentity',
     endpoints: ['exchangeIdentifier'],
   },
+  read: {
+    routeName: 'readIdentity',
+    endpoints: ['exchangeIdentifier'],
+  },
+  // createIdentity checks the app user exists before linking to it.
   link: {
     routeName: 'createIdentity',
-    endpoints: ['linkIdentifier'],
+    endpoints: ['linkIdentifier', 'exchangeIdentifier'],
   },
+  // deleteIdentity finds the app user(s) a service id is linked from.
   unlink: {
     routeName: 'deleteIdentity',
-    endpoints: ['unlinkIdentifier'],
+    endpoints: ['unlinkIdentifier', 'exchangeIdentifier'],
   },
   'get-data': {
     routeName: 'getData',

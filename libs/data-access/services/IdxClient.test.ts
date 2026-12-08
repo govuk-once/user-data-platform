@@ -306,4 +306,100 @@ describe('IdxClient', () => {
       ).rejects.toBeInstanceOf(IdxRequestError);
     });
   });
+  it('sends link attributes in the body', async () => {
+    mockFetch.mockResolvedValue(jsonResponse(201, {}));
+    const client = new IdxClient({ configSecretArn, principalName });
+
+    await client.linkIdentifier({
+      ...linkInput,
+      attributes: { expiresAt: '1900000000' },
+    });
+
+    expect(JSON.parse(mockFetch.mock.calls[0][1].body)).toEqual({
+      ...linkInput,
+      attributes: { expiresAt: '1900000000' },
+    });
+  });
+
+  describe('exchangeIdentifiers', () => {
+    const exchangeInput = {
+      service: 'service2',
+      serviceId: '321',
+      linkedService: 'app',
+    };
+    const link = (exchangedId: string) => ({ exchangedId, attributes: [] });
+
+    it('returns every distinct exchangedId, newest first', async () => {
+      mockFetch.mockResolvedValue(
+        jsonResponse(200, {
+          linkedIdentifiers: [link('app-2'), link('app-1'), link('app-2')],
+        }),
+      );
+      const client = new IdxClient({ configSecretArn, principalName });
+
+      await expect(client.exchangeIdentifiers(exchangeInput)).resolves.toEqual([
+        'app-2',
+        'app-1',
+      ]);
+    });
+
+    it('returns an empty list on 404', async () => {
+      mockFetch.mockResolvedValue(jsonResponse(404, { code: 'NOT_FOUND' }));
+      const client = new IdxClient({ configSecretArn, principalName });
+
+      await expect(client.exchangeIdentifiers(exchangeInput)).resolves.toEqual(
+        [],
+      );
+    });
+  });
+
+  describe('unlinkIdentifier', () => {
+    it('sends a signed DELETE to {apiUrl}unlink/... with no query', async () => {
+      mockFetch.mockResolvedValue(jsonResponse(200, { unlinked: true }));
+      const client = new IdxClient({ configSecretArn, principalName });
+
+      await client.unlinkIdentifier({
+        service: 'app',
+        serviceId: 'app user/1',
+        linkedService: 'udp',
+      });
+
+      const [url, init] = mockFetch.mock.calls[0];
+      expect(url.toString()).toBe(
+        'https://abc123.execute-api.eu-west-2.amazonaws.com/v1/unlink/app/app%20user%2F1/udp',
+      );
+      expect(init.method).toBe('DELETE');
+      expect(init.body).toBeUndefined();
+      expect(init.headers.authorization).toMatch(/^AWS4-HMAC-SHA256 /);
+    });
+
+    it('narrows to one linkedServiceId with a signed query parameter', async () => {
+      mockFetch.mockResolvedValue(jsonResponse(200, { unlinked: true }));
+      const client = new IdxClient({ configSecretArn, principalName });
+
+      await client.unlinkIdentifier({
+        service: 'app',
+        serviceId: '123',
+        linkedService: 'service2',
+        linkedServiceId: '3 2/1',
+      });
+
+      const [url] = mockFetch.mock.calls[0];
+      expect(url.pathname).toBe('/v1/unlink/app/123/service2');
+      expect(url.search).toBe('?linkedServiceId=3%202%2F1');
+    });
+
+    it.each([400, 403, 500])('throws IdxRequestError on %i', async (status) => {
+      mockFetch.mockResolvedValue(jsonResponse(status, { code: 'X' }));
+      const client = new IdxClient({ configSecretArn, principalName });
+
+      await expect(
+        client.unlinkIdentifier({
+          service: 'app',
+          serviceId: '123',
+          linkedService: 'udp',
+        }),
+      ).rejects.toMatchObject({ name: 'IdxRequestError', statusCode: status });
+    });
+  });
 });
