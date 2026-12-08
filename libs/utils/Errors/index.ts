@@ -4,6 +4,7 @@ export enum UDP_ERROR_TYPES {
   DATA_NOT_FOUND = 'DATA_NOT_FOUND',
   SAR_NOT_FOUND = 'SAR_NOT_FOUND',
   INTERNAL_SERVER_ERROR = 'INTERNAL_SERVER_ERROR',
+  CONFLICT = 'CONFLICT',
 }
 
 export class BaseUDPError extends Error {
@@ -140,5 +141,66 @@ export class SarNotFoundError extends BaseUDPError {
     super(message, UDP_ERROR_TYPES.SAR_NOT_FOUND);
     this.name = 'SarNotFoundError';
     this.sarId = sarId;
+  }
+}
+
+export class OutOfSequenceError extends BaseUDPError {
+  public lastUpdated: string;
+  public requestedAt: string;
+
+  constructor(
+    message: string,
+    errorType: UDP_ERROR_TYPES.CONFLICT,
+    lastUpdated: string,
+    requestedAt: string,
+  ) {
+    super(message, errorType);
+    this.message = message;
+    this.name = 'OutOfSequenceError';
+    this.lastUpdated = lastUpdated;
+    this.requestedAt = requestedAt;
+  }
+}
+
+export class IdxRequestError extends BaseUDPError {
+  public operation: string;
+  public statusCode?: number;
+  public idxErrorCode?: string;
+  public idxRequestId?: string;
+
+  constructor(
+    message: string,
+    operation: string,
+    details: {
+      statusCode?: number;
+      idxErrorCode?: string;
+      idxRequestId?: string;
+    } = {},
+  ) {
+    super(message, UDP_ERROR_TYPES.INTERNAL_SERVER_ERROR);
+    this.name = 'IdxRequestError';
+    this.operation = operation;
+    this.statusCode = details.statusCode;
+    this.idxErrorCode = details.idxErrorCode;
+    this.idxRequestId = details.idxRequestId;
+  }
+}
+
+/** Building, decrypting or configuring a pairwise URN failed. */
+export class PairwiseUrnError extends BaseUDPError {
+  constructor(message: string) {
+    super(message, UDP_ERROR_TYPES.INTERNAL_SERVER_ERROR);
+    this.name = 'PairwiseUrnError';
+  }
+}
+
+/**
+ * The stores disagree on a user's udpId during the DynamoDB to DSQL
+ * migration. Carries no identifiers: the caller logs what it may.
+ */
+export class UdpIdentifierMismatchError extends BaseUDPError {
+  constructor(message: string) {
+    super(message, UDP_ERROR_TYPES.INTERNAL_SERVER_ERROR);
+    this.name = 'UdpIdentifierMismatchError';
   }
 }

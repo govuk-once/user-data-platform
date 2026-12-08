@@ -10,11 +10,48 @@ import {
 import { mockClient } from 'aws-sdk-client-mock';
 import { IdentityRecordEntity } from 'libs/data-access/types/Entity';
 import { handler } from './handler';
+import { buildDeterministicPairwiseUrn } from '@libs/data-access';
 
 vi.hoisted(() => {
   process.env['TABLE_NAME'] = 'test-table';
   process.env['IDENTITY_TABLE_NAME'] = 'identity-table';
 });
+
+const idxMocks = vi.hoisted(() => {
+  process.env['IDX_CONFIG_SECRET_ARN'] =
+    'arn:aws:secretsmanager:eu-west-2:111111111111:secret:idx-config';
+  process.env['IDX_PRINCIPAL_NAME'] = 'data';
+  process.env['PAIRWISE_URN_SECRET_ID'] = '/development/udp/pairwise-urn';
+  return {
+    isFeatureEnabled: vi.fn(),
+    exchange: vi.fn(),
+    getSecret: vi.fn(),
+  };
+});
+
+vi.mock('@libs/utils', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@libs/utils')>()),
+  isFeatureEnabled: idxMocks.isFeatureEnabled,
+}));
+
+vi.mock('@aws-lambda-powertools/parameters/secrets', () => ({
+  getSecret: idxMocks.getSecret,
+}));
+
+vi.mock('../../libs/data-access/services/IdxClient', () => ({
+  IdxClient: class {
+    exchangeIdentifier = idxMocks.exchange;
+  },
+}));
+
+const urnSecrets = {
+  encryptionSecret: 'k'.repeat(48),
+  pairwiseBase: 'pairwise-base',
+  constantSalt: 'constant-salt',
+  ogdSectorId: 'ogd-sector-1',
+  sectorRef: 'udp.gov.uk',
+};
+const idxUdpId = '3f0c8b8e-8d55-4b8f-9f5e-2a7d0c1b6e01';
 
 const dynamoMock = mockClient(DynamoDBDocumentClient);
 
@@ -60,9 +97,10 @@ describe('postDataLambda handler', () => {
     body,
   ): APIGatewayProxyEventV2 => ({
     headers: {
-      ...headers,
       'requesting-service': mockAppService,
+      'requested-at': new Date().toISOString(),
       'Content-Type': 'application/json',
+      ...headers,
     },
     requestContext: {} as any,
     isBase64Encoded: false,
@@ -149,8 +187,10 @@ describe('postDataLambda handler', () => {
         errorCode: 400,
         errorType: 'BAD_REQUEST',
         errorMessage: 'Validation Errors',
-        errorPaths: ['requesting-service', 'requesting-service-user-id'],
       });
+      const errorPaths = JSON.parse(result.body).errorPaths;
+      expect(errorPaths).toContain('requesting-service');
+      expect(errorPaths).toContain('requesting-service-user-id');
     });
 
     it('should return 400 when required header is invalid', async () => {
@@ -249,6 +289,65 @@ describe('postDataLambda handler', () => {
     });
   });
 
+  describe('out-of-sequence detection', () => {
+    it('should return 409 when requested-at is older than stored last_updated', async () => {
+      const oldTimestamp = '2020-01-01T00:00:00.000Z';
+      const body = { data: { status: 'active' } };
+      const event = createEvent(
+        {
+          'requesting-service-user-id': mockAppId,
+          'requested-at': oldTimestamp,
+        },
+        { resourcePath: 'topics' },
+        body,
+      );
+
+      dynamoMock.on(QueryCommand).resolves({ Items: [mockAppIdentity] });
+      dynamoMock.on(GetCommand).resolves({
+        Item: {
+          pk: mockUdpId,
+          sk: 'topics',
+          data: { old: 'data' },
+          last_updated: '2026-04-09T12:00:00.000Z',
+        },
+      });
+
+      const result = await handler(event, mockContext);
+
+      expect(result.statusCode).toBe(409);
+      expect(JSON.parse(result.body)).toMatchObject({
+        errorCode: 409,
+        errorType: 'CONFLICT',
+      });
+    });
+
+    it('should patch without concurrency check when requested-at header is missing', async () => {
+      const body = { data: { status: 'active' } };
+      const event = createEvent(
+        { 'requesting-service-user-id': mockAppId },
+        { resourcePath: 'topics' },
+        body,
+      );
+      delete event.headers['requested-at'];
+
+      dynamoMock.on(QueryCommand).resolves({ Items: [mockAppIdentity] });
+      dynamoMock.on(GetCommand).resolves({
+        Item: { pk: mockUdpId, sk: 'topics', data: { existing: 'data' } },
+      });
+      dynamoMock.on(UpdateCommand).resolves({
+        Attributes: {
+          pk: mockUdpId,
+          sk: 'topics',
+          data: { existing: 'data', status: 'active' },
+        },
+      });
+
+      const result = await handler(event, mockContext);
+
+      expect(result.statusCode).toBe(200);
+    });
+  });
+
   describe('error handling', () => {
     it('should return 500 when save operation fails', async () => {
       const event = createEvent(
@@ -291,6 +390,92 @@ describe('postDataLambda handler', () => {
         serviceName: mockAppService,
         serviceUserId: mockAppId,
       });
+    });
+  });
+
+  describe('IDX enabled', () => {
+    beforeEach(() => {
+      idxMocks.isFeatureEnabled.mockResolvedValue(true);
+      idxMocks.getSecret.mockResolvedValue(urnSecrets);
+      idxMocks.exchange.mockResolvedValue(
+        buildDeterministicPairwiseUrn(idxUdpId, urnSecrets),
+      );
+    });
+
+    afterEach(() => {
+      idxMocks.isFeatureEnabled.mockReset();
+      idxMocks.exchange.mockReset();
+    });
+
+    it('patches under the udpId resolved via IDX', async () => {
+      dynamoMock.on(GetCommand).resolves({
+        Item: { pk: idxUdpId, sk: 'topics', data: { a: 1 } },
+      });
+      dynamoMock.on(UpdateCommand).resolves({
+        Attributes: { pk: idxUdpId, sk: 'topics', data: { a: 1, b: 2 } },
+      });
+
+      const response = await handler(
+        createEvent(
+          { 'requesting-service-user-id': mockAppId },
+          { resourcePath: 'topics' },
+          { data: { b: 2 } },
+        ),
+        mockContext,
+      );
+
+      expect(response.statusCode).toBe(200);
+      expect(dynamoMock.commandCalls(QueryCommand)).toHaveLength(0);
+      expect(
+        dynamoMock.commandCalls(UpdateCommand)[0].args[0].input.Key,
+      ).toEqual({
+        pk: idxUdpId,
+        sk: 'topics',
+      });
+    });
+
+    it('retries a transient update failure', async () => {
+      dynamoMock.on(GetCommand).resolves({
+        Item: { pk: idxUdpId, sk: 'topics', data: { a: 1 } },
+      });
+      dynamoMock
+        .on(UpdateCommand)
+        .rejectsOnce(
+          Object.assign(new Error('throttled'), {
+            name: 'ThrottlingException',
+          }),
+        )
+        .resolves({
+          Attributes: { pk: idxUdpId, sk: 'topics', data: { a: 1, b: 2 } },
+        });
+
+      const response = await handler(
+        createEvent(
+          { 'requesting-service-user-id': mockAppId },
+          { resourcePath: 'topics' },
+          { data: { b: 2 } },
+        ),
+        mockContext,
+      );
+
+      expect(response.statusCode).toBe(200);
+      expect(dynamoMock.commandCalls(UpdateCommand)).toHaveLength(2);
+    });
+
+    it('returns 404 without writing when IDX has no link', async () => {
+      idxMocks.exchange.mockResolvedValue(undefined);
+
+      const response = await handler(
+        createEvent(
+          { 'requesting-service-user-id': mockAppId },
+          { resourcePath: 'topics' },
+          { data: { b: 2 } },
+        ),
+        mockContext,
+      );
+
+      expect(response.statusCode).toBe(404);
+      expect(dynamoMock.commandCalls(UpdateCommand)).toHaveLength(0);
     });
   });
 });
