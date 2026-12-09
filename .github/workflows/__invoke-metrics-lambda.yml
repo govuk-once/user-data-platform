@@ -7,6 +7,11 @@ on:
         description: 'Target environment (dev, stag, prod)'
         required: true
         type: string
+      developer-id:
+        description: 'Developer/PR identifier (e.g. pr-425). Leave empty for shared environments.'
+        required: false
+        type: string
+        default: ''
       aws-region:
         required: false
         type: string
@@ -34,9 +39,14 @@ jobs:
       - name: Invoke metrics lambda
         env:
           ENVIRONMENT: ${{ inputs.environment }}
+          DEVELOPER_ID: ${{ inputs.developer-id }}
           AWS_REGION: ${{ inputs.aws-region }}
         run: |
-          FUNCTION_NAME="metricsLambda-${ENVIRONMENT}"
+          if [ -n "${DEVELOPER_ID}" ]; then
+            FUNCTION_NAME="${DEVELOPER_ID}-metricsLambda-${ENVIRONMENT}"
+          else
+            FUNCTION_NAME="metricsLambda-${ENVIRONMENT}"
+          fi
           echo "Invoking ${FUNCTION_NAME}..."
 
           aws lambda invoke \

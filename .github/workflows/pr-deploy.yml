@@ -67,3 +67,13 @@ jobs:
     secrets:
       DEPLOYMENT_ROLE: ${{ secrets.DEV_DEPLOYMENT_ROLE }}
       CODEARTIFACT_ACCOUNT: ${{ secrets.CODEARTIFACT_ACCOUNT }}
+
+  metrics:
+    name: Invoke metrics (PR)
+    needs: deploy
+    uses: ./.github/workflows/__invoke-metrics-lambda.yml
+    with:
+      environment: dev
+      developer-id: pr-${{ github.event.pull_request.number }}
+    secrets:
+      DEPLOYMENT_ROLE: ${{ secrets.DEV_DEPLOYMENT_ROLE }}
