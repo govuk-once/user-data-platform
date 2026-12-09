@@ -29,7 +29,7 @@ runs:
 
     - name: Restore min-release-age policy
       shell: bash
-      run: npm config set min-release-age 7
+      run: echo "min-release-age=7" >> .npmrc
 
     - name: Install dependencies
       shell: bash
