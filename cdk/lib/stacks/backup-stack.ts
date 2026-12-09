@@ -21,7 +21,10 @@ import {
 import { Key } from 'aws-cdk-lib/aws-kms';
 import { Topic } from 'aws-cdk-lib/aws-sns';
 import { EmailSubscription } from 'aws-cdk-lib/aws-sns-subscriptions';
-import { getRemovalPolicy } from 'cdk/constants/environment';
+import {
+  getKmsDeletionWindowInDays,
+  getRemovalPolicy,
+} from 'cdk/constants/environment';
 import { Construct } from 'constructs';
 import { GovUKTag } from '@govuk-connect/tag';
 
@@ -68,7 +71,7 @@ export class BackupStack extends Stack {
       description: `${resourcePrefix}-backup encryption key`,
       enableKeyRotation: true,
       rotationPeriod: Duration.days(90),
-      pendingWindow: Duration.days(30),
+      pendingWindow: Duration.days(getKmsDeletionWindowInDays(environment)),
       removalPolicy: getRemovalPolicy(environment),
       alias: `${resourcePrefix}-backup`,
     });

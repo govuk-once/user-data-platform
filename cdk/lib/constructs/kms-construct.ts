@@ -2,7 +2,10 @@ import { Construct } from 'constructs';
 import * as kms from 'aws-cdk-lib/aws-kms';
 import * as iam from 'aws-cdk-lib/aws-iam';
 import { Duration, Stack } from 'aws-cdk-lib';
-import { getRemovalPolicy } from 'cdk/constants/environment';
+import {
+  getKmsDeletionWindowInDays,
+  getRemovalPolicy,
+} from 'cdk/constants/environment';
 import { GovUKTag } from '@govuk-connect/tag';
 
 export interface KmsConstructProps {
@@ -25,7 +28,7 @@ export class KmsConstruct extends Construct {
       developerId,
       environment,
       namePrefix = 'encryption',
-      deletionWindowInDays = 30,
+      deletionWindowInDays = getKmsDeletionWindowInDays(environment),
       enableKeyRotation = true,
       rotationPeriodInDays = 90,
     } = props;
