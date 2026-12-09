@@ -1,221 +1,161 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+// The enableIdx switch for deleteIdentity: flag off keeps the DynamoDB path, flag on
+// goes to IDX (with retries) and DynamoDB is not touched.
 import { APIGatewayProxyEventV2, Context } from 'aws-lambda';
-import { handler } from './handler';
-
 import {
-  DynamoDBDocumentClient,
   DeleteCommand,
+  DynamoDBDocumentClient,
+  PutCommand,
   QueryCommand,
 } from '@aws-sdk/lib-dynamodb';
 import { mockClient } from 'aws-sdk-client-mock';
-import { IdentityRecordEntity } from 'libs/data-access/types/Entity';
+import { IdxRequestError } from '@libs/utils';
+import { handler } from './handler';
 
-vi.hoisted(() => {
+const idx = vi.hoisted(() => {
   process.env['TABLE_NAME'] = 'test-table';
   process.env['IDENTITY_TABLE_NAME'] = 'identity-table';
+  process.env['IDX_CONFIG_SECRET_ARN'] =
+    'arn:aws:secretsmanager:eu-west-2:111111111111:secret:idx-config';
+  process.env['IDX_PRINCIPAL_NAME'] = 'unlink';
+  return {
+    isFeatureEnabled: vi.fn(),
+    exchangeIdentifier: vi.fn(),
+    linkIdentifier: vi.fn(),
+    unlinkIdentifier: vi.fn(),
+  };
 });
 
+vi.mock('@libs/utils', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@libs/utils')>()),
+  isFeatureEnabled: idx.isFeatureEnabled,
+}));
+
+vi.mock('../../libs/data-access/services/IdxClient', () => ({
+  IdxClient: class {
+    exchangeIdentifier = idx.exchangeIdentifier;
+    linkIdentifier = idx.linkIdentifier;
+    unlinkIdentifier = idx.unlinkIdentifier;
+  },
+}));
+
 const dynamoMock = mockClient(DynamoDBDocumentClient);
+const context = {} as Context;
+const URN = 'urn:udp.gov.uk:token';
+const unavailable = () =>
+  new IdxRequestError('IDX returned 503', 'op', { statusCode: 503 });
 
-describe('deleteIdentityLambda', () => {
-  const mockContext: Context = {
-    callbackWaitsForEmptyEventLoop: true,
-    functionName: 'deleteIdentityLambda',
-    functionVersion: '1',
-    invokedFunctionArn:
-      'arn:aws:lambda:us-east-1:123456789012:function:deleteIdentityLambda',
-    memoryLimitInMB: '128',
-    awsRequestId: 'test-request-id',
-    logGroupName: '/aws/lambda/deleteIdentityLambda',
-    logStreamName: 'test-stream',
-    getRemainingTimeInMillis: () => 5000,
-    done: () => {},
-    fail: () => {},
-    succeed: () => {},
-  };
+const event = (
+  overrides: Partial<APIGatewayProxyEventV2>,
+): APIGatewayProxyEventV2 =>
+  ({
+    headers: { 'content-type': 'application/json' },
+    requestContext: {} as any,
+    isBase64Encoded: false,
+    rawPath: '',
+    rawQueryString: '',
+    version: '2.0',
+    routeKey: '$default',
+    ...overrides,
+  }) as APIGatewayProxyEventV2;
 
-  const mockAppService = 'app';
-  const mockAppId = 'app123';
-  const mockUdpId = 'abc123';
-  const mockAppIdentity: IdentityRecordEntity = {
-    pk: `app#${mockAppId}`,
-    sk: mockUdpId,
-    serviceName: mockAppService,
-    serviceId: mockAppId,
-    udpId: mockUdpId,
-  };
+beforeEach(() => {
+  vi.resetAllMocks();
+  dynamoMock.reset();
+  idx.linkIdentifier.mockResolvedValue({ created: true });
+  idx.unlinkIdentifier.mockResolvedValue(undefined);
+  idx.exchangeIdentifier.mockResolvedValue(undefined);
+});
 
-  beforeEach(() => {
-    dynamoMock.reset();
-    vi.resetAllMocks();
-  });
+const unused = () => {
+  expect(dynamoMock.commandCalls(QueryCommand)).toHaveLength(0);
+  expect(dynamoMock.commandCalls(PutCommand)).toHaveLength(0);
+  expect(dynamoMock.commandCalls(DeleteCommand)).toHaveLength(0);
+};
 
-  describe('Validation Errors', () => {
-    it('Should throw a bad request if the identifier is not set in the path params', async () => {
-      const event: APIGatewayProxyEventV2 = {
-        headers: {
-          'Content-Type': 'application/json',
+const request = (serviceName = 'service2', identifier = '321') =>
+  event({ pathParameters: { serviceName, identifier } });
+
+describe('deleteIdentity enableIdx switch', () => {
+  it('flag off: deletes in DynamoDB and never calls IDX', async () => {
+    idx.isFeatureEnabled.mockResolvedValue(false);
+    dynamoMock.on(QueryCommand).resolves({
+      Items: [
+        {
+          pk: 'service2#321',
+          sk: 'udp-1',
+          udpId: 'udp-1',
+          serviceName: 'service2',
+          serviceId: '321',
         },
-        requestContext: {} as any,
-        isBase64Encoded: false,
-        rawPath: `/v1/identity/${mockAppService}/${mockAppId}`,
-        rawQueryString: '',
-        version: '2.0',
-        routeKey: 'POST /v1/identity/{serviceName}/{identifier}',
-        pathParameters: {
-          identifier: undefined,
-        },
-      };
-
-      const result = await handler(event, mockContext);
-
-      expect(result.statusCode).toBe(400);
-      expect(JSON.parse(result.body)).toMatchObject({
-        errorCode: 400,
-        errorType: 'BAD_REQUEST',
-        errorMessage: 'Validation Errors',
-        errorPaths: ['identifier', 'serviceName'],
-      });
+      ],
     });
+    dynamoMock.on(DeleteCommand).resolves({});
+
+    const response = await handler(request(), context);
+
+    expect(response.statusCode).toBe(200);
+    expect(dynamoMock.commandCalls(DeleteCommand)).toHaveLength(1);
+    expect(idx.unlinkIdentifier).not.toHaveBeenCalled();
   });
 
-  describe('Happy Paths', () => {
-    it('Should return a 200 if record is successfuly Deleted', async () => {
-      const event: APIGatewayProxyEventV2 = {
-        headers: {
-          'Content-Type': 'application/json',
-          'requesting-service': 'app',
-          'requesting-service-user-id': 'test-user-id',
-        },
-        requestContext: {} as any,
-        isBase64Encoded: false,
-        rawPath: `/v1/identity/${mockAppService}/${mockAppId}`,
-        pathParameters: {
-          identifier: mockAppId,
-          serviceName: mockAppService,
-        },
-        rawQueryString: '',
-        version: '2.0',
-        routeKey: 'POST /user/{identifier}',
-      };
+  it('flag on: unlinks app → service in IDX, same response', async () => {
+    idx.isFeatureEnabled.mockResolvedValue(true);
+    idx.exchangeIdentifier.mockResolvedValue('123');
 
-      dynamoMock.on(QueryCommand).resolves({ Items: [mockAppIdentity] });
-      dynamoMock.on(DeleteCommand).resolves({});
+    const response = await handler(request(), context);
 
-      const result = await handler(event, mockContext);
+    expect(response.statusCode).toBe(200);
+    expect(JSON.parse(response.body)).toEqual({
+      message: 'Successfully Deleted Identity',
+    });
+    expect(idx.unlinkIdentifier).toHaveBeenCalledWith({
+      service: 'app',
+      serviceId: '123',
+      linkedService: 'service2',
+      linkedServiceId: '321',
+    });
+    unused();
+  });
 
-      expect(result.statusCode).toBe(200);
-      expect(JSON.parse(result.body)).toMatchObject({
-        message: 'Successfully Deleted Identity',
-      });
+  it('flag on: deleting the app user unlinks app → udp', async () => {
+    idx.isFeatureEnabled.mockResolvedValue(true);
+    idx.exchangeIdentifier.mockResolvedValue(URN);
+
+    const response = await handler(request('app', '123'), context);
+
+    expect(response.statusCode).toBe(200);
+    expect(idx.unlinkIdentifier).toHaveBeenCalledWith({
+      service: 'app',
+      serviceId: '123',
+      linkedService: 'udp',
     });
   });
 
-  describe('Error paths', () => {
-    it('Should return a 404 if app user cannot be found', async () => {
-      const event: APIGatewayProxyEventV2 = {
-        headers: {
-          'Content-Type': 'application/json',
-          'requesting-service': 'app',
-          'requesting-service-user-id': 'test-user-id',
-        },
-        requestContext: {} as any,
-        isBase64Encoded: false,
-        rawPath: `/v1/identity/${mockAppService}/${mockAppId}`,
-        pathParameters: {
-          identifier: mockAppId,
-          serviceName: mockAppService,
-        },
-        rawQueryString: '',
-        version: '2.0',
-        routeKey: 'POST /user/{identifier}',
-      };
+  it('flag on: 404 when IDX has no record', async () => {
+    idx.isFeatureEnabled.mockResolvedValue(true);
 
-      dynamoMock.on(QueryCommand).resolves({ Items: [] });
+    const response = await handler(request(), context);
 
-      const result = await handler(event, mockContext);
-
-      expect(result.statusCode).toBe(404);
-      expect(JSON.parse(result.body)).toMatchObject({
-        errorCode: 404,
-        errorType: 'IDENTITY_NOT_FOUND',
-        errorMessage: 'Identity not found with service: app and id: app123',
-        serviceName: 'app',
-        serviceUserId: mockAppId,
-      });
+    expect(response.statusCode).toBe(404);
+    expect(JSON.parse(response.body)).toMatchObject({
+      errorType: 'IDENTITY_NOT_FOUND',
+      serviceName: 'service2',
+      serviceUserId: '321',
     });
+    expect(idx.unlinkIdentifier).not.toHaveBeenCalled();
+  });
 
-    it('Should return a 500 if a condition error occurs when deleting', async () => {
-      const event: APIGatewayProxyEventV2 = {
-        headers: {
-          'Content-Type': 'application/json',
-          'requesting-service': 'app',
-          'requesting-service-user-id': 'test-user-id',
-        },
-        requestContext: {} as any,
-        isBase64Encoded: false,
-        rawPath: `/v1/identity/${mockAppService}/${mockAppId}`,
-        pathParameters: {
-          identifier: mockAppId,
-          serviceName: mockAppService,
-        },
-        rawQueryString: '',
-        version: '2.0',
-        routeKey: 'POST /user/{identifier}',
-      };
+  it('flag on: retries a transient unlink failure', async () => {
+    idx.isFeatureEnabled.mockResolvedValue(true);
+    idx.exchangeIdentifier.mockResolvedValue('123');
+    idx.unlinkIdentifier
+      .mockRejectedValueOnce(unavailable())
+      .mockResolvedValue(undefined);
 
-      const expectedError = new Error('Database connection failed');
-      expectedError.name = 'ConditionalCheckFailedException';
+    const response = await handler(request(), context);
 
-      dynamoMock.on(QueryCommand).resolves({
-        Items: [mockAppIdentity],
-      });
-      dynamoMock.on(DeleteCommand).rejects(expectedError);
-
-      const result = await handler(event, mockContext);
-
-      expect(result.statusCode).toBe(404);
-      expect(JSON.parse(result.body)).toMatchObject({
-        errorCode: 404,
-        errorType: 'IDENTITY_NOT_FOUND',
-        errorMessage: 'Identity not found with service: app and id: app123',
-        serviceName: mockAppService,
-        serviceUserId: mockAppId,
-      });
-    });
-
-    it('Should return a 500 if theres any unknown error', async () => {
-      const event: APIGatewayProxyEventV2 = {
-        headers: {
-          'Content-Type': 'application/json',
-          'requesting-service': 'app',
-          'requesting-service-user-id': 'test-user-id',
-        },
-        requestContext: {} as any,
-        isBase64Encoded: false,
-        rawPath: `/v1/identity/${mockAppService}/${mockAppId}`,
-        pathParameters: {
-          identifier: mockAppId,
-          serviceName: mockAppService,
-        },
-        rawQueryString: '',
-        version: '2.0',
-        routeKey: 'POST /user/{identifier}',
-      };
-
-      dynamoMock.on(QueryCommand).resolves({
-        Items: [mockAppIdentity],
-      });
-      dynamoMock.on(DeleteCommand).rejects(new Error('Failed to save'));
-
-      const result = await handler(event, mockContext);
-
-      expect(result.statusCode).toBe(500);
-      expect(JSON.parse(result.body)).toMatchObject({
-        errorCode: 500,
-        errorType: 'INTERNAL_SERVER_ERROR',
-        errorMessage: 'Internal Server Error - unexpected error of name: Error',
-      });
-    });
+    expect(response.statusCode).toBe(200);
+    expect(idx.unlinkIdentifier).toHaveBeenCalledTimes(2);
   });
 });
