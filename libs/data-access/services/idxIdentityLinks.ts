@@ -22,7 +22,7 @@ const RESERVED_SERVICES = new Set([UDP, 'idx']);
 
 export type IdxIdentityClient = Pick<
   IdxClient,
-  'linkIdentifier' | 'unlinkIdentifier' | 'exchangeIdentifiers'
+  'linkIdentifier' | 'unlinkIdentifier' | 'exchangeIdentifier'
 >;
 
 /** What the identity routes return for a record: no udpId, no keys. */
@@ -62,7 +62,10 @@ const notFound = (serviceName: string, serviceId: string) =>
  *
  * - a record exists when its id resolves to a udp identifier;
  * - deleting the app record unlinks `app → udp`; deleting any other record
- *   unlinks `app → service` for the app user(s) it is linked from.
+ *   unlinks `app → service` for the app user it is linked from.
+ *
+ * IDX resolves an exchange to one identifier, or answers 409 if there are
+ * several; that surfaces as an IdxRequestError (500), not retried.
  *
  * Every IDX call is retried on transient failure; link and unlink are
  * idempotent in IDX, so a retry is safe. Service names are lower-cased, as
@@ -82,7 +85,7 @@ export function createIdxIdentityLinks(options: {
   ) =>
     withRetry(
       'idx.exchangeIdentifier',
-      () => client.exchangeIdentifiers({ service, serviceId, linkedService }),
+      () => client.exchangeIdentifier({ service, serviceId, linkedService }),
       retry,
     );
 
@@ -106,7 +109,7 @@ export function createIdxIdentityLinks(options: {
       }
 
       // Linking from an unknown app id would make IDX mint a new user.
-      if ((await exchange(APP, input.appId, UDP)).length === 0) {
+      if ((await exchange(APP, input.appId, UDP)) === undefined) {
         throw notFound(APP, input.appId);
       }
 
@@ -131,7 +134,7 @@ export function createIdxIdentityLinks(options: {
       const service = serviceName.toLowerCase();
       if (
         RESERVED_SERVICES.has(service) ||
-        (await exchange(service, serviceId, UDP)).length === 0
+        (await exchange(service, serviceId, UDP)) === undefined
       ) {
         throw notFound(serviceName, serviceId);
       }
@@ -141,9 +144,9 @@ export function createIdxIdentityLinks(options: {
     async exchange(serviceName, serviceId, requiredService) {
       const service = serviceName.toLowerCase();
       const required = requiredService.toLowerCase();
-      const [linkedId] =
+      const linkedId =
         RESERVED_SERVICES.has(service) || RESERVED_SERVICES.has(required)
-          ? []
+          ? undefined
           : await exchange(service, serviceId, required);
       if (linkedId === undefined) {
         throw new IdentityRecordNotFoundError(
@@ -163,7 +166,7 @@ export function createIdxIdentityLinks(options: {
       }
 
       if (service === APP) {
-        if ((await exchange(APP, serviceId, UDP)).length === 0) {
+        if ((await exchange(APP, serviceId, UDP)) === undefined) {
           throw notFound(serviceName, serviceId);
         }
         await withRetry(
@@ -179,24 +182,21 @@ export function createIdxIdentityLinks(options: {
         return;
       }
 
-      const appIds = await exchange(service, serviceId, APP);
-      if (appIds.length === 0) {
+      const appId = await exchange(service, serviceId, APP);
+      if (appId === undefined) {
         throw notFound(serviceName, serviceId);
       }
-      for (const appId of appIds) {
-        // NOSONAR: sequential on purpose; there is almost always one.
-        await withRetry(
-          'idx.unlinkIdentifier',
-          () =>
-            client.unlinkIdentifier({
-              service: APP,
-              serviceId: appId,
-              linkedService: service,
-              linkedServiceId: serviceId,
-            }),
-          retry,
-        );
-      }
+      await withRetry(
+        'idx.unlinkIdentifier',
+        () =>
+          client.unlinkIdentifier({
+            service: APP,
+            serviceId: appId,
+            linkedService: service,
+            linkedServiceId: serviceId,
+          }),
+        retry,
+      );
     },
   };
 }

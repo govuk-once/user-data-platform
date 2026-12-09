@@ -20,7 +20,7 @@ const idx = vi.hoisted(() => {
   process.env['IDX_PRINCIPAL_NAME'] = 'read';
   return {
     isFeatureEnabled: vi.fn(),
-    exchangeIdentifiers: vi.fn(),
+    exchangeIdentifier: vi.fn(),
     linkIdentifier: vi.fn(),
     unlinkIdentifier: vi.fn(),
   };
@@ -33,7 +33,7 @@ vi.mock('@libs/utils', async (importOriginal) => ({
 
 vi.mock('../../libs/data-access/services/IdxClient', () => ({
   IdxClient: class {
-    exchangeIdentifiers = idx.exchangeIdentifiers;
+    exchangeIdentifier = idx.exchangeIdentifier;
     linkIdentifier = idx.linkIdentifier;
     unlinkIdentifier = idx.unlinkIdentifier;
   },
@@ -64,7 +64,7 @@ beforeEach(() => {
   dynamoMock.reset();
   idx.linkIdentifier.mockResolvedValue({ created: true });
   idx.unlinkIdentifier.mockResolvedValue(undefined);
-  idx.exchangeIdentifiers.mockResolvedValue([]);
+  idx.exchangeIdentifier.mockResolvedValue(undefined);
 });
 
 const unused = () => {
@@ -94,12 +94,12 @@ describe('readIdentity enableIdx switch', () => {
     const response = await handler(request(), context);
 
     expect(response.statusCode).toBe(200);
-    expect(idx.exchangeIdentifiers).not.toHaveBeenCalled();
+    expect(idx.exchangeIdentifier).not.toHaveBeenCalled();
   });
 
   it('flag on: reads through IDX, same response shape', async () => {
     idx.isFeatureEnabled.mockResolvedValue(true);
-    idx.exchangeIdentifiers.mockResolvedValue([URN]);
+    idx.exchangeIdentifier.mockResolvedValue(URN);
 
     const response = await handler(request(), context);
 

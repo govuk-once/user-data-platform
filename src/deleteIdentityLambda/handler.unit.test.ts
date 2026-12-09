@@ -20,7 +20,7 @@ const idx = vi.hoisted(() => {
   process.env['IDX_PRINCIPAL_NAME'] = 'unlink';
   return {
     isFeatureEnabled: vi.fn(),
-    exchangeIdentifiers: vi.fn(),
+    exchangeIdentifier: vi.fn(),
     linkIdentifier: vi.fn(),
     unlinkIdentifier: vi.fn(),
   };
@@ -33,7 +33,7 @@ vi.mock('@libs/utils', async (importOriginal) => ({
 
 vi.mock('../../libs/data-access/services/IdxClient', () => ({
   IdxClient: class {
-    exchangeIdentifiers = idx.exchangeIdentifiers;
+    exchangeIdentifier = idx.exchangeIdentifier;
     linkIdentifier = idx.linkIdentifier;
     unlinkIdentifier = idx.unlinkIdentifier;
   },
@@ -64,7 +64,7 @@ beforeEach(() => {
   dynamoMock.reset();
   idx.linkIdentifier.mockResolvedValue({ created: true });
   idx.unlinkIdentifier.mockResolvedValue(undefined);
-  idx.exchangeIdentifiers.mockResolvedValue([]);
+  idx.exchangeIdentifier.mockResolvedValue(undefined);
 });
 
 const unused = () => {
@@ -101,7 +101,7 @@ describe('deleteIdentity enableIdx switch', () => {
 
   it('flag on: unlinks app → service in IDX, same response', async () => {
     idx.isFeatureEnabled.mockResolvedValue(true);
-    idx.exchangeIdentifiers.mockResolvedValue(['123']);
+    idx.exchangeIdentifier.mockResolvedValue('123');
 
     const response = await handler(request(), context);
 
@@ -120,7 +120,7 @@ describe('deleteIdentity enableIdx switch', () => {
 
   it('flag on: deleting the app user unlinks app → udp', async () => {
     idx.isFeatureEnabled.mockResolvedValue(true);
-    idx.exchangeIdentifiers.mockResolvedValue([URN]);
+    idx.exchangeIdentifier.mockResolvedValue(URN);
 
     const response = await handler(request('app', '123'), context);
 
@@ -148,7 +148,7 @@ describe('deleteIdentity enableIdx switch', () => {
 
   it('flag on: retries a transient unlink failure', async () => {
     idx.isFeatureEnabled.mockResolvedValue(true);
-    idx.exchangeIdentifiers.mockResolvedValue(['123']);
+    idx.exchangeIdentifier.mockResolvedValue('123');
     idx.unlinkIdentifier
       .mockRejectedValueOnce(unavailable())
       .mockResolvedValue(undefined);

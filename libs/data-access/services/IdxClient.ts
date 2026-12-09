@@ -58,14 +58,14 @@ export interface UnlinkIdentifierInput {
 }
 
 /**
- * IDX's exchangeIdentifier 200 body (only the fields used here). The links
- * come newest first, and exchangedId is the identifier on the linkedService
- * side, whichever side of the link that is.
+ * IDX's exchangeIdentifier 200 body (only the field used here): exchangedId
+ * is the one identifier the caller is linked to in linkedService, whichever
+ * side of the link it was stored on. When there are several, IDX answers 409
+ * MULTIPLE_LINKED_IDENTIFIERS rather than pick one. It leaves out its row ids
+ * and scope.
  */
 const exchangeResponseSchema = z.object({
-  linkedIdentifiers: z
-    .array(z.object({ exchangedId: z.string().min(1) }))
-    .min(1),
+  exchangedId: z.string().min(1),
 });
 
 export interface IdxClientOptions {
@@ -131,24 +131,14 @@ export class IdxClient {
   }
 
   /**
-   * The identifier `serviceId` in `service` is linked to in `linkedService`
-   * (the newest link, when there are several), or undefined when IDX has no
-   * such link (404). Any other failure throws.
+   * The identifier `serviceId` in `service` is linked to in `linkedService`,
+   * or undefined when IDX has no such link (404). Any other failure throws,
+   * including IDX's 409 when it is linked to more than one (not retried:
+   * withRetry only retries 429 and 5xx).
    */
   public async exchangeIdentifier(
     input: ExchangeIdentifierInput,
   ): Promise<string | undefined> {
-    return (await this.exchangeIdentifiers(input))[0];
-  }
-
-  /**
-   * Every distinct identifier `serviceId` in `service` is linked to in
-   * `linkedService`, newest link first; empty when IDX has none (404). Any
-   * other failure throws.
-   */
-  public async exchangeIdentifiers(
-    input: ExchangeIdentifierInput,
-  ): Promise<string[]> {
     const path = [
       'exchange',
       input.service,
@@ -164,7 +154,7 @@ export class IdxClient {
       undefined,
       [200, 404],
     );
-    if (response.status === 404) return [];
+    if (response.status === 404) return undefined;
 
     const parsed = exchangeResponseSchema.safeParse(
       await response.json().catch(() => undefined),
@@ -177,9 +167,7 @@ export class IdxClient {
         { statusCode: response.status },
       );
     }
-    return [
-      ...new Set(parsed.data.linkedIdentifiers.map((link) => link.exchangedId)),
-    ];
+    return parsed.data.exchangedId;
   }
 
   private async send(

@@ -20,7 +20,7 @@ const idx = vi.hoisted(() => {
   process.env['IDX_PRINCIPAL_NAME'] = 'link';
   return {
     isFeatureEnabled: vi.fn(),
-    exchangeIdentifiers: vi.fn(),
+    exchangeIdentifier: vi.fn(),
     linkIdentifier: vi.fn(),
     unlinkIdentifier: vi.fn(),
   };
@@ -33,7 +33,7 @@ vi.mock('@libs/utils', async (importOriginal) => ({
 
 vi.mock('../../libs/data-access/services/IdxClient', () => ({
   IdxClient: class {
-    exchangeIdentifiers = idx.exchangeIdentifiers;
+    exchangeIdentifier = idx.exchangeIdentifier;
     linkIdentifier = idx.linkIdentifier;
     unlinkIdentifier = idx.unlinkIdentifier;
   },
@@ -64,7 +64,7 @@ beforeEach(() => {
   dynamoMock.reset();
   idx.linkIdentifier.mockResolvedValue({ created: true });
   idx.unlinkIdentifier.mockResolvedValue(undefined);
-  idx.exchangeIdentifiers.mockResolvedValue([]);
+  idx.exchangeIdentifier.mockResolvedValue(undefined);
 });
 
 const unused = () => {
@@ -104,7 +104,7 @@ describe('createIdentity enableIdx switch', () => {
 
   it('flag on: links app → service in IDX, same response', async () => {
     idx.isFeatureEnabled.mockResolvedValue(true);
-    idx.exchangeIdentifiers.mockResolvedValue([URN]);
+    idx.exchangeIdentifier.mockResolvedValue(URN);
 
     const response = await handler(request(), context);
 
@@ -147,12 +147,12 @@ describe('createIdentity enableIdx switch', () => {
     );
 
     expect(response.statusCode).toBe(400);
-    expect(idx.exchangeIdentifiers).not.toHaveBeenCalled();
+    expect(idx.exchangeIdentifier).not.toHaveBeenCalled();
   });
 
   it('flag on: retries a transient failure, then succeeds', async () => {
     idx.isFeatureEnabled.mockResolvedValue(true);
-    idx.exchangeIdentifiers.mockResolvedValue([URN]);
+    idx.exchangeIdentifier.mockResolvedValue(URN);
     idx.linkIdentifier
       .mockRejectedValueOnce(unavailable())
       .mockResolvedValue({ created: true });
@@ -165,11 +165,11 @@ describe('createIdentity enableIdx switch', () => {
 
   it('flag on: 500 when IDX stays unavailable', async () => {
     idx.isFeatureEnabled.mockResolvedValue(true);
-    idx.exchangeIdentifiers.mockRejectedValue(unavailable());
+    idx.exchangeIdentifier.mockRejectedValue(unavailable());
 
     const response = await handler(request(), context);
 
     expect(response.statusCode).toBe(500);
-    expect(idx.exchangeIdentifiers).toHaveBeenCalledTimes(3);
+    expect(idx.exchangeIdentifier).toHaveBeenCalledTimes(3);
   });
 });

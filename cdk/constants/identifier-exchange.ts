@@ -31,7 +31,7 @@ export const identifierExchangePrincipals: Record<
     routeName: 'createIdentity',
     endpoints: ['linkIdentifier', 'exchangeIdentifier'],
   },
-  // deleteIdentity finds the app user(s) a service id is linked from.
+  // deleteIdentity finds the app user a service id is linked from.
   unlink: {
     routeName: 'deleteIdentity',
     endpoints: ['unlinkIdentifier', 'exchangeIdentifier'],
