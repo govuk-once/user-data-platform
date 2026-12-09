@@ -5,4 +5,5 @@ export * from './middleware';
 export * from './schemas';
 export * from './env';
 export * from './featureFlags';
+export * from './metrics';
 export * from './retry';
