@@ -18,6 +18,11 @@ import { ApiGatewayConstruct } from '../constructs/api-gateway-construct';
 import { LambdaApiConstruct } from '../constructs/lambda-construct';
 import { AppConfigConstruct } from '../constructs/appconfig-construct';
 import { featureFlagsByEnvironment } from '../../constants/appconfig-feature-flags';
+import {
+  idxParameterName,
+  parseIdxConfig,
+  type IdxConnectionConfig,
+} from '../../constants/idx';
 import { WafConstruct } from '../constructs/waf-construct';
 import { MacieAccess } from '../macie/macie-access';
 
@@ -39,7 +44,15 @@ import {
   getLogRetentionPeriod,
   GovUkOnceEnvironments,
 } from 'cdk/constants/environment';
-import { mainStackParameterNames } from 'cdk/constants/shared-parameters';
+import {
+  identifierExchangeConsumerParameterName,
+  mainStackParameterNames,
+  udpIdentifiersParameterNames,
+} from 'cdk/constants/shared-parameters';
+import {
+  IDENTIFIER_EXCHANGE_CONSUMER_NAME,
+  identifierExchangePrincipals,
+} from 'cdk/constants/identifier-exchange';
 import {
   ConsumerThrottleConfig,
   ConsumerUsagePlanConstruct,
@@ -47,6 +60,12 @@ import {
 import { GovUKTag } from '@govuk-connect/tag';
 
 type RoutesConfig = Record<string, RouteConfig>;
+
+interface AppConfigIds {
+  applicationId: string;
+  environmentId: string;
+  profileId: string;
+}
 
 export interface MainStackProps extends StackProps {
   developerId?: string;
@@ -276,6 +295,11 @@ export class MainStack extends Stack {
       dynamoDbEndpointUrl,
       routes,
       codeSigningConfig,
+      appConfig: {
+        applicationId: this.appConfigApplicationId,
+        environmentId: this.appConfigEnvironmentId,
+        profileId: this.appConfigProfileId,
+      },
     });
     this.lambdas = this.lambdaApiConstructs.map(
       (lambdaApiConstruct) => lambdaApiConstruct.function,
@@ -382,6 +406,10 @@ export class MainStack extends Stack {
       },
     ]);
 
+    if (vpcEndpointId) {
+      this.createIdentifierExchangeParameter(stackPrefix, vpcEndpointId);
+    }
+
     GovUKTag.buriedOf(this, 'AWS679f53fac')
       .DataClassification.OFFICIAL()
       .PII.FALSE()
@@ -437,6 +465,7 @@ export class MainStack extends Stack {
     dynamoDbEndpointUrl?: string;
     routes: RoutesConfig;
     codeSigningConfig: lambda.CodeSigningConfig;
+    appConfig: AppConfigIds;
   }): LambdaApiConstruct[] {
     const {
       developerId,
@@ -454,13 +483,33 @@ export class MainStack extends Stack {
       dynamoDbEndpointUrl,
       routes,
       codeSigningConfig,
+      appConfig,
     } = params;
+
+    const idxConfig = Object.values(routes).some((route) => route.idxConsumer)
+      ? this.lookupIdxConfig(environment)
+      : undefined;
 
     const lambdaApiConstructsList = [];
     for (const route of Object.values(routes)) {
       const routeQueue = route.queueName
         ? eventQueues.get(route.queueName)
         : undefined;
+
+      const idxAccess = route.idxConsumer
+        ? this.buildIdxConsumerAccess(
+            appConfig,
+            route.name,
+            environment,
+            idxConfig,
+          )
+        : undefined;
+
+      // createUser's IDX path keeps udpIds in the udp_identifiers DSQL cluster.
+      const identifiersAccess =
+        route.name === 'createUser' && idxConfig && vpc
+          ? this.buildUdpIdentifiersAccess(stackPrefix, vpc)
+          : undefined;
 
       const lambdaConstruct = new LambdaApiConstruct(this, route.name, {
         developerId,
@@ -484,7 +533,18 @@ export class MainStack extends Stack {
           ...(dynamoDbEndpointUrl
             ? { DYNAMODB_ENDPOINT: dynamoDbEndpointUrl }
             : {}),
+          ...idxAccess?.environmentVariables,
+          ...identifiersAccess?.environmentVariables,
         },
+        ...(idxAccess
+          ? {
+              roleName: `${developerId ? `${developerId}-` : ''}${route.name}-lambda-${environment}`,
+              additionalPolicyStatements: [
+                ...idxAccess.policyStatements,
+                ...(identifiersAccess?.policyStatements ?? []),
+              ],
+            }
+          : {}),
         ...(routeQueue
           ? {
               sqsQueueUrl: routeQueue.queueUrl,
@@ -492,7 +552,10 @@ export class MainStack extends Stack {
             }
           : {}),
         vpc,
-        securityGroups: lambdaSecurityGroup ? [lambdaSecurityGroup] : [],
+        securityGroups: [
+          ...(lambdaSecurityGroup ? [lambdaSecurityGroup] : []),
+          ...(identifiersAccess ? [identifiersAccess.securityGroup] : []),
+        ],
         cachingEnabled,
         logRetentionDays: getLogRetentionPeriod(environment),
         codeSigningConfig,
@@ -509,6 +572,162 @@ export class MainStack extends Stack {
     }
 
     return lambdaApiConstructsList;
+  }
+
+  /**
+   * Looks up the IDX connection config (JSON) from SSM at synth time. Unset
+   * means the environment is not onboarded with IDX yet.
+   */
+  private lookupIdxConfig(
+    environment: string,
+  ): IdxConnectionConfig | undefined {
+    const parameterName = idxParameterName(environment);
+    return parseIdxConfig(
+      StringParameter.valueFromLookup(this, parameterName, '{}'),
+      parameterName,
+    );
+  }
+
+  /**
+   * Env vars and IAM for a Lambda that calls the identifier-exchange (IDX)
+   * service: read the AppConfig feature flags (enableIdx), and, once the
+   * environment is onboarded with IDX, read the consumer config secret and
+   * assume this principal's IDX consumer role.
+   */
+  private buildIdxConsumerAccess(
+    appConfig: AppConfigIds,
+    routeName: string,
+    environment: string,
+    idxConfig: IdxConnectionConfig | undefined,
+  ): {
+    environmentVariables: Record<string, string>;
+    policyStatements: iam.PolicyStatement[];
+  } {
+    const environmentVariables: Record<string, string> = {
+      APPCONFIG_APPLICATION_ID: appConfig.applicationId,
+      APPCONFIG_ENVIRONMENT_ID: appConfig.environmentId,
+      APPCONFIG_PROFILE_ID: appConfig.profileId,
+    };
+
+    const policyStatements = [
+      new iam.PolicyStatement({
+        actions: [
+          'appconfig:StartConfigurationSession',
+          'appconfig:GetLatestConfiguration',
+        ],
+        resources: [
+          this.formatArn({
+            service: 'appconfig',
+            resource: 'application',
+            resourceName: `${appConfig.applicationId}/environment/${appConfig.environmentId}/configuration/${appConfig.profileId}`,
+          }),
+        ],
+      }),
+    ];
+
+    if (idxConfig) {
+      const principalName = Object.entries(identifierExchangePrincipals).find(
+        ([, principal]) => principal.routeName === routeName,
+      )?.[0];
+      if (!principalName) {
+        throw new Error(
+          `Route ${routeName} is an IDX consumer but has no entry in identifierExchangePrincipals`,
+        );
+      }
+
+      // The secret holds the principal's role ARN (read at runtime), so the
+      // key and role are granted by pattern. The key is wherever the secret
+      // is; the role is in the IDX account, which need not be the secret's
+      // account, so any account. IDX's role trust policy (this exact
+      // principal, plus the external ID) limits who can assume it.
+      const { configSecretArn, region, accountId } = idxConfig;
+      // The pairwise URN secret is provisioned outside CDK, one per
+      // environment, so PR stacks share their base environment's and make
+      // and read the same URNs.
+      const urnSecretName = `/${environmentLongNames[environment]}/udp/pairwise-urn`;
+      environmentVariables.IDX_CONFIG_SECRET_ARN = configSecretArn;
+      environmentVariables.IDX_PRINCIPAL_NAME = principalName;
+      environmentVariables.PAIRWISE_URN_SECRET_ID = urnSecretName;
+      policyStatements.push(
+        new iam.PolicyStatement({
+          actions: ['secretsmanager:GetSecretValue'],
+          // Secrets Manager appends a random 6-character suffix to the ARN.
+          resources: [
+            this.formatArn({
+              service: 'secretsmanager',
+              resource: 'secret',
+              resourceName: `${urnSecretName}-??????`,
+              arnFormat: cdk.ArnFormat.COLON_RESOURCE_NAME,
+            }),
+          ],
+        }),
+        new iam.PolicyStatement({
+          actions: ['secretsmanager:GetSecretValue'],
+          resources: [configSecretArn],
+        }),
+        new iam.PolicyStatement({
+          actions: ['kms:Decrypt'],
+          resources: [`arn:${this.partition}:kms:${region}:${accountId}:key/*`],
+          conditions: {
+            StringEquals: {
+              'kms:ViaService': `secretsmanager.${region}.amazonaws.com`,
+            },
+          },
+        }),
+        new iam.PolicyStatement({
+          actions: ['sts:AssumeRole'],
+          resources: [
+            `arn:${this.partition}:iam::*:role/*-consumer-${IDENTIFIER_EXCHANGE_CONSUMER_NAME}-${principalName}`,
+          ],
+        }),
+      );
+    }
+
+    return { environmentVariables, policyStatements };
+  }
+
+  /**
+   * DSQL access for createUser's IDX path. The cluster's endpoint and ARN
+   * come from SSM, published by UdpIdentifiersStack (which deploys first),
+   * resolved at deploy time.
+   */
+  private buildUdpIdentifiersAccess(
+    stackPrefix: string,
+    vpc: ec2.IVpc,
+  ): {
+    environmentVariables: Record<string, string>;
+    policyStatements: iam.PolicyStatement[];
+    securityGroup: ec2.SecurityGroup;
+  } {
+    const params = udpIdentifiersParameterNames(stackPrefix);
+    const resolve = (name: string) =>
+      StringParameter.valueForStringParameter(this, name);
+    const securityGroup = new ec2.SecurityGroup(this, 'CreateUserDsqlSg', {
+      vpc,
+      description: 'createUser - Postgres to the udp_identifiers DSQL endpoint',
+      allowAllOutbound: false,
+    });
+    securityGroup.addEgressRule(
+      ec2.Peer.ipv4(vpc.vpcCidrBlock),
+      ec2.Port.tcp(5432),
+      'Postgres to DSQL',
+    );
+    GovUKTag.of(securityGroup)
+      .DataClassification.OFFICIAL_SENSITIVE()
+      .Exposure.ISOLATED();
+
+    return {
+      environmentVariables: {
+        DSQL_ENDPOINT: resolve(params.dsqlEndpoint),
+      },
+      policyStatements: [
+        new iam.PolicyStatement({
+          actions: ['dsql:DbConnect'],
+          resources: [resolve(params.dsqlClusterArn)],
+        }),
+      ],
+      securityGroup,
+    };
   }
 
   private buildConsumerConfigs(
@@ -589,6 +808,48 @@ export class MainStack extends Stack {
         exportName: `${id}-${outputId}`,
       });
     }
+  }
+
+  /**
+   * What the identifier-exchange API needs to admit UDP as a consumer. Kept in
+   * SSM because stack outputs are printed in the public GitHub Actions logs. See
+   * docs/identifier-exchange.md.
+   */
+  private createIdentifierExchangeParameter(
+    stackPrefix: string,
+    vpcEndpointId: string,
+  ): void {
+    const principals: Record<string, { arn: string; endpoints: string[] }> = {};
+
+    for (const [name, { routeName, endpoints }] of Object.entries(
+      identifierExchangePrincipals,
+    )) {
+      const role = this.lambdaApiConstructs.find(
+        (lambdaApiConstruct) => lambdaApiConstruct.node.id === routeName,
+      )?.function.role;
+      if (!role) {
+        throw new Error(
+          `Identifier exchange principal ${name}: no lambda role for route ${routeName}`,
+        );
+      }
+
+      principals[name] = { arn: role.roleArn, endpoints };
+    }
+
+    const param = new StringParameter(this, 'IdentifierExchangeConsumer', {
+      parameterName: identifierExchangeConsumerParameterName(stackPrefix),
+      stringValue: this.toJsonString({
+        [IDENTIFIER_EXCHANGE_CONSUMER_NAME]: {
+          accountId: this.account,
+          vpcEndpointId,
+          principals,
+        },
+      }),
+      description:
+        'Entry for the identifier-exchange CONSUMERS configuration; add an externalId',
+    });
+
+    GovUKTag.of(param).DataClassification.OFFICIAL().PII.FALSE();
   }
 
   private createReleaseNotifications(environment: string): void {
