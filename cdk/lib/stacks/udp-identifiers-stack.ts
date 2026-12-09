@@ -68,10 +68,6 @@ export class UdpIdentifiersStack extends Stack {
       signingProfile,
     } = props;
 
-    if (environment === GovUkOnceEnvironments.Prod) {
-      return;
-    }
-
     const namePrefix = developerId ? `${developerId}-` : '';
     const isStageOrProd =
       environment === GovUkOnceEnvironments.Prod ||
