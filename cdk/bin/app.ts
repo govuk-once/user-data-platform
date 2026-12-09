@@ -9,8 +9,8 @@ import {
   E2EStack,
   PerfStack,
   LiveSchemaStack,
-  MetricsStack,
   UdpIdentifiersStack,
+  MetricsStack,
 } from 'cdk/lib/stacks';
 import { GovUkOnceEnvironments, repoMetaData } from '../constants/environment';
 import { CheckovSuppressionAspect } from 'cdk/lib/checkov/checkov-suppression-aspect';
