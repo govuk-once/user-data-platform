@@ -224,6 +224,8 @@ if (!skipMainStack) {
     signingProfile: vpcStack.lambdaSigningProfile,
   });
 
+  metricsStack.node.addDependency(mainStack);
+
   GovUKTag.of(metricsStack)
     .PII.FALSE()
     .DataClassification.OFFICIAL()
