@@ -32,13 +32,16 @@ jobs:
           aws-region: ${{ inputs.aws-region }}
 
       - name: Invoke metrics lambda
+        env:
+          ENVIRONMENT: ${{ inputs.environment }}
+          AWS_REGION: ${{ inputs.aws-region }}
         run: |
-          FUNCTION_NAME="metricsLambda-${{ inputs.environment }}"
+          FUNCTION_NAME="metricsLambda-${ENVIRONMENT}"
           echo "Invoking ${FUNCTION_NAME}..."
 
           aws lambda invoke \
             --function-name "${FUNCTION_NAME}" \
-            --region "${{ inputs.aws-region }}" \
+            --region "${AWS_REGION}" \
             --cli-read-timeout 300 \
             /tmp/response.json
 
