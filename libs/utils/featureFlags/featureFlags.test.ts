@@ -20,12 +20,14 @@ describe('isFeatureEnabled', () => {
     process.env.APPCONFIG_APPLICATION_ID = 'app-id';
     process.env.APPCONFIG_ENVIRONMENT_ID = 'env-id';
     process.env.APPCONFIG_PROFILE_ID = 'profile-id';
+    process.env.IDX_ALLOWED = 'true';
   });
 
   afterEach(() => {
     for (const key of envKeys) {
       delete process.env[key];
     }
+    delete process.env.IDX_ALLOWED;
   });
 
   it('returns true when the flag is enabled', async () => {
