@@ -71,8 +71,8 @@ export class MetricsStack extends Stack {
     const metricsConstruct = new LambdaApiConstruct(this, 'Metrics', {
       developerId,
       environment,
-      functionName: 'metricsLambda',
-      sourcePath: 'metricsLambda',
+      functionName: 'pipelineMetricsLambda',
+      sourcePath: 'pipelineMetricsLambda',
       kmsKey,
       timeout: Duration.minutes(5),
       memorySize: 1024,
