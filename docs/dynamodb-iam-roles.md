@@ -35,9 +35,9 @@
 
 ### Metrics Stack (`prod-metrics`)
 
-| Lambda Function      | IAM Role Pattern                      | Data Table | Identity Table       | Access             |
-| -------------------- | ------------------------------------- | ---------- | -------------------- | ------------------ |
-| `metricsLambda-prod` | `prod-metrics-Metrics*-ServiceRole-*` | —          | GetItem, Query, Scan | Read identity only |
+| Lambda Function              | IAM Role Pattern                      | Data Table | Identity Table       | Access             |
+| ---------------------------- | ------------------------------------- | ---------- | -------------------- | ------------------ |
+| `pipelineMetricsLambda-prod` | `prod-metrics-Metrics*-ServiceRole-*` | —          | GetItem, Query, Scan | Read identity only |
 
 ## Pipeline / CI Roles
 
