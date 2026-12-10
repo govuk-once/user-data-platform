@@ -43,9 +43,9 @@ jobs:
           AWS_REGION: ${{ inputs.aws-region }}
         run: |
           if [ -n "${DEVELOPER_ID}" ]; then
-            FUNCTION_NAME="${DEVELOPER_ID}-metricsLambda-${ENVIRONMENT}"
+            FUNCTION_NAME="${DEVELOPER_ID}-pipelineMetricsLambda-${ENVIRONMENT}"
           else
-            FUNCTION_NAME="metricsLambda-${ENVIRONMENT}"
+            FUNCTION_NAME="pipelineMetricsLambda-${ENVIRONMENT}"
           fi
           echo "Invoking ${FUNCTION_NAME}..."
 
