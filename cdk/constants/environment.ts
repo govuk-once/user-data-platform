@@ -54,6 +54,16 @@ export function getLogRetentionPeriod(environment: string): RetentionDays {
   return RetentionDays.ONE_MONTH;
 }
 
+export function getKmsDeletionWindowInDays(environment: string): number {
+  if (
+    environment === GovUkOnceEnvironments.Prod ||
+    environment === GovUkOnceEnvironments.Stag
+  ) {
+    return 30;
+  }
+  return 7;
+}
+
 export function getS3ObjectLockDefaultRetentionPeriod(
   environment: string,
 ): ObjectLockRetention {

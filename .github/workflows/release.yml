@@ -169,7 +169,6 @@ jobs:
     needs: [deploy-prod]
     uses: ./.github/workflows/__deploy-monitoring.yml
     with:
-      environment: production
       stack-prefix: prod
       deploy-script: cdk:deploy:monitoring:prod
     secrets:
