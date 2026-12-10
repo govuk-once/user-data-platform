@@ -23,7 +23,7 @@ export interface MetricsStackProps extends StackProps {
 }
 
 export class MetricsStack extends Stack {
-  public readonly metricsLambda: lambda.IFunction;
+  public readonly pipelineMetricsLambda: lambda.IFunction;
 
   constructor(scope: Construct, id: string, props: MetricsStackProps) {
     super(scope, id, props);
@@ -71,8 +71,8 @@ export class MetricsStack extends Stack {
     const metricsConstruct = new LambdaApiConstruct(this, 'Metrics', {
       developerId,
       environment,
-      functionName: 'metricsLambda',
-      sourcePath: 'metricsLambda',
+      functionName: 'pipelineMetricsLambda',
+      sourcePath: 'pipelineMetricsLambda',
       kmsKey,
       timeout: Duration.minutes(5),
       memorySize: 1024,
@@ -93,6 +93,6 @@ export class MetricsStack extends Stack {
 
     identityTable.grantReadData(metricsConstruct.function);
 
-    this.metricsLambda = metricsConstruct.function;
+    this.pipelineMetricsLambda = metricsConstruct.function;
   }
 }

@@ -1,0 +1,59 @@
+name: Invoke Metrics Lambda
+
+on:
+  workflow_call:
+    inputs:
+      environment:
+        description: 'Target environment (dev, stag, prod)'
+        required: true
+        type: string
+      developer-id:
+        description: 'Developer/PR identifier (e.g. pr-425). Leave empty for shared environments.'
+        required: false
+        type: string
+        default: ''
+      aws-region:
+        required: false
+        type: string
+        default: 'eu-west-2'
+    secrets:
+      DEPLOYMENT_ROLE:
+        required: true
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  invoke-metrics:
+    name: Invoke metrics lambda (${{ inputs.environment }})
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@56d6a583f00f6bad6d19d91d53a7bc3b8143d0e9 # v5.1.1
+        with:
+          role-to-assume: ${{ secrets.DEPLOYMENT_ROLE }}
+          aws-region: ${{ inputs.aws-region }}
+
+      - name: Invoke metrics lambda
+        env:
+          ENVIRONMENT: ${{ inputs.environment }}
+          DEVELOPER_ID: ${{ inputs.developer-id }}
+          AWS_REGION: ${{ inputs.aws-region }}
+        run: |
+          if [ -n "${DEVELOPER_ID}" ]; then
+            FUNCTION_NAME="${DEVELOPER_ID}-pipelineMetricsLambda-${ENVIRONMENT}"
+          else
+            FUNCTION_NAME="pipelineMetricsLambda-${ENVIRONMENT}"
+          fi
+          echo "Invoking ${FUNCTION_NAME}..."
+
+          aws lambda invoke \
+            --function-name "${FUNCTION_NAME}" \
+            --region "${AWS_REGION}" \
+            --cli-read-timeout 300 \
+            /tmp/response.json
+
+          echo "Response:"
+          jq '.' /tmp/response.json

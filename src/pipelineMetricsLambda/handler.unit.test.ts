@@ -11,16 +11,16 @@ vi.hoisted(() => {
 
 const dynamoMock = mockClient(DynamoDBDocumentClient);
 
-describe('metricsLambda handler', () => {
+describe('pipelineMetricsLambda handler', () => {
   const mockContext: Context = {
     callbackWaitsForEmptyEventLoop: true,
-    functionName: 'metricsLambda',
+    functionName: 'pipelineMetricsLambda',
     functionVersion: '1',
     invokedFunctionArn:
-      'arn:aws:lambda:us-east-1:123456789012:function:metricsLambda',
+      'arn:aws:lambda:us-east-1:123456789012:function:pipelineMetricsLambda',
     memoryLimitInMB: '128',
     awsRequestId: 'test-request-id',
-    logGroupName: '/aws/lambda/metricsLambda',
+    logGroupName: '/aws/lambda/pipelineMetricsLambda',
     logStreamName: 'test-stream',
     getRemainingTimeInMillis: () => 5000,
     done: () => {},

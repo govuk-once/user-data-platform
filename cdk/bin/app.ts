@@ -10,6 +10,7 @@ import {
   PerfStack,
   LiveSchemaStack,
   UdpIdentifiersStack,
+  MetricsStack,
 } from 'cdk/lib/stacks';
 import { GovUkOnceEnvironments, repoMetaData } from '../constants/environment';
 import { CheckovSuppressionAspect } from 'cdk/lib/checkov/checkov-suppression-aspect';
@@ -213,6 +214,22 @@ if (!skipMainStack) {
 
     perStack.node.addDependency(mainStack);
   }
+
+  const metricsStack = new MetricsStack(app, `${stackPrefix}-metrics`, {
+    developerId,
+    environment,
+    stackPrefix,
+    env: awsEnv,
+    description: `Metrics stack ${stackDescription}`,
+    signingProfile: vpcStack.lambdaSigningProfile,
+  });
+
+  metricsStack.node.addDependency(mainStack);
+
+  GovUKTag.of(metricsStack)
+    .PII.FALSE()
+    .DataClassification.OFFICIAL()
+    .Exposure.INTERNAL();
 }
 
 // Monitoring
