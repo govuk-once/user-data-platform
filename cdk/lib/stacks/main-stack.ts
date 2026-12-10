@@ -542,6 +542,7 @@ export class MainStack extends Stack {
           STACK: stackPrefix,
           SERVICE_NAME: route.name,
           POWERTOOLS_SERVICE_NAME: route.name,
+          IDX_ALLOWED: String(udpIdentifiersDeployed),
           ...(dynamoDbEndpointUrl
             ? { DYNAMODB_ENDPOINT: dynamoDbEndpointUrl }
             : {}),
