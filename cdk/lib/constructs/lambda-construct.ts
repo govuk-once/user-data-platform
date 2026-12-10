@@ -104,12 +104,7 @@ export class LambdaApiConstruct extends Construct {
         : `${props.functionName}-${props.environment}`,
       cachingEnabled: props.cachingEnabled ?? false,
       checkovSuppressAWS116: props.checkovSuppressAWS116 ?? true,
-      reservedConcurrentExecutions:
-        props.environment === 'dev'
-          ? 2
-          : props.environment === 'stag'
-            ? 45
-            : 50,
+      reservedConcurrentExecutions: props.environment === 'dev' ? 2 : 45,
     };
   }
 
