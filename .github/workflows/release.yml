@@ -191,29 +191,29 @@ jobs:
     secrets:
       deployment-role: ${{ secrets.PRODUCTION_DEPLOYMENT_ROLE }}
 
-  metrics-dev:
-    name: Invoke metrics (dev)
-    needs: deploy-dev
-    uses: ./.github/workflows/__invoke-metrics-lambda.yml
-    with:
-      environment: dev
-    secrets:
-      DEPLOYMENT_ROLE: ${{ secrets.DEV_DEPLOYMENT_ROLE }}
+  # metrics-dev:
+  #   name: Invoke metrics (dev)
+  #   needs: deploy-dev
+  #   uses: ./.github/workflows/__invoke-metrics-lambda.yml
+  #   with:
+  #     environment: dev
+  #   secrets:
+  #     DEPLOYMENT_ROLE: ${{ secrets.DEV_DEPLOYMENT_ROLE }}
 
-  metrics-staging:
-    name: Invoke metrics (staging)
-    needs: deploy-staging
-    uses: ./.github/workflows/__invoke-metrics-lambda.yml
-    with:
-      environment: stag
-    secrets:
-      DEPLOYMENT_ROLE: ${{ secrets.STAGING_DEPLOYMENT_ROLE }}
+  # metrics-staging:
+  #   name: Invoke metrics (staging)
+  #   needs: deploy-staging
+  #   uses: ./.github/workflows/__invoke-metrics-lambda.yml
+  #   with:
+  #     environment: stag
+  #   secrets:
+  #     DEPLOYMENT_ROLE: ${{ secrets.STAGING_DEPLOYMENT_ROLE }}
 
-  metrics-prod:
-    name: Invoke metrics (prod)
-    needs: deploy-prod
-    uses: ./.github/workflows/__invoke-metrics-lambda.yml
-    with:
-      environment: prod
-    secrets:
-      DEPLOYMENT_ROLE: ${{ secrets.PRODUCTION_DEPLOYMENT_ROLE }}
+  # metrics-prod:
+  #   name: Invoke metrics (prod)
+  #   needs: deploy-prod
+  #   uses: ./.github/workflows/__invoke-metrics-lambda.yml
+  #   with:
+  #     environment: prod
+  #   secrets:
+  #     DEPLOYMENT_ROLE: ${{ secrets.PRODUCTION_DEPLOYMENT_ROLE }}
