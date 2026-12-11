@@ -24,6 +24,7 @@ const app = new App();
 const environment = app.node.tryGetContext('env') || 'dev';
 const isNotProd = environment !== GovUkOnceEnvironments.Prod;
 const isNotDev = environment !== GovUkOnceEnvironments.Dev;
+const isDev = environment == GovUkOnceEnvironments.Dev;
 const isStageOrProd =
   environment === GovUkOnceEnvironments.Prod ||
   environment === GovUkOnceEnvironments.Stag;
@@ -71,31 +72,30 @@ if (!skipMainStack) {
     stackPrefix,
   });
 
-  // udp_identifiers DSQL cluster. Deploys before the main stack, which reads
-  // its endpoint from SSM. Only one private-DNS endpoint per DSQL service can
-  // exist in a VPC, so by default the endpoint is created only where the
-  // live-schema stack (which makes its own) is not deployed: override with
-  // -c udpIdentifiersDsqlEndpoint=true|false.
-  const identifiersEndpointContext = app.node.tryGetContext(
-    'udpIdentifiersDsqlEndpoint',
-  );
-  const udpIdentifiersStack = new UdpIdentifiersStack(
-    app,
-    `${stackPrefix}-udp-identifiers`,
-    {
-      developerId,
-      environment,
-      stackPrefix,
-      env: awsEnv,
-      description: `udp_identifiers DSQL stack ${stackDescription}`,
-      createDsqlVpcEndpoint:
-        identifiersEndpointContext === undefined
-          ? !developerId && !isNotProd
-          : identifiersEndpointContext === 'true',
-      signingProfile: vpcStack.lambdaSigningProfile,
-    },
-  );
-  udpIdentifiersStack.node.addDependency(vpcStack);
+  // udp_identifiers DSQL cluster. Not in prod until DSQL is approved there
+  // (enableIdx stays off in prod until then). Deploys before the main stack,
+  // which reads its endpoint from SSM. Only one private-DNS endpoint per DSQL
+  // service can exist in a VPC, and the live-schema stack makes its own, so
+  // the endpoint is only created with -c udpIdentifiersDsqlEndpoint=true.
+  let udpIdentifiersStack;
+  if (isDev) {
+    udpIdentifiersStack = new UdpIdentifiersStack(
+      app,
+      `${stackPrefix}-udp-identifiers`,
+      {
+        developerId,
+        environment,
+        stackPrefix,
+        env: awsEnv,
+        description: `udp_identifiers DSQL stack ${stackDescription}`,
+        createDsqlVpcEndpoint:
+          app.node.tryGetContext('udpIdentifiersDsqlEndpoint') === 'true',
+        signingProfile: vpcStack.lambdaSigningProfile,
+      },
+    );
+
+    udpIdentifiersStack.node.addDependency(vpcStack);
+  }
 
   // Main stack
   const mainStack = new MainStack(app, `${stackPrefix}-main`, {
@@ -112,11 +112,14 @@ if (!skipMainStack) {
     availabilityZones: vpcStack.vpc.availabilityZones,
     dynamoDbEndpointUrl: vpcStack.dynamoDbEndpointUrl,
     signingProfile: vpcStack.lambdaSigningProfile,
+    udpIdentifiersDeployed: isDev,
     ...repoMetaData,
   });
 
   mainStack.node.addDependency(vpcStack);
-  mainStack.node.addDependency(udpIdentifiersStack);
+  if (udpIdentifiersStack) {
+    mainStack.node.addDependency(udpIdentifiersStack);
+  }
 
   // SAR stack
   const sarStack = new SarStack(app, `${stackPrefix}-sar`, {

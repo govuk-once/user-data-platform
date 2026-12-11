@@ -8,6 +8,10 @@ type FeatureFlagValues = Record<string, { enabled?: boolean } | undefined>;
 
 const DEFAULT_MAX_AGE_SECONDS = 60;
 
+const DEPLOY_GATES: Partial<Record<FeatureFlagName, string>> = {
+  enableIdx: 'IDX_ALLOWED',
+};
+
 /**
  * Reads a feature flag from the stack's AppConfig feature-flags profile.
  *
@@ -19,6 +23,15 @@ export async function isFeatureEnabled(
   flag: FeatureFlagName,
   options: { logger?: Logger; maxAge?: number } = {},
 ): Promise<boolean> {
+  const gate = DEPLOY_GATES[flag];
+  if (gate && process.env[gate] !== 'true') {
+    options.logger?.warn('Feature flag is not allowed here, flag is off', {
+      flag,
+      gate,
+    });
+    return false;
+  }
+
   const {
     APPCONFIG_APPLICATION_ID: application,
     APPCONFIG_ENVIRONMENT_ID: environment,

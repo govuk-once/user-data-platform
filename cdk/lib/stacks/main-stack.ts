@@ -83,6 +83,11 @@ export interface MainStackProps extends StackProps {
   availabilityZones?: string[];
   dynamoDbEndpointUrl?: string;
   signingProfile: signer.SigningProfile;
+  /**
+   * Whether UdpIdentifiersStack is deployed in this environment. When not,
+   * createUser gets no DSQL access (its SSM parameters would not exist).
+   */
+  udpIdentifiersDeployed: boolean;
 }
 
 export class MainStack extends Stack {
@@ -119,6 +124,7 @@ export class MainStack extends Stack {
       lambdaSecurityGroup,
       dynamoDbEndpointUrl,
       signingProfile,
+      udpIdentifiersDeployed,
     } = props;
 
     // Filter out SAR / DSAR routes based on env !== prod
@@ -295,6 +301,7 @@ export class MainStack extends Stack {
       dynamoDbEndpointUrl,
       routes,
       codeSigningConfig,
+      udpIdentifiersDeployed,
       appConfig: {
         applicationId: this.appConfigApplicationId,
         environmentId: this.appConfigEnvironmentId,
@@ -465,6 +472,7 @@ export class MainStack extends Stack {
     dynamoDbEndpointUrl?: string;
     routes: RoutesConfig;
     codeSigningConfig: lambda.CodeSigningConfig;
+    udpIdentifiersDeployed: boolean;
     appConfig: AppConfigIds;
   }): LambdaApiConstruct[] {
     const {
@@ -483,6 +491,7 @@ export class MainStack extends Stack {
       dynamoDbEndpointUrl,
       routes,
       codeSigningConfig,
+      udpIdentifiersDeployed,
       appConfig,
     } = params;
 
@@ -507,7 +516,10 @@ export class MainStack extends Stack {
 
       // createUser's IDX path keeps udpIds in the udp_identifiers DSQL cluster.
       const identifiersAccess =
-        route.name === 'createUser' && idxConfig && vpc
+        route.name === 'createUser' &&
+        idxConfig &&
+        vpc &&
+        udpIdentifiersDeployed
           ? this.buildUdpIdentifiersAccess(stackPrefix, vpc)
           : undefined;
 
@@ -530,6 +542,7 @@ export class MainStack extends Stack {
           STACK: stackPrefix,
           SERVICE_NAME: route.name,
           POWERTOOLS_SERVICE_NAME: route.name,
+          IDX_ALLOWED: String(udpIdentifiersDeployed),
           ...(dynamoDbEndpointUrl
             ? { DYNAMODB_ENDPOINT: dynamoDbEndpointUrl }
             : {}),
