@@ -67,7 +67,7 @@ jobs:
         uses: ./.github/actions/setup-node-pnpm
         with:
           node-version: ${{ inputs.node-version }}
-          codeartifact-account: ${{ secrets.CODEARTIFACT_ACCOUNT }}
+          codeartifact-role: ${{ secrets.DEPLOYMENT_ROLE }}
 
       - name: Install security tooling
         run: python3 -m pip install checkov

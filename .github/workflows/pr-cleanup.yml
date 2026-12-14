@@ -34,7 +34,7 @@ jobs:
       - name: Setup Node & pnpm
         uses: ./.github/actions/setup-node-pnpm
         with:
-          codeartifact-account: ${{ secrets.CODEARTIFACT_ACCOUNT }}
+          codeartifact-role: ${{ secrets.DEV_DEPLOYMENT_ROLE }}
 
       - name: Destroy CDK stacks
         env:
