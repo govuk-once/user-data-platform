@@ -204,42 +204,16 @@ describe('IdxClient', () => {
       linkedService: 'udp',
     };
 
-    it('sends a signed GET to {apiUrl}exchange/... and returns the newest exchangedId', async () => {
+    it('sends a signed GET to {apiUrl}exchange/... and returns the exchangedId', async () => {
       mockFetch.mockResolvedValue(
         jsonResponse(200, {
           service: 'app',
           serviceId: 'app user/1',
           linkedService: 'udp',
-          linkedIdentifiers: [
-            {
-              id: '7d0f1c1e-1111-4a4a-8a8a-000000000001',
-              service: 'app',
-              serviceId: 'app user/1',
-              linkedService: 'udp',
-              linkedServiceId: 'urn:udp.gov.uk:token',
-              scope: null,
-              scopeId: null,
-              idxId: '7d0f1c1e-1111-4a4a-8a8a-0000000000ff',
-              createdAt: '2026-12-03T00:00:00Z',
-              exchangedId: 'urn:udp.gov.uk:token',
-              exchangedService: 'udp',
-              attributes: [],
-            },
-            {
-              id: '7d0f1c1e-1111-4a4a-8a8a-000000000002',
-              service: 'app',
-              serviceId: 'app user/1',
-              linkedService: 'udp',
-              linkedServiceId: 'urn:udp.gov.uk:older',
-              scope: null,
-              scopeId: null,
-              idxId: '7d0f1c1e-1111-4a4a-8a8a-0000000000ff',
-              createdAt: '2026-12-01T00:00:00Z',
-              exchangedId: 'urn:udp.gov.uk:older',
-              exchangedService: 'udp',
-              attributes: [],
-            },
-          ],
+          exchangedId: 'urn:udp.gov.uk:token',
+          exchangedService: 'udp',
+          createdAt: '2026-12-03T00:00:00.000Z',
+          attributes: [],
         }),
       );
       const client = new IdxClient({ configSecretArn, principalName });
@@ -275,6 +249,26 @@ describe('IdxClient', () => {
       expect(logger.error).not.toHaveBeenCalled();
     });
 
+    it('throws IdxRequestError, with the IDX code, when linked to more than one (409)', async () => {
+      mockFetch.mockResolvedValue(
+        jsonResponse(409, {
+          code: 'MULTIPLE_LINKED_IDENTIFIERS',
+          message:
+            'app identifier x is linked to 2 udp identifiers; expected one',
+          requestId: 'req-1',
+        }),
+      );
+      const client = new IdxClient({ configSecretArn, principalName });
+
+      await expect(
+        client.exchangeIdentifier(exchangeInput),
+      ).rejects.toMatchObject({
+        name: 'IdxRequestError',
+        statusCode: 409,
+        idxErrorCode: 'MULTIPLE_LINKED_IDENTIFIERS',
+      });
+    });
+
     it.each([400, 403, 409, 500])(
       'throws IdxRequestError on %i',
       async (status) => {
@@ -294,9 +288,12 @@ describe('IdxClient', () => {
     );
 
     it.each([
-      ['no linkedIdentifiers', { service: 'app' }],
-      ['an empty linkedIdentifiers', { linkedIdentifiers: [] }],
-      ['a top-level exchangedId only', { exchangedId: 'urn:udp.gov.uk:x' }],
+      ['no exchangedId', { service: 'app' }],
+      ['an empty exchangedId', { exchangedId: '' }],
+      [
+        'the old list shape',
+        { linkedIdentifiers: [{ exchangedId: 'urn:udp.gov.uk:x' }] },
+      ],
     ])('throws IdxRequestError when the 200 body has %s', async (_, body) => {
       mockFetch.mockResolvedValue(jsonResponse(200, body));
       const client = new IdxClient({ configSecretArn, principalName });
@@ -304,6 +301,70 @@ describe('IdxClient', () => {
       await expect(
         client.exchangeIdentifier(exchangeInput),
       ).rejects.toBeInstanceOf(IdxRequestError);
+    });
+  });
+  it('sends link attributes in the body', async () => {
+    mockFetch.mockResolvedValue(jsonResponse(201, {}));
+    const client = new IdxClient({ configSecretArn, principalName });
+
+    await client.linkIdentifier({
+      ...linkInput,
+      attributes: { expiresAt: '1900000000' },
+    });
+
+    expect(JSON.parse(mockFetch.mock.calls[0][1].body)).toEqual({
+      ...linkInput,
+      attributes: { expiresAt: '1900000000' },
+    });
+  });
+
+  describe('unlinkIdentifier', () => {
+    it('sends a signed DELETE to {apiUrl}unlink/... with no query', async () => {
+      mockFetch.mockResolvedValue(jsonResponse(200, { unlinked: true }));
+      const client = new IdxClient({ configSecretArn, principalName });
+
+      await client.unlinkIdentifier({
+        service: 'app',
+        serviceId: 'app user/1',
+        linkedService: 'udp',
+      });
+
+      const [url, init] = mockFetch.mock.calls[0];
+      expect(url.toString()).toBe(
+        'https://abc123.execute-api.eu-west-2.amazonaws.com/v1/unlink/app/app%20user%2F1/udp',
+      );
+      expect(init.method).toBe('DELETE');
+      expect(init.body).toBeUndefined();
+      expect(init.headers.authorization).toMatch(/^AWS4-HMAC-SHA256 /);
+    });
+
+    it('narrows to one linkedServiceId with a signed query parameter', async () => {
+      mockFetch.mockResolvedValue(jsonResponse(200, { unlinked: true }));
+      const client = new IdxClient({ configSecretArn, principalName });
+
+      await client.unlinkIdentifier({
+        service: 'app',
+        serviceId: '123',
+        linkedService: 'service2',
+        linkedServiceId: '3 2/1',
+      });
+
+      const [url] = mockFetch.mock.calls[0];
+      expect(url.pathname).toBe('/v1/unlink/app/123/service2');
+      expect(url.search).toBe('?linkedServiceId=3%202%2F1');
+    });
+
+    it.each([400, 403, 500])('throws IdxRequestError on %i', async (status) => {
+      mockFetch.mockResolvedValue(jsonResponse(status, { code: 'X' }));
+      const client = new IdxClient({ configSecretArn, principalName });
+
+      await expect(
+        client.unlinkIdentifier({
+          service: 'app',
+          serviceId: '123',
+          linkedService: 'udp',
+        }),
+      ).rejects.toMatchObject({ name: 'IdxRequestError', statusCode: status });
     });
   });
 });

@@ -1,7 +1,7 @@
 import middy from '@middy/core';
 import httpResponseSerializer from '@middy/http-response-serializer';
 import type { APIGatewayProxyEventV2 } from 'aws-lambda';
-import { ServiceFactory } from '@libs/data-access';
+import { ServiceFactory, lazyIdxIdentityLinks } from '@libs/data-access';
 import {
   getTracer,
   captureLambdaHandler,
@@ -11,6 +11,7 @@ import {
   zodValidator,
   DeleteIdentityResponse,
   requireEnvVars,
+  isFeatureEnabled,
 } from '@libs/utils';
 
 const { STACK: stack, SERVICE_NAME: serviceName = 'udpDeleteIdentity' } =
@@ -36,13 +37,15 @@ const factory = new ServiceFactory({
   logger,
 });
 
+const idx = lazyIdxIdentityLinks({ logger, roleSessionName: serviceName });
+
 export const lambdaHandler = async (event: APIGatewayProxyEventV2) => {
-  await factory
-    .getService('identity')
-    .deleteById(
-      event.pathParameters.serviceName,
-      event.pathParameters.identifier,
-    );
+  const { serviceName: service, identifier } = event.pathParameters;
+  if (await isFeatureEnabled('enableIdx', { logger })) {
+    await idx().unlink(service, identifier);
+  } else {
+    await factory.getService('identity').deleteById(service, identifier);
+  }
 
   return {
     statusCode: 200,

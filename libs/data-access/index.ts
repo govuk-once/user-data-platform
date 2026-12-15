@@ -20,6 +20,7 @@ export type {
   ExchangeIdentifierInput,
   LinkIdentifierInput,
   LinkIdentifierResult,
+  UnlinkIdentifierInput,
 } from './services/IdxClient';
 
 export {
@@ -40,6 +41,16 @@ export type {
   IdxIdentityResolverOptions,
   ResolveIdentity,
 } from './services/idxIdentity';
+
+export {
+  createIdxIdentityLinks,
+  lazyIdxIdentityLinks,
+} from './services/idxIdentityLinks';
+export type {
+  IdxIdentityClient,
+  IdxIdentityLinks,
+  IdxIdentityRecord,
+} from './services/idxIdentityLinks';
 
 // Factories
 export * from './factory/ServiceFactory';

@@ -1,7 +1,7 @@
 import middy from '@middy/core';
 import httpResponseSerializer from '@middy/http-response-serializer';
 import type { APIGatewayProxyEventV2 } from 'aws-lambda';
-import { ServiceFactory } from '@libs/data-access';
+import { ServiceFactory, lazyIdxIdentityLinks } from '@libs/data-access';
 import {
   getTracer,
   captureLambdaHandler,
@@ -12,6 +12,7 @@ import {
   zodValidator,
   ReadIdentityResponse,
   requireEnvVars,
+  isFeatureEnabled,
 } from '@libs/utils';
 
 const { TABLE_NAME, IDENTITY_TABLE_NAME } = requireEnvVars(
@@ -37,14 +38,17 @@ const factory = new ServiceFactory({
   logger,
 });
 
+const idx = lazyIdxIdentityLinks({ logger, roleSessionName: serviceName });
+
 export const lambdaHandler = async (event: APIGatewayProxyEventV2) => {
-  const identity = await factory
-    .getService('identity')
-    .getLinkedIdentity(
-      event.headers['requesting-service'],
-      event.headers['requesting-service-user-id'],
-      event.queryStringParameters?.requiredService,
-    );
+  const args = [
+    event.headers['requesting-service'],
+    event.headers['requesting-service-user-id'],
+    event.queryStringParameters?.requiredService,
+  ] as const;
+  const identity = (await isFeatureEnabled('enableIdx', { logger }))
+    ? await idx().exchange(...args)
+    : await factory.getService('identity').getLinkedIdentity(...args);
 
   return {
     statusCode: 200,

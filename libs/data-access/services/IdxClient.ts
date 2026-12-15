@@ -35,6 +35,8 @@ export interface LinkIdentifierInput {
   serviceId: string;
   linkedService: string;
   linkedServiceId: string;
+  /** Stored encrypted by IDX against the link, one row per key. */
+  attributes?: Record<string, string>;
 }
 
 export interface LinkIdentifierResult {
@@ -47,15 +49,23 @@ export interface ExchangeIdentifierInput {
   linkedService: string;
 }
 
+export interface UnlinkIdentifierInput {
+  service: string;
+  serviceId: string;
+  linkedService: string;
+  /** Omitted: every link from serviceId to linkedService is removed. */
+  linkedServiceId?: string;
+}
+
 /**
- * IDX's exchangeIdentifier 200 body (only the fields used here). The links
- * come newest first, and exchangedId is the identifier on the linkedService
- * side, whichever side of the link that is.
+ * IDX's exchangeIdentifier 200 body (only the field used here): exchangedId
+ * is the one identifier the caller is linked to in linkedService, whichever
+ * side of the link it was stored on. When there are several, IDX answers 409
+ * MULTIPLE_LINKED_IDENTIFIERS rather than pick one. It leaves out its row ids
+ * and scope.
  */
 const exchangeResponseSchema = z.object({
-  linkedIdentifiers: z
-    .array(z.object({ exchangedId: z.string().min(1) }))
-    .min(1),
+  exchangedId: z.string().min(1),
 });
 
 export interface IdxClientOptions {
@@ -101,9 +111,30 @@ export class IdxClient {
   }
 
   /**
-   * The identifier `serviceId` in `service` is linked to in `linkedService`
-   * (the newest link, when there are several), or undefined when IDX has no
-   * such link (404). Any other failure throws.
+   * Removes links from `serviceId` in `service` to `linkedService`. IDX's
+   * unlink is idempotent: it succeeds whether or not a link matched.
+   */
+  public async unlinkIdentifier(input: UnlinkIdentifierInput): Promise<void> {
+    const path = ['unlink', input.service, input.serviceId, input.linkedService]
+      .map(encodeURIComponent)
+      .join('/');
+    await this.send(
+      'unlinkIdentifier',
+      'DELETE',
+      path,
+      undefined,
+      [200],
+      input.linkedServiceId === undefined
+        ? undefined
+        : { linkedServiceId: input.linkedServiceId },
+    );
+  }
+
+  /**
+   * The identifier `serviceId` in `service` is linked to in `linkedService`,
+   * or undefined when IDX has no such link (404). Any other failure throws,
+   * including IDX's 409 when it is linked to more than one (not retried:
+   * withRetry only retries 429 and 5xx).
    */
   public async exchangeIdentifier(
     input: ExchangeIdentifierInput,
@@ -136,7 +167,7 @@ export class IdxClient {
         { statusCode: response.status },
       );
     }
-    return parsed.data.linkedIdentifiers[0].exchangedId;
+    return parsed.data.exchangedId;
   }
 
   private async send(
@@ -145,12 +176,21 @@ export class IdxClient {
     path: string,
     body: unknown,
     okStatuses: number[] = [200, 201],
+    query?: Record<string, string>,
   ): Promise<Response> {
     const config = await this.loadConfig();
 
     // apiUrl ends in the stage (`.../v1/`), so the path must be relative
     // (no leading slash) or URL resolution drops the stage.
     const url = new URL(path, config.apiUrl);
+    // Percent-encoded as SigV4 does (URLSearchParams would send a space as
+    // `+`, which signs differently).
+    url.search = Object.entries(query ?? {})
+      .map(
+        ([key, value]) =>
+          `${encodeURIComponent(key)}=${encodeURIComponent(value)}`,
+      )
+      .join('&');
     const payload = body === undefined ? undefined : JSON.stringify(body);
 
     const signer = new SignatureV4({
@@ -166,6 +206,8 @@ export class IdxClient {
         protocol: url.protocol,
         hostname: url.hostname,
         path: url.pathname,
+        // Signed too: SigV4 covers the query string.
+        ...(query && { query }),
         headers: {
           host: url.hostname,
           ...(payload !== undefined && { 'content-type': 'application/json' }),
