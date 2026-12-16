@@ -18,7 +18,15 @@ export interface VpcConstructProps {
   readonly vpcCidr?: string;
   readonly maxAzs?: number;
   readonly kmsKey?: kms.IKey;
+  /**
+   * Central Next Gen SOC bucket that receives a copy of all VPC flow logs
+   * (from SSM, set via the params repo). When unset, no SOC flow log is created.
+   */
+  readonly socFlowLogBucketName?: string;
 }
+
+/** Local CloudWatch copy of VPC flow logs is kept for 6 months (SOC requirement). */
+const FLOW_LOG_RETENTION = logs.RetentionDays.SIX_MONTHS;
 
 const ADMIN_PORTS: Record<string, { port: number; ruleNumber: number }> = {
   SSH: { port: 22, ruleNumber: 50 },
@@ -56,6 +64,7 @@ export class VpcConstruct extends Construct {
   private readonly maxAzs: number | undefined;
   private readonly kmsKey: kms.IKey | undefined;
   private readonly vpcCidr: string;
+  private readonly socFlowLogBucketName: string | undefined;
   public readonly dynamoDbEndpointUrl: string;
 
   constructor(scope: Construct, id: string, props: VpcConstructProps) {
@@ -67,6 +76,7 @@ export class VpcConstruct extends Construct {
     this.maxAzs = props.maxAzs ?? 2;
     this.vpcCidr = props.vpcCidr ?? '10.0.0.0/16'; // NOSONAR - safe default CIDR for internal VPC, overridable via props
     this.kmsKey = props.kmsKey;
+    this.socFlowLogBucketName = props.socFlowLogBucketName;
 
     /**
      * VPC: isolated private subnets, no NAT gateway, DNS enabled,
@@ -103,6 +113,12 @@ export class VpcConstruct extends Construct {
      * and KMS encryption.
      */
     this.setupLogS3Bucket();
+
+    /**
+     * Flow logs to a local CloudWatch log group (6 month retention), and to
+     * the central Next Gen SOC S3 bucket if configured, else the local bucket.
+     */
+    this.setupFlowLogs();
 
     /**
      * Outputs
@@ -522,6 +538,41 @@ export class VpcConstruct extends Construct {
       removalPolicy: getRemovalPolicy(this.environment),
     });
 
+    Checkov.suppressAWS18(this.flowLogBucket);
+  }
+
+  private setupFlowLogs() {
+    // Not `/aws/vpc/flow-logs-{env}`: that group was retained in stag/prod when
+    // the original CloudWatch flow log was removed, so the name is taken.
+    this.flowLogGroup = new logs.LogGroup(this, 'VpcFlowLogGroup', {
+      logGroupName: `/aws/vpc/udp-api-vpc-flow-logs-${this.environment}`,
+      retention: FLOW_LOG_RETENTION,
+      removalPolicy: getRemovalPolicy(this.environment),
+      encryptionKey: this.kmsKey,
+    });
+
+    this.vpc.addFlowLog('FlowLogCloudWatch', {
+      destination: ec2.FlowLogDestination.toCloudWatchLogs(this.flowLogGroup),
+      trafficType: ec2.FlowLogTrafficType.ALL,
+    });
+
+    if (this.socFlowLogBucketName) {
+      // Cross-account bucket owned by SOC: its bucket policy grants
+      // delivery.logs.amazonaws.com write access, so nothing to grant here.
+      const socBucket = s3.Bucket.fromBucketName(
+        this,
+        'SocFlowLogBucket',
+        this.socFlowLogBucketName,
+      );
+
+      this.vpc.addFlowLog('FlowLogSoc', {
+        destination: ec2.FlowLogDestination.toS3(socBucket),
+        trafficType: ec2.FlowLogTrafficType.ALL,
+      });
+      return;
+    }
+
+    // Until SOC is configured, keep an S3 copy in the local bucket.
     this.vpc.addFlowLog('FlowLogS3', {
       destination: ec2.FlowLogDestination.toS3(
         this.flowLogBucket,
@@ -529,8 +580,6 @@ export class VpcConstruct extends Construct {
       ),
       trafficType: ec2.FlowLogTrafficType.ALL,
     });
-
-    Checkov.suppressAWS18(this.flowLogBucket);
   }
 
   private emitOutputs() {

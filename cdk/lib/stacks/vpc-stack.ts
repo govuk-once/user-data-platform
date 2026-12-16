@@ -2,10 +2,14 @@ import { Construct } from 'constructs';
 import { Stack, StackProps, CfnOutput } from 'aws-cdk-lib';
 import * as ec2 from 'aws-cdk-lib/aws-ec2';
 import * as signer from 'aws-cdk-lib/aws-signer';
+import { StringParameter } from 'aws-cdk-lib/aws-ssm';
 import { VpcConstruct } from '../constructs/vpc-construct';
 import { KmsConstruct } from '../constructs/kms-construct';
 import { GovUKTag } from '@govuk-connect/tag';
-import { GovUkOnceEnvironments } from 'cdk/constants/environment';
+import {
+  environmentLongNames,
+  GovUkOnceEnvironments,
+} from 'cdk/constants/environment';
 
 export interface VpcStackProps extends StackProps {
   readonly environment: string;
@@ -45,6 +49,7 @@ export class VpcStack extends Stack {
       vpcCidr,
       maxAzs,
       kmsKey: kmsConstruct.key,
+      socFlowLogBucketName: this.lookupSocFlowLogBucketName(environment),
     });
 
     GovUKTag.of(vpcConstuct)
@@ -118,5 +123,23 @@ export class VpcStack extends Stack {
         .Exposure.ISOLATED()
         .PII.TRUE();
     });
+  }
+
+  /**
+   * Central Next Gen SOC bucket for VPC flow logs, from the params repo
+   * (`{"bucketName": "..."}`). Looked up at synth time so the SOC flow log is
+   * only created once the parameter is set.
+   */
+  private lookupSocFlowLogBucketName(environment: string): string | undefined {
+    const param = `/${environmentLongNames[environment]}/udp-param/udp/socVpcFlowLogs`;
+    const ssmValue = StringParameter.valueFromLookup(this, param, '{}');
+
+    try {
+      const { bucketName } = JSON.parse(ssmValue) as { bucketName?: string };
+      return bucketName || undefined;
+    } catch {
+      // Also hit on the first synth pass, before the lookup has resolved.
+      return undefined;
+    }
   }
 }
