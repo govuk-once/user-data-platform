@@ -58,6 +58,8 @@ import {
   ConsumerUsagePlanConstruct,
 } from '../constructs/consumer-usage-plan-construct';
 import { GovUKTag } from '@govuk-connect/tag';
+import { ConsumerReconcilerConstruct } from '../constructs/consumer-reconciler-constuct';
+import { ConsumerProvisioningByEnvironment } from 'cdk/constants/consumers';
 
 type RoutesConfig = Record<string, RouteConfig>;
 
@@ -107,6 +109,7 @@ export class MainStack extends Stack {
   public readonly e2eTestConsumerRole?: IRole;
   public readonly e2eTestConsumerApiKeyValue?: string;
   public readonly waf: WafConstruct;
+  public readonly consumerReconciler?: ConsumerReconcilerConstruct;
 
   constructor(scope: Construct, id: string, props: MainStackProps) {
     super(scope, id, props);
@@ -129,20 +132,35 @@ export class MainStack extends Stack {
 
     // Filter out SAR / DSAR routes based on env !== prod
     const routes = this.setRoutes(environment);
-    const ssmPath = `/${environmentLongNames[environment]}/udp-param/udp/externalConsumers`;
-    const ssmValue = StringParameter.valueFromLookup(this, ssmPath, '{}');
+    const consumerParamPath = `/${environmentLongNames[environment]}/udp-param/udp/externalConsumers`;
+
+    const isSharedEnvironment = !developerId;
+    const consumersOwnedByReconciler =
+      isSharedEnvironment &&
+      ConsumerProvisioningByEnvironment[environment] === 'reconciler';
 
     let externalConsumers: Record<
       string,
       ExternalConsumerConfig & { vpcEndpointId?: string }
     > = {};
-    try {
-      externalConsumers = JSON.parse(ssmValue);
-    } catch {
-      console.log(
-        'JSON.parse(externalConsumers) error externalConsumers in MainStack',
-      );
+    if (!consumersOwnedByReconciler) {
+      try {
+        const ssmValue = StringParameter.valueFromLookup(
+          this,
+          consumerParamPath,
+          '{}',
+        );
+
+        externalConsumers = JSON.parse(ssmValue);
+      } catch {
+        console.log(
+          'JSON.parse(externalConsumers) error externalConsumers in MainStack',
+        );
+      }
     }
+    const retainConsumers = isSharedEnvironment
+      ? Object.keys(externalConsumers)
+      : [];
 
     const consumerVpcEndpointIds: string[] = Object.values(externalConsumers)
       .map((c) => c.vpcEndpointId)
@@ -256,6 +274,47 @@ export class MainStack extends Stack {
     });
     this.api = apiGateway.api;
 
+    // Before the reconciler, which is signed like every other Lambda.
+    const codeSigningConfig = new lambda.CodeSigningConfig(
+      this,
+      'CodeSigningConfig',
+      {
+        signingProfiles: [signingProfile],
+        untrustedArtifactOnDeployment:
+          lambda.UntrustedArtifactOnDeployment.ENFORCE,
+      },
+    );
+
+    if (isSharedEnvironment && vpcEndpointId) {
+      this.consumerReconciler = new ConsumerReconcilerConstruct(
+        this,
+        'ConsumerReconciler',
+        {
+          environment,
+          mode: consumersOwnedByReconciler ? 'apply' : 'dry-run',
+          api: this.api,
+          stageName: environment,
+          ownVpcEndpointId: vpcEndpointId,
+          consumerParamPath,
+          crossAccountPrincipals,
+          kmsKey: kmsConstruct.key,
+          logRetentionDays: getLogRetentionPeriod(environment),
+          codeSigningConfig,
+          version,
+          tags: {
+            Environment: environment,
+            ServiceName: serviceName,
+            teamName: teamName,
+          },
+        },
+      );
+
+      GovUKTag.of(this.consumerReconciler)
+        .DataClassification.OFFICIAL_SENSITIVE()
+        .PII.FALSE()
+        .Exposure.INTERNAL();
+    }
+
     this.waf = new WafConstruct(this, 'waf', {
       developerId,
       environment,
@@ -267,16 +326,6 @@ export class MainStack extends Stack {
       kmsKey: kmsConstruct.key,
       logRetentionDays: getLogRetentionPeriod(environment),
     });
-
-    const codeSigningConfig = new lambda.CodeSigningConfig(
-      this,
-      'CodeSigningConfig',
-      {
-        signingProfiles: [signingProfile],
-        untrustedArtifactOnDeployment:
-          lambda.UntrustedArtifactOnDeployment.ENFORCE,
-      },
-    );
 
     const eventQueues = this.createEventQueues(
       developerId,
@@ -337,6 +386,7 @@ export class MainStack extends Stack {
       environment,
       api: this.api,
       consumers: IamConsumerConfigs,
+      retainConsumers,
     });
 
     const usagePlans = new ConsumerUsagePlanConstruct(this, `UsagePlans`, {
@@ -344,6 +394,7 @@ export class MainStack extends Stack {
       environment,
       api: this.api,
       consumers: consumerthrottleConfigs,
+      retainConsumers,
     });
 
     this.e2eTestConsumerApiKeyValue = usagePlans.apiKeyValues.get('test');
@@ -362,6 +413,7 @@ export class MainStack extends Stack {
           externalConsumers,
           apiUrl: this.api.url,
           apiKeyValues: usagePlans.apiKeyValues,
+          retainOnRemoval: isSharedEnvironment,
         },
       );
 
