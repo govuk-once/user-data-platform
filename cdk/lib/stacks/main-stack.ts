@@ -61,8 +61,6 @@ import { GovUKTag } from '@govuk-connect/tag';
 import { ConsumerReconcilerConstruct } from '../constructs/consumer-reconciler-constuct';
 import { ConsumerProvisioningByEnvironment } from 'cdk/constants/consumers';
 
-// type RoutesConfig = Record<string, RouteConfig>;
-
 type RoutesConfig = Record<string, RouteConfig>;
 
 interface AppConfigIds {
@@ -132,8 +130,9 @@ export class MainStack extends Stack {
       udpIdentifiersDeployed,
     } = props;
 
+    // Filter out SAR / DSAR routes based on env !== prod
     const routes = this.setRoutes(environment);
-    const consumerParamPath = `/${environmentLongNames[environment]}/udp-params/udp/externalConsumers`;
+    const consumerParamPath = `/${environmentLongNames[environment]}/udp-param/udp/externalConsumers`;
 
     const isSharedEnvironment = !developerId;
     const consumersOwnedByReconciler =
@@ -275,6 +274,17 @@ export class MainStack extends Stack {
     });
     this.api = apiGateway.api;
 
+    // Before the reconciler, which is signed like every other Lambda.
+    const codeSigningConfig = new lambda.CodeSigningConfig(
+      this,
+      'CodeSigningConfig',
+      {
+        signingProfiles: [signingProfile],
+        untrustedArtifactOnDeployment:
+          lambda.UntrustedArtifactOnDeployment.ENFORCE,
+      },
+    );
+
     if (isSharedEnvironment && vpcEndpointId) {
       this.consumerReconciler = new ConsumerReconcilerConstruct(
         this,
@@ -289,6 +299,7 @@ export class MainStack extends Stack {
           crossAccountPrincipals,
           kmsKey: kmsConstruct.key,
           logRetentionDays: getLogRetentionPeriod(environment),
+          codeSigningConfig,
           version,
           tags: {
             Environment: environment,
@@ -315,16 +326,6 @@ export class MainStack extends Stack {
       kmsKey: kmsConstruct.key,
       logRetentionDays: getLogRetentionPeriod(environment),
     });
-
-    const codeSigningConfig = new lambda.CodeSigningConfig(
-      this,
-      'CodeSigningConfig',
-      {
-        signingProfiles: [signingProfile],
-        untrustedArtifactOnDeployment:
-          lambda.UntrustedArtifactOnDeployment.ENFORCE,
-      },
-    );
 
     const eventQueues = this.createEventQueues(
       developerId,

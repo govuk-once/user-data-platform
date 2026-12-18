@@ -23,7 +23,6 @@ export interface MonitorStackProps extends StackProps {
   readonly environment: string;
   readonly notificationEmails?: string[];
   readonly stackPrefix: string;
-  readonly consumerReconciler?: lambda.IFunction;
 }
 
 const mapEnvironments = {
@@ -49,7 +48,6 @@ export class MonitoringStack extends Stack {
       environment,
       notificationEmails = [],
       stackPrefix,
-      consumerReconciler,
     } = props;
 
     const inventory = this.loadMonitoringInventory();
@@ -177,21 +175,10 @@ export class MonitoringStack extends Stack {
     });
     this.addLambdaWidgets(lambdas);
 
-    if (consumerReconciler) {
-      new cloudwatch.Alarm(this, 'ConsumerReconcilerErrors', {
-        alarmName: `${resourcePrefix}-consumer-reconcailer-errors`,
-        alarmDescription:
-          'Consumer reconciler failed: an external consumer changed in params repo has not been applied',
-        metric: consumerReconciler.metricErrors({
-          period: Duration.minutes(5),
-        }),
-        threshold: 1,
-        evaluationPeriods: 1,
-        treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
-      }).addAlarmAction({
-        bind: () => ({ alarmActionArn: this.criticalTopic.topicArn }),
-      });
-    }
+    this.createConsumerReconcilerAlarm(
+      lambdas.find((fn) => fn.functionName.includes('consumer-reconciler-')),
+      resourcePrefix,
+    );
 
     this.performanceDashboard = this.createPerformanceDashboard(
       resourcePrefix,
@@ -836,6 +823,34 @@ export class MonitoringStack extends Stack {
     );
 
     return perfDashboard;
+  }
+
+  /**
+   * The consumer reconciler is found like any other Lambda (Monitor tag). Any
+   * failure means a consumer change from the params repo has not been
+   * applied, and in apply mode may have been applied only in part, so it is
+   * critical rather than one of the per-Lambda warnings.
+   */
+  private createConsumerReconcilerAlarm(
+    reconciler: lambda.IFunction | undefined,
+    resourcePrefix: string,
+  ): void {
+    if (!reconciler) {
+      return;
+    }
+    const alarm = new cloudwatch.Alarm(this, 'ConsumerReconcilerErrors', {
+      alarmName: this.routing.alarmName(
+        `${resourcePrefix}-consumer-reconciler-errors`,
+        AlarmSeverity.Critical,
+      ),
+      alarmDescription:
+        'Consumer reconciler failed: an external consumer change in the params repo has not been applied',
+      metric: reconciler.metricErrors({ period: Duration.minutes(5) }),
+      threshold: 1,
+      evaluationPeriods: 1,
+      treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
+    });
+    this.routing.route(alarm, AlarmSeverity.Critical);
   }
 
   /**

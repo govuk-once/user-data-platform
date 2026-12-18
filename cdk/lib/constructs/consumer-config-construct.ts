@@ -1,10 +1,5 @@
 import { CfnOutput, RemovalPolicy, SecretValue } from 'aws-cdk-lib';
-import {
-  AccountPrincipal,
-  Effect,
-  PolicyStatement,
-  Role,
-} from 'aws-cdk-lib/aws-iam';
+import { Effect, PolicyStatement, Role } from 'aws-cdk-lib/aws-iam';
 import { Alias, Key } from 'aws-cdk-lib/aws-kms';
 import { ResourcePolicy, Secret } from 'aws-cdk-lib/aws-secretsmanager';
 import { Construct } from 'constructs';

@@ -218,6 +218,79 @@ describe('equivalence with CDK-produced policies', () => {
   });
 });
 
+// With principalArns set, IamConsumerConstruct and ConsumerConfigConstruct
+// grant those principals instead of the account root.
+describe('equivalence with CDK-produced policies when principalArns are set', () => {
+  const role1 = 'arn:aws:iam::308036881389:role/flex-api-client';
+  const role2 = 'arn:aws:iam::308036881389:role/flex-batch';
+  const restricted: Consumer = {
+    ...flex,
+    principalArns: [role1, role2],
+    externalId: 'ext-123',
+  };
+  const externalId = { StringEquals: { 'sts:ExternalId': 'ext-123' } };
+
+  it('role trust policy: one statement per principal, each with the externalId', () => {
+    const cdk = encodeURIComponent(
+      JSON.stringify({
+        Statement: [role1, role2].map((arn) => ({
+          Action: 'sts:AssumeRole',
+          Condition: externalId,
+          Effect: 'Allow',
+          Principal: { AWS: arn },
+        })),
+        Version: '2012-10-17',
+      }),
+    );
+
+    expect(policiesEqual(cdk, roleTrustPolicy(restricted))).toBe(true);
+    expect(JSON.stringify(roleTrustPolicy(restricted))).not.toContain(':root');
+  });
+
+  it('secret resource policy', () => {
+    const cdk = JSON.stringify({
+      Statement: [
+        {
+          Action: 'secretsmanager:GetSecretValue',
+          Effect: 'Allow',
+          Principal: { AWS: [role1, role2] },
+          Resource: '*',
+          Sid: 'AllowCrossAccountReadFLEX',
+        },
+      ],
+      Version: '2012-10-17',
+    });
+
+    expect(policiesEqual(cdk, secretResourcePolicy(restricted))).toBe(true);
+  });
+
+  it('consumer config KMS key policy grants only those principals decrypt', () => {
+    const policy = consumerConfigKeyPolicy({
+      region: api.region,
+      accountId: api.accountId,
+      consumers: [{ ...flex, principalArns: [role1] }],
+    });
+
+    expect(policy.Statement.at(-1)).toEqual({
+      Sid: 'AllowDecryptForFLEX',
+      Effect: 'Allow',
+      Principal: { AWS: role1 },
+      Action: ['kms:Decrypt', 'kms:DescribeKey'],
+      Resource: '*',
+    });
+  });
+
+  it('drifts when the stored trust policy still trusts the whole account', () => {
+    const accountWide = encodeURIComponent(
+      JSON.stringify(
+        roleTrustPolicy({ ...restricted, principalArns: undefined }),
+      ),
+    );
+
+    expect(policiesEqual(accountWide, roleTrustPolicy(restricted))).toBe(false);
+  });
+});
+
 describe('drift detection', () => {
   const base = {
     ...api,

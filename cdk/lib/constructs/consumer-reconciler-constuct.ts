@@ -1,5 +1,6 @@
+import { existsSync } from 'node:fs';
 import * as path from 'node:path';
-import { Duration, Stack } from 'aws-cdk-lib';
+import { Duration, Stack, Tags } from 'aws-cdk-lib';
 import * as apigateway from 'aws-cdk-lib/aws-apigateway';
 import * as events from 'aws-cdk-lib/aws-events';
 import * as targets from 'aws-cdk-lib/aws-events-targets';
@@ -34,6 +35,8 @@ export interface ConsumerReconcilerConstructProps {
   readonly crossAccountPrincipals?: string[];
   readonly kmsKey: kms.IKey;
   readonly logRetentionDays?: logs.RetentionDays;
+  /** The stack's signing config; ENFORCE rejects an unsigned bundle. */
+  readonly codeSigningConfig?: lambda.ICodeSigningConfig;
   /** Changes every release so the deploy-time Trigger re-asserts state each time */
   readonly version: string;
   readonly tags: Record<string, string>;
@@ -66,6 +69,7 @@ export class ConsumerReconcilerConstruct extends Construct {
       crossAccountPrincipals = [],
       kmsKey,
       logRetentionDays = logs.RetentionDays.ONE_YEAR,
+      codeSigningConfig,
       version,
       tags,
     } = props;
@@ -80,7 +84,11 @@ export class ConsumerReconcilerConstruct extends Construct {
       : `/udp/${environment}`;
     const keyAlias = `alias/${secretPathPrefix}-consumer-config`;
     const paramPath = consumerParamPath.replace(/\/+$/, '');
-    const functionName = `${resourcePrefix}-consumer-reconciler`;
+    // <name>-<env> (prefixed for developer stacks), like every other Lambda,
+    // so the monitoring stack's discovery picks it up.
+    const functionName = developerId
+      ? `${developerId}-consumer-reconciler-${environment}`
+      : `consumer-reconciler-${environment}`;
     const consumerRoleArns = `arn:aws:iam::${account}:role/${resourcePrefix}-consumer-*-role`;
     const apigw = (p: string) => `arn:aws:apigateway:${region}::${p}`;
 
@@ -124,9 +132,8 @@ export class ConsumerReconcilerConstruct extends Construct {
       description: `Reconciles external API consumers from SSM (${mode})`,
       runtime: lambda.Runtime.NODEJS_24_X,
       handler: 'index.handler',
-      code: lambda.Code.fromAsset(
-        path.resolve(process.cwd(), '..', 'build', 'consumerReconcilerLambda'),
-      ),
+      code: lambda.Code.fromAsset(this.codePath()),
+      codeSigningConfig,
       timeout: Duration.minutes(5),
       memorySize: 256,
       logGroup,
@@ -158,6 +165,12 @@ export class ConsumerReconcilerConstruct extends Construct {
       },
     });
     Checkov.suppress(this.function, 'CKV_AWS_117');
+    // Discovered by the monitoring stack (warning alarms and dashboards);
+    // its errors also raise a critical alarm there.
+    Tags.of(this.function).add('Monitor', 'true');
+    if (process.env.GIT_COMMIT_SHA) {
+      Tags.of(this.function).add('GitCommitSha', process.env.GIT_COMMIT_SHA);
+    }
 
     GovUKTag.of(logGroup).DataClassification.OFFICIAL_SENSITIVE().PII.FALSE();
     GovUKTag.of(deadLetterQueue)
@@ -224,6 +237,21 @@ export class ConsumerReconcilerConstruct extends Construct {
       executeOnHandlerChange: true,
       timeout: Duration.minutes(5),
     });
+  }
+
+  /**
+   * The signed zip from `pnpm sign:lambdas` when present (CI), otherwise the
+   * build directory for a local synth. Same rule as LambdaApiConstruct.
+   */
+  private codePath(): string {
+    const buildDir = path.resolve(
+      process.cwd(),
+      '..',
+      'build',
+      'consumerReconcilerLambda',
+    );
+    const signedZip = `${buildDir}.zip`;
+    return existsSync(signedZip) ? signedZip : buildDir;
   }
 
   private grantPermissions({

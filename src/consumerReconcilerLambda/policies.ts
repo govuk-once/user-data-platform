@@ -16,6 +16,23 @@ export interface PolicyDocument {
 
 const accountRoot = (accountId: string) => `arn:aws:iam::${accountId}:root`;
 
+/**
+ * Who in a consumer's account is granted access: its principalArns when set,
+ * otherwise the whole account. Mirrors consumerAccountPrincipals in
+ * cdk/lib/constructs/iam-consumer-construct.ts.
+ */
+export const consumerPrincipals = (
+  consumer: Pick<Consumer, 'accountId' | 'principalArns'>,
+): string[] =>
+  consumer.principalArns?.length
+    ? consumer.principalArns
+    : [accountRoot(consumer.accountId)];
+
+/** One principal as a scalar, several as an array, as CDK renders them. */
+const awsPrincipal = (arns: string[]) => ({
+  AWS: arns.length === 1 ? arns[0] : arns,
+});
+
 const PERMISSIONS_TO_METHODS: Record<Permission, string[]> = {
   read: ['GET'],
   write: ['POST', 'PUT', 'PATCH'],
@@ -120,7 +137,7 @@ export function consumerConfigKeyPolicy({
         (c): PolicyStatement => ({
           Sid: `AllowDecryptFor${c.name.toUpperCase()}`,
           Effect: 'Allow',
-          Principal: { AWS: accountRoot(c.accountId) },
+          Principal: awsPrincipal(consumerPrincipals(c)),
           Action: ['kms:Decrypt', 'kms:DescribeKey'],
           Resource: '*',
         }),
@@ -129,18 +146,26 @@ export function consumerConfigKeyPolicy({
   };
 }
 
+/**
+ * One statement per trusted principal, as the CDK writes it (the role's
+ * assumedBy, then one addStatements call for each further principal).
+ */
 export function roleTrustPolicy(consumer: Consumer): PolicyDocument {
-  const statement: PolicyStatement = {
-    Effect: 'Allow',
-    Principal: { AWS: accountRoot(consumer.accountId) },
-    Action: 'sts:AssumeRole',
+  return {
+    Version: '2012-10-17',
+    Statement: consumerPrincipals(consumer).map((principal) => ({
+      Effect: 'Allow',
+      Principal: { AWS: principal },
+      Action: 'sts:AssumeRole',
+      ...(consumer.externalId
+        ? {
+            Condition: {
+              StringEquals: { 'sts:ExternalId': consumer.externalId },
+            },
+          }
+        : {}),
+    })),
   };
-  if (consumer.externalId) {
-    statement.Condition = {
-      StringEquals: { 'sts:ExternalId': consumer.externalId },
-    };
-  }
-  return { Version: '2012-10-17', Statement: [statement] };
 }
 
 export function roleInvokePolicy(
@@ -176,7 +201,7 @@ export function secretResourcePolicy(consumer: Consumer): PolicyDocument {
       {
         Sid: `AllowCrossAccountRead${consumer.name.toUpperCase()}`,
         Effect: 'Allow',
-        Principal: { AWS: accountRoot(consumer.accountId) },
+        Principal: awsPrincipal(consumerPrincipals(consumer)),
         Action: 'secretsmanager:GetSecretValue',
         Resource: '*',
       },

@@ -12,37 +12,77 @@ export const RESERVED_CONSUMER_NAMES = ['test'];
 export const DEFAULT_RATE_LIMIT = 20;
 export const DEFAULT_BURST_LIMIT = 10;
 
-const consumerParamSchema = z.strictObject({
-  accountId: z.string().regex(/^\d{12}$/, 'must be a 12 digit AWS account id'),
-  permissions: z
-    .array(z.enum(['read', 'write', 'delete']))
-    .min(1)
-    .refine((p) => new Set(p).size === p.length, 'must not contain duplicates'),
-  externalId: z
-    .string()
-    .regex(/^[\w+=,.@:/-]{2,1224}$/, 'must be a valid sts:ExternalId')
-    .optional(),
-  description: z
-    .string()
-    .max(1000)
-    .regex(
-      /^[\t\n\r\x20-\x7E\xA1-\xFF]*$/,
-      'contains characters not allowed in an IAM role description',
-    )
-    .optional(),
-  rateLimit: z.number().positive().optional(),
-  burstLimit: z.number().int().positive().optional(),
-  vpcEndpointId: z
-    .string()
-    .regex(/^vpce-[0-9a-f]{8,17}$/, 'must be a vpce- id')
-    .optional(),
-});
+// An IAM role or user in the consumer account, e.g. the role their client
+// runs as. Matches IamConsumerConfig.principalArns in the CDK.
+const PRINCIPAL_ARN_RE =
+  /^arn:aws:iam::(\d{12}):(role|user)\/[\w+=,.@/-]{1,512}$/;
+
+const consumerParamSchema = z
+  .strictObject({
+    accountId: z
+      .string()
+      .regex(/^\d{12}$/, 'must be a 12 digit AWS account id'),
+    /**
+     * Specific principals in the consumer account to trust. When omitted the
+     * whole account (`:root`) is trusted, which ITHC flags as overly broad.
+     */
+    principalArns: z
+      .array(
+        z.string().regex(PRINCIPAL_ARN_RE, 'must be an IAM role or user ARN'),
+      )
+      .min(1)
+      .refine(
+        (p) => new Set(p).size === p.length,
+        'must not contain duplicates',
+      )
+      .optional(),
+    permissions: z
+      .array(z.enum(['read', 'write', 'delete']))
+      .min(1)
+      .refine(
+        (p) => new Set(p).size === p.length,
+        'must not contain duplicates',
+      ),
+    externalId: z
+      .string()
+      .regex(/^[\w+=,.@:/-]{2,1224}$/, 'must be a valid sts:ExternalId')
+      .optional(),
+    description: z
+      .string()
+      .max(1000)
+      .regex(
+        /^[\t\n\r\x20-\x7E\xA1-\xFF]*$/,
+        'contains characters not allowed in an IAM role description',
+      )
+      .optional(),
+    rateLimit: z.number().positive().optional(),
+    burstLimit: z.number().int().positive().optional(),
+    vpcEndpointId: z
+      .string()
+      .regex(/^vpce-[0-9a-f]{8,17}$/, 'must be a vpce- id')
+      .optional(),
+  })
+  // Guard against a typo granting a principal in a different account than the
+  // one the consumer is registered with (assertPrincipalInAccount in the CDK).
+  .superRefine(({ accountId, principalArns }, ctx) => {
+    principalArns?.forEach((arn, index) => {
+      const arnAccount = PRINCIPAL_ARN_RE.exec(arn)?.[1];
+      if (arnAccount && arnAccount !== accountId) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['principalArns', index],
+          message: `is not in consumer account ${accountId}`,
+        });
+      }
+    });
+  });
 
 export type Permission = 'read' | 'write' | 'delete';
 
 export interface Consumer {
   name: string;
   accountId: string;
+  principalArns?: string[];
   permissions: Permission[];
   externalId?: string;
   description?: string;

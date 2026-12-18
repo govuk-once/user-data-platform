@@ -98,4 +98,61 @@ describe('validateConsumers', () => {
     expect(errors).toEqual([]);
     expect(consumers[1].vpcEndpointId).toBeUndefined();
   });
+
+  describe('principalArns', () => {
+    const roleArn = 'arn:aws:iam::308036881389:role/flex-api-client';
+
+    it('accepts role and user ARNs in the consumer account', () => {
+      const principalArns = [
+        roleArn,
+        'arn:aws:iam::308036881389:user/path/flex-ci',
+      ];
+      const { consumers, errors } = validateConsumers([
+        param('flex', { ...flex, principalArns }),
+      ]);
+
+      expect(errors).toEqual([]);
+      expect(consumers[0].principalArns).toEqual(principalArns);
+    });
+
+    it('rejects a principal in a different account', () => {
+      const { consumers, errors } = validateConsumers([
+        param('flex', {
+          ...flex,
+          principalArns: ['arn:aws:iam::111111111111:role/other'],
+        }),
+      ]);
+
+      expect(consumers).toEqual([]);
+      expect(errors).toEqual([
+        'flex: principalArns.0 is not in consumer account 308036881389',
+      ]);
+    });
+
+    it.each([
+      ['an account root', 'arn:aws:iam::308036881389:root'],
+      ['a wildcard', 'arn:aws:iam::308036881389:role/*'],
+      ['a non-IAM ARN', 'arn:aws:s3:::bucket'],
+    ])('rejects %s', (_, arn) => {
+      const { errors } = validateConsumers([
+        param('flex', { ...flex, principalArns: [arn] }),
+      ]);
+
+      expect(errors).toEqual([
+        expect.stringMatching(/^flex: principalArns\.0 /),
+      ]);
+    });
+
+    it('rejects an empty or duplicated list', () => {
+      expect(
+        validateConsumers([param('flex', { ...flex, principalArns: [] })])
+          .errors,
+      ).toHaveLength(1);
+      expect(
+        validateConsumers([
+          param('flex', { ...flex, principalArns: [roleArn, roleArn] }),
+        ]).errors,
+      ).toEqual([expect.stringMatching(/must not contain duplicates/)]);
+    });
+  });
 });
