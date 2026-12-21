@@ -1,0 +1,3386 @@
+{
+  "Description": "Monitoring stack  for snapshot",
+  "Resources": {
+    "CriticalTopic48D98EE4": {
+      "Type": "AWS::SNS::Topic",
+      "Properties": {
+        "DisplayName": "snapshot-dev Critical Alerts",
+        "KmsMasterKeyId": "arn:aws:kms:eu-west-2:123456789012:alias/snapshot-encryption-dev",
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "DataClassification",
+            "Value": "OFFICIAL_SENSITIVE"
+          },
+          {
+            "Key": "Environment",
+            "Value": "development"
+          },
+          {
+            "Key": "Exposure",
+            "Value": "internet_facing"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "PII",
+            "Value": "true"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ],
+        "TopicName": "snapshot-dev-critical-alarms"
+      }
+    },
+    "WarningTopicE070F32B": {
+      "Type": "AWS::SNS::Topic",
+      "Properties": {
+        "DisplayName": "snapshot-dev Warning Alerts",
+        "KmsMasterKeyId": "arn:aws:kms:eu-west-2:123456789012:alias/snapshot-encryption-dev",
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "DataClassification",
+            "Value": "OFFICIAL_SENSITIVE"
+          },
+          {
+            "Key": "Environment",
+            "Value": "development"
+          },
+          {
+            "Key": "Exposure",
+            "Value": "internet_facing"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "PII",
+            "Value": "true"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ],
+        "TopicName": "snapshot-dev-warning-alarms"
+      }
+    },
+    "snapshot": {
+      "Type": "AWS::XRay::Group",
+      "Properties": {
+        "FilterExpression": "annotation[stack] = \"snapshot-dev\"",
+        "GroupName": "snapshot-dev",
+        "InsightsConfiguration": {
+          "InsightsEnabled": true,
+          "NotificationsEnabled": true
+        },
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "Environment",
+            "Value": "development"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ]
+      }
+    },
+    "CriticalAlarmsreadsRequestsFilterF1244F2C": {
+      "Type": "AWS::Logs::MetricFilter",
+      "Properties": {
+        "FilterPattern": "{ ($.resourcePath = \"/v1/{resourcePath+}\") && ($.httpMethod = \"GET\") }",
+        "LogGroupName": "/aws/apigateway/snapshot-api-dev",
+        "MetricTransformations": [
+          {
+            "DefaultValue": 0,
+            "MetricName": "Journey-reads-Requests",
+            "MetricNamespace": "UDP/snapshot-dev",
+            "MetricValue": "1"
+          }
+        ]
+      }
+    },
+    "CriticalAlarmsreadsServerErrorsFilterAB6D392F": {
+      "Type": "AWS::Logs::MetricFilter",
+      "Properties": {
+        "FilterPattern": "{ (($.resourcePath = \"/v1/{resourcePath+}\") && ($.httpMethod = \"GET\")) && ($.status = \"5*\") }",
+        "LogGroupName": "/aws/apigateway/snapshot-api-dev",
+        "MetricTransformations": [
+          {
+            "DefaultValue": 0,
+            "MetricName": "Journey-reads-ServerErrors",
+            "MetricNamespace": "UDP/snapshot-dev",
+            "MetricValue": "1"
+          }
+        ]
+      }
+    },
+    "CriticalAlarmsc1readsdegraded60m265F3BED": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "AlarmDescription": "Input to c1-reads-degraded composite alarm (no actions).",
+        "AlarmName": "snapshot-dev-c1-reads-degraded-60m-window",
+        "ComparisonOperator": "GreaterThanThreshold",
+        "EvaluationPeriods": 1,
+        "Metrics": [
+          {
+            "Expression": "IF(total >= 20, 100 * FILL(bad, 0) / total, 0)",
+            "Id": "expr_1",
+            "Label": "Bad request % (60m)",
+            "ReturnData": true
+          },
+          {
+            "Id": "total",
+            "MetricStat": {
+              "Metric": {
+                "MetricName": "Journey-reads-Requests",
+                "Namespace": "UDP/snapshot-dev"
+              },
+              "Period": 3600,
+              "Stat": "Sum"
+            },
+            "ReturnData": false
+          },
+          {
+            "Id": "bad",
+            "MetricStat": {
+              "Metric": {
+                "MetricName": "Journey-reads-ServerErrors",
+                "Namespace": "UDP/snapshot-dev"
+              },
+              "Period": 3600,
+              "Stat": "Sum"
+            },
+            "ReturnData": false
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "Environment",
+            "Value": "development"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ],
+        "Threshold": 7.2,
+        "TreatMissingData": "notBreaching"
+      }
+    },
+    "CriticalAlarmsc1readsdegraded5mE8CBE860": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "AlarmDescription": "Input to c1-reads-degraded composite alarm (no actions).",
+        "AlarmName": "snapshot-dev-c1-reads-degraded-5m-window",
+        "ComparisonOperator": "GreaterThanThreshold",
+        "EvaluationPeriods": 1,
+        "Metrics": [
+          {
+            "Expression": "IF(total > 0, 100 * FILL(bad, 0) / total, 0)",
+            "Id": "expr_1",
+            "Label": "Bad request % (5m)",
+            "ReturnData": true
+          },
+          {
+            "Id": "total",
+            "MetricStat": {
+              "Metric": {
+                "MetricName": "Journey-reads-Requests",
+                "Namespace": "UDP/snapshot-dev"
+              },
+              "Period": 300,
+              "Stat": "Sum"
+            },
+            "ReturnData": false
+          },
+          {
+            "Id": "bad",
+            "MetricStat": {
+              "Metric": {
+                "MetricName": "Journey-reads-ServerErrors",
+                "Namespace": "UDP/snapshot-dev"
+              },
+              "Period": 300,
+              "Stat": "Sum"
+            },
+            "ReturnData": false
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "Environment",
+            "Value": "development"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ],
+        "Threshold": 7.2,
+        "TreatMissingData": "notBreaching"
+      }
+    },
+    "CriticalAlarmsc1readsdegraded489E11DA": {
+      "Type": "AWS::CloudWatch::CompositeAlarm",
+      "Properties": {
+        "AlarmActions": [
+          {
+            "Ref": "CriticalTopic48D98EE4"
+          }
+        ],
+        "AlarmDescription": "READS DEGRADED: User data reads are failing at a critical rate.\nJ1 - Read user data: 5xx rate above 7.2% over both 1h and 5m (min 20 requests/h). Routes: GET /v1/{resourcePath+}\nRunbook: https://github.com/govuk-once/user-data-platform/blob/main/docs/critical-alerting.md#c1",
+        "AlarmName": "snapshot-dev-c1-reads-degraded",
+        "AlarmRule": {
+          "Fn::Join": [
+            "",
+            [
+              "(ALARM(\"",
+              {
+                "Fn::GetAtt": [
+                  "CriticalAlarmsc1readsdegraded60m265F3BED",
+                  "Arn"
+                ]
+              },
+              "\") AND ALARM(\"",
+              {
+                "Fn::GetAtt": ["CriticalAlarmsc1readsdegraded5mE8CBE860", "Arn"]
+              },
+              "\"))"
+            ]
+          ]
+        },
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "Environment",
+            "Value": "development"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ]
+      }
+    },
+    "CriticalAlarmswritesRequestsFilterBF7CA28A": {
+      "Type": "AWS::Logs::MetricFilter",
+      "Properties": {
+        "FilterPattern": "{ (($.resourcePath = \"/v1/{resourcePath+}\") && ($.httpMethod = \"POST\")) || (($.resourcePath = \"/v1/{resourcePath+}\") && ($.httpMethod = \"PATCH\")) || (($.resourcePath = \"/v1/{resourcePath+}\") && ($.httpMethod = \"DELETE\")) }",
+        "LogGroupName": "/aws/apigateway/snapshot-api-dev",
+        "MetricTransformations": [
+          {
+            "DefaultValue": 0,
+            "MetricName": "Journey-writes-Requests",
+            "MetricNamespace": "UDP/snapshot-dev",
+            "MetricValue": "1"
+          }
+        ]
+      }
+    },
+    "CriticalAlarmswritesServerErrorsFilterFC94A7E1": {
+      "Type": "AWS::Logs::MetricFilter",
+      "Properties": {
+        "FilterPattern": "{ ((($.resourcePath = \"/v1/{resourcePath+}\") && ($.httpMethod = \"POST\")) || (($.resourcePath = \"/v1/{resourcePath+}\") && ($.httpMethod = \"PATCH\")) || (($.resourcePath = \"/v1/{resourcePath+}\") && ($.httpMethod = \"DELETE\"))) && ($.status = \"5*\") }",
+        "LogGroupName": "/aws/apigateway/snapshot-api-dev",
+        "MetricTransformations": [
+          {
+            "DefaultValue": 0,
+            "MetricName": "Journey-writes-ServerErrors",
+            "MetricNamespace": "UDP/snapshot-dev",
+            "MetricValue": "1"
+          }
+        ]
+      }
+    },
+    "CriticalAlarmsc2writesdegraded60mC863EEC9": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "AlarmDescription": "Input to c2-writes-degraded composite alarm (no actions).",
+        "AlarmName": "snapshot-dev-c2-writes-degraded-60m-window",
+        "ComparisonOperator": "GreaterThanThreshold",
+        "EvaluationPeriods": 1,
+        "Metrics": [
+          {
+            "Expression": "IF(total >= 20, 100 * FILL(bad, 0) / total, 0)",
+            "Id": "expr_1",
+            "Label": "Bad request % (60m)",
+            "ReturnData": true
+          },
+          {
+            "Id": "total",
+            "MetricStat": {
+              "Metric": {
+                "MetricName": "Journey-writes-Requests",
+                "Namespace": "UDP/snapshot-dev"
+              },
+              "Period": 3600,
+              "Stat": "Sum"
+            },
+            "ReturnData": false
+          },
+          {
+            "Id": "bad",
+            "MetricStat": {
+              "Metric": {
+                "MetricName": "Journey-writes-ServerErrors",
+                "Namespace": "UDP/snapshot-dev"
+              },
+              "Period": 3600,
+              "Stat": "Sum"
+            },
+            "ReturnData": false
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "Environment",
+            "Value": "development"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ],
+        "Threshold": 1.44,
+        "TreatMissingData": "notBreaching"
+      }
+    },
+    "CriticalAlarmsc2writesdegraded5mA748E5D3": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "AlarmDescription": "Input to c2-writes-degraded composite alarm (no actions).",
+        "AlarmName": "snapshot-dev-c2-writes-degraded-5m-window",
+        "ComparisonOperator": "GreaterThanThreshold",
+        "EvaluationPeriods": 1,
+        "Metrics": [
+          {
+            "Expression": "IF(total > 0, 100 * FILL(bad, 0) / total, 0)",
+            "Id": "expr_1",
+            "Label": "Bad request % (5m)",
+            "ReturnData": true
+          },
+          {
+            "Id": "total",
+            "MetricStat": {
+              "Metric": {
+                "MetricName": "Journey-writes-Requests",
+                "Namespace": "UDP/snapshot-dev"
+              },
+              "Period": 300,
+              "Stat": "Sum"
+            },
+            "ReturnData": false
+          },
+          {
+            "Id": "bad",
+            "MetricStat": {
+              "Metric": {
+                "MetricName": "Journey-writes-ServerErrors",
+                "Namespace": "UDP/snapshot-dev"
+              },
+              "Period": 300,
+              "Stat": "Sum"
+            },
+            "ReturnData": false
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "Environment",
+            "Value": "development"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ],
+        "Threshold": 1.44,
+        "TreatMissingData": "notBreaching"
+      }
+    },
+    "CriticalAlarmsc2writesdegradedED119FF8": {
+      "Type": "AWS::CloudWatch::CompositeAlarm",
+      "Properties": {
+        "AlarmActions": [
+          {
+            "Ref": "CriticalTopic48D98EE4"
+          }
+        ],
+        "AlarmDescription": "WRITES DEGRADED: User data updates are failing at a critical rate.\nJ2 - Update user data: 5xx rate above 1.44% over both 1h and 5m (min 20 requests/h). Routes: POST /v1/{resourcePath+}, PATCH /v1/{resourcePath+}, DELETE /v1/{resourcePath+}\nRunbook: https://github.com/govuk-once/user-data-platform/blob/main/docs/critical-alerting.md#c2",
+        "AlarmName": "snapshot-dev-c2-writes-degraded",
+        "AlarmRule": {
+          "Fn::Join": [
+            "",
+            [
+              "(ALARM(\"",
+              {
+                "Fn::GetAtt": [
+                  "CriticalAlarmsc2writesdegraded60mC863EEC9",
+                  "Arn"
+                ]
+              },
+              "\") AND ALARM(\"",
+              {
+                "Fn::GetAtt": [
+                  "CriticalAlarmsc2writesdegraded5mA748E5D3",
+                  "Arn"
+                ]
+              },
+              "\"))"
+            ]
+          ]
+        },
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "Environment",
+            "Value": "development"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ]
+      }
+    },
+    "CriticalAlarmsidentityRequestsFilter9775640D": {
+      "Type": "AWS::Logs::MetricFilter",
+      "Properties": {
+        "FilterPattern": "{ (($.resourcePath = \"/v1/user\") && ($.httpMethod = \"POST\")) || (($.resourcePath = \"/v1/identity/exchange\") && ($.httpMethod = \"GET\")) || (($.resourcePath = \"/v1/identity/{serviceName}/{identifier}\") && ($.httpMethod = \"POST\")) || (($.resourcePath = \"/v1/identity/{serviceName}/{identifier}\") && ($.httpMethod = \"GET\")) || (($.resourcePath = \"/v1/identity/{serviceName}/{identifier}\") && ($.httpMethod = \"DELETE\")) || (($.resourcePath = \"/v1/identity/{serviceName}/{identifier}/linked-services\") && ($.httpMethod = \"GET\")) }",
+        "LogGroupName": "/aws/apigateway/snapshot-api-dev",
+        "MetricTransformations": [
+          {
+            "DefaultValue": 0,
+            "MetricName": "Journey-identity-Requests",
+            "MetricNamespace": "UDP/snapshot-dev",
+            "MetricValue": "1"
+          }
+        ]
+      }
+    },
+    "CriticalAlarmsidentityServerErrorsFilterA1D27875": {
+      "Type": "AWS::Logs::MetricFilter",
+      "Properties": {
+        "FilterPattern": "{ ((($.resourcePath = \"/v1/user\") && ($.httpMethod = \"POST\")) || (($.resourcePath = \"/v1/identity/exchange\") && ($.httpMethod = \"GET\")) || (($.resourcePath = \"/v1/identity/{serviceName}/{identifier}\") && ($.httpMethod = \"POST\")) || (($.resourcePath = \"/v1/identity/{serviceName}/{identifier}\") && ($.httpMethod = \"GET\")) || (($.resourcePath = \"/v1/identity/{serviceName}/{identifier}\") && ($.httpMethod = \"DELETE\")) || (($.resourcePath = \"/v1/identity/{serviceName}/{identifier}/linked-services\") && ($.httpMethod = \"GET\"))) && ($.status = \"5*\") }",
+        "LogGroupName": "/aws/apigateway/snapshot-api-dev",
+        "MetricTransformations": [
+          {
+            "DefaultValue": 0,
+            "MetricName": "Journey-identity-ServerErrors",
+            "MetricNamespace": "UDP/snapshot-dev",
+            "MetricValue": "1"
+          }
+        ]
+      }
+    },
+    "CriticalAlarmsc3identitydegraded60m037917AF": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "AlarmDescription": "Input to c3-identity-degraded composite alarm (no actions).",
+        "AlarmName": "snapshot-dev-c3-identity-degraded-60m-window",
+        "ComparisonOperator": "GreaterThanThreshold",
+        "EvaluationPeriods": 1,
+        "Metrics": [
+          {
+            "Expression": "IF(total >= 20, 100 * FILL(bad, 0) / total, 0)",
+            "Id": "expr_1",
+            "Label": "Bad request % (60m)",
+            "ReturnData": true
+          },
+          {
+            "Id": "total",
+            "MetricStat": {
+              "Metric": {
+                "MetricName": "Journey-identity-Requests",
+                "Namespace": "UDP/snapshot-dev"
+              },
+              "Period": 3600,
+              "Stat": "Sum"
+            },
+            "ReturnData": false
+          },
+          {
+            "Id": "bad",
+            "MetricStat": {
+              "Metric": {
+                "MetricName": "Journey-identity-ServerErrors",
+                "Namespace": "UDP/snapshot-dev"
+              },
+              "Period": 3600,
+              "Stat": "Sum"
+            },
+            "ReturnData": false
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "Environment",
+            "Value": "development"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ],
+        "Threshold": 7.2,
+        "TreatMissingData": "notBreaching"
+      }
+    },
+    "CriticalAlarmsc3identitydegraded5m0504C7B5": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "AlarmDescription": "Input to c3-identity-degraded composite alarm (no actions).",
+        "AlarmName": "snapshot-dev-c3-identity-degraded-5m-window",
+        "ComparisonOperator": "GreaterThanThreshold",
+        "EvaluationPeriods": 1,
+        "Metrics": [
+          {
+            "Expression": "IF(total > 0, 100 * FILL(bad, 0) / total, 0)",
+            "Id": "expr_1",
+            "Label": "Bad request % (5m)",
+            "ReturnData": true
+          },
+          {
+            "Id": "total",
+            "MetricStat": {
+              "Metric": {
+                "MetricName": "Journey-identity-Requests",
+                "Namespace": "UDP/snapshot-dev"
+              },
+              "Period": 300,
+              "Stat": "Sum"
+            },
+            "ReturnData": false
+          },
+          {
+            "Id": "bad",
+            "MetricStat": {
+              "Metric": {
+                "MetricName": "Journey-identity-ServerErrors",
+                "Namespace": "UDP/snapshot-dev"
+              },
+              "Period": 300,
+              "Stat": "Sum"
+            },
+            "ReturnData": false
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "Environment",
+            "Value": "development"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ],
+        "Threshold": 7.2,
+        "TreatMissingData": "notBreaching"
+      }
+    },
+    "CriticalAlarmsc3identitydegraded559929F8": {
+      "Type": "AWS::CloudWatch::CompositeAlarm",
+      "Properties": {
+        "AlarmActions": [
+          {
+            "Ref": "CriticalTopic48D98EE4"
+          }
+        ],
+        "AlarmDescription": "IDENTITY DEGRADED: Identity requests are failing at a critical rate.\nJ3 - Identity and linking: 5xx rate above 7.2% over both 1h and 5m (min 20 requests/h). Routes: POST /v1/user, GET /v1/identity/exchange, POST /v1/identity/{serviceName}/{identifier}, GET /v1/identity/{serviceName}/{identifier}, DELETE /v1/identity/{serviceName}/{identifier}, GET /v1/identity/{serviceName}/{identifier}/linked-services\nRunbook: https://github.com/govuk-once/user-data-platform/blob/main/docs/critical-alerting.md#c3",
+        "AlarmName": "snapshot-dev-c3-identity-degraded",
+        "AlarmRule": {
+          "Fn::Join": [
+            "",
+            [
+              "(ALARM(\"",
+              {
+                "Fn::GetAtt": [
+                  "CriticalAlarmsc3identitydegraded60m037917AF",
+                  "Arn"
+                ]
+              },
+              "\") AND ALARM(\"",
+              {
+                "Fn::GetAtt": [
+                  "CriticalAlarmsc3identitydegraded5m0504C7B5",
+                  "Arn"
+                ]
+              },
+              "\"))"
+            ]
+          ]
+        },
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "Environment",
+            "Value": "development"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ]
+      }
+    },
+    "CriticalAlarmsDataIntegrity494AD1F6": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "AlarmActions": [
+          {
+            "Ref": "CriticalTopic48D98EE4"
+          }
+        ],
+        "AlarmDescription": "DATA INTEGRITY: Saved user data cannot be read back correctly.\nAt least one KMS data-key decrypt or AES-GCM integrity failure in 5 minutes. Search Lambda logs for \"DecryptionFailure\" to see decryptStage and errorName.\nRunbook: https://github.com/govuk-once/user-data-platform/blob/main/docs/critical-alerting.md#c5",
+        "AlarmName": "snapshot-dev-c5-data-integrity",
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "Dimensions": [
+          {
+            "Name": "Stack",
+            "Value": "snapshot-dev"
+          }
+        ],
+        "EvaluationPeriods": 1,
+        "MetricName": "DecryptionFailure",
+        "Namespace": "UDP",
+        "Period": 300,
+        "Statistic": "Sum",
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "Environment",
+            "Value": "development"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ],
+        "Threshold": 1,
+        "TreatMissingData": "notBreaching"
+      }
+    },
+    "CriticalAlarmsDataAtRiskEventsKeyEC6AA344": {
+      "Type": "AWS::KMS::Key",
+      "Properties": {
+        "Description": "snapshot-dev data-at-risk events queue encryption key",
+        "EnableKeyRotation": true,
+        "KeyPolicy": {
+          "Statement": [
+            {
+              "Action": "kms:*",
+              "Effect": "Allow",
+              "Principal": {
+                "AWS": "arn:aws:iam::123456789012:root"
+              },
+              "Resource": "*"
+            },
+            {
+              "Action": [
+                "kms:Decrypt",
+                "kms:Encrypt",
+                "kms:GenerateDataKey*",
+                "kms:ReEncrypt*"
+              ],
+              "Condition": {
+                "StringEquals": {
+                  "aws:SourceAccount": "123456789012"
+                }
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "events.amazonaws.com"
+              },
+              "Resource": "*"
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PendingWindowInDays": 30,
+        "RotationPeriodInDays": 90,
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "DataClassification",
+            "Value": "OFFICIAL"
+          },
+          {
+            "Key": "Environment",
+            "Value": "development"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ]
+      },
+      "UpdateReplacePolicy": "Delete",
+      "DeletionPolicy": "Delete"
+    },
+    "CriticalAlarmsDataAtRiskEvents29386E16": {
+      "Type": "AWS::SQS::Queue",
+      "Properties": {
+        "KmsMasterKeyId": {
+          "Fn::GetAtt": ["CriticalAlarmsDataAtRiskEventsKeyEC6AA344", "Arn"]
+        },
+        "MessageRetentionPeriod": 1209600,
+        "QueueName": "snapshot-dev-data-at-risk-events",
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "DataClassification",
+            "Value": "OFFICIAL"
+          },
+          {
+            "Key": "Environment",
+            "Value": "development"
+          },
+          {
+            "Key": "Exposure",
+            "Value": "isolated"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "PII",
+            "Value": "false"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ]
+      },
+      "UpdateReplacePolicy": "Delete",
+      "DeletionPolicy": "Delete"
+    },
+    "CriticalAlarmsDataAtRiskEventsPolicyB75DA2C6": {
+      "Type": "AWS::SQS::QueuePolicy",
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sqs:*",
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false"
+                }
+              },
+              "Effect": "Deny",
+              "Principal": {
+                "AWS": "*"
+              },
+              "Resource": {
+                "Fn::GetAtt": ["CriticalAlarmsDataAtRiskEvents29386E16", "Arn"]
+              }
+            },
+            {
+              "Action": [
+                "sqs:GetQueueAttributes",
+                "sqs:GetQueueUrl",
+                "sqs:SendMessage"
+              ],
+              "Condition": {
+                "StringEquals": {
+                  "aws:SourceAccount": "123456789012"
+                }
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "events.amazonaws.com"
+              },
+              "Resource": {
+                "Fn::GetAtt": ["CriticalAlarmsDataAtRiskEvents29386E16", "Arn"]
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "Queues": [
+          {
+            "Ref": "CriticalAlarmsDataAtRiskEvents29386E16"
+          }
+        ]
+      }
+    },
+    "CriticalAlarmsKmsKeyAtRiskAF87ED1F": {
+      "Type": "AWS::Events::Rule",
+      "Properties": {
+        "Description": "snapshot-dev: KMS key protecting UDP data disabled, scheduled for deletion or policy changed",
+        "EventPattern": {
+          "source": ["aws.kms"],
+          "detail-type": ["AWS API Call via CloudTrail"],
+          "detail": {
+            "eventName": [
+              "DisableKey",
+              "ScheduleKeyDeletion",
+              "PutKeyPolicy",
+              "DeleteImportedKeyMaterial"
+            ],
+            "resources": {
+              "ARN": [
+                {
+                  "Ref": "SsmParameterValueudpsnapshotdevmainkmskeyarnC96584B6F00A464EAD1953AFF4B05118Parameter"
+                },
+                {
+                  "Ref": "SsmParameterValueudpsnapshotdevmaindbkmskeyarnC96584B6F00A464EAD1953AFF4B05118Parameter"
+                }
+              ]
+            }
+          }
+        },
+        "State": "ENABLED",
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "DataClassification",
+            "Value": "OFFICIAL"
+          },
+          {
+            "Key": "Environment",
+            "Value": "development"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "PII",
+            "Value": "false"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ],
+        "Targets": [
+          {
+            "Arn": {
+              "Fn::GetAtt": ["CriticalAlarmsDataAtRiskEvents29386E16", "Arn"]
+            },
+            "Id": "Target0"
+          }
+        ]
+      }
+    },
+    "CriticalAlarmsTableDeleted258EE021": {
+      "Type": "AWS::Events::Rule",
+      "Properties": {
+        "Description": "snapshot-dev: UDP DynamoDB table deleted",
+        "EventPattern": {
+          "source": ["aws.dynamodb"],
+          "detail-type": ["AWS API Call via CloudTrail"],
+          "detail": {
+            "eventName": ["DeleteTable"],
+            "requestParameters": {
+              "tableName": [
+                "snapshot-udp-data-dev",
+                "arn:aws:dynamodb:eu-west-2:123456789012:table/snapshot-udp-data-dev",
+                "snapshot-udp-identity-dev",
+                "arn:aws:dynamodb:eu-west-2:123456789012:table/snapshot-udp-identity-dev"
+              ]
+            }
+          }
+        },
+        "State": "ENABLED",
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "DataClassification",
+            "Value": "OFFICIAL"
+          },
+          {
+            "Key": "Environment",
+            "Value": "development"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "PII",
+            "Value": "false"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ],
+        "Targets": [
+          {
+            "Arn": {
+              "Fn::GetAtt": ["CriticalAlarmsDataAtRiskEvents29386E16", "Arn"]
+            },
+            "Id": "Target0"
+          }
+        ]
+      }
+    },
+    "CriticalAlarmsPitrDisabledB708C7CE": {
+      "Type": "AWS::Events::Rule",
+      "Properties": {
+        "Description": "snapshot-dev: point-in-time recovery disabled on a UDP DynamoDB table",
+        "EventPattern": {
+          "source": ["aws.dynamodb"],
+          "detail-type": ["AWS API Call via CloudTrail"],
+          "detail": {
+            "eventName": ["UpdateContinuousBackups"],
+            "requestParameters": {
+              "tableName": [
+                "snapshot-udp-data-dev",
+                "arn:aws:dynamodb:eu-west-2:123456789012:table/snapshot-udp-data-dev",
+                "snapshot-udp-identity-dev",
+                "arn:aws:dynamodb:eu-west-2:123456789012:table/snapshot-udp-identity-dev"
+              ],
+              "pointInTimeRecoverySpecification": {
+                "pointInTimeRecoveryEnabled": [false]
+              }
+            }
+          }
+        },
+        "State": "ENABLED",
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "DataClassification",
+            "Value": "OFFICIAL"
+          },
+          {
+            "Key": "Environment",
+            "Value": "development"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "PII",
+            "Value": "false"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ],
+        "Targets": [
+          {
+            "Arn": {
+              "Fn::GetAtt": ["CriticalAlarmsDataAtRiskEvents29386E16", "Arn"]
+            },
+            "Id": "Target0"
+          }
+        ]
+      }
+    },
+    "CriticalAlarmsDataAtRiskC1FE4081": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "AlarmActions": [
+          {
+            "Ref": "CriticalTopic48D98EE4"
+          }
+        ],
+        "AlarmDescription": {
+          "Fn::Join": [
+            "",
+            [
+              "DATA AT RISK: A destructive change has been made to a critical UDP resource.\nKMS key disabled/scheduled for deletion/policy changed, DynamoDB table deleted, or PITR disabled. The CloudTrail event is on SQS queue ",
+              {
+                "Fn::GetAtt": [
+                  "CriticalAlarmsDataAtRiskEvents29386E16",
+                  "QueueName"
+                ]
+              },
+              ".\nRunbook: https://github.com/govuk-once/user-data-platform/blob/main/docs/critical-alerting.md#c6"
+            ]
+          ]
+        },
+        "AlarmName": "snapshot-dev-c6-data-at-risk",
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "EvaluationPeriods": 1,
+        "Metrics": [
+          {
+            "Expression": "FILL(r0, 0) + FILL(r1, 0) + FILL(r2, 0)",
+            "Id": "expr_1",
+            "Label": "Destructive changes",
+            "ReturnData": true
+          },
+          {
+            "Id": "r0",
+            "MetricStat": {
+              "Metric": {
+                "Dimensions": [
+                  {
+                    "Name": "RuleName",
+                    "Value": {
+                      "Ref": "CriticalAlarmsKmsKeyAtRiskAF87ED1F"
+                    }
+                  }
+                ],
+                "MetricName": "TriggeredRules",
+                "Namespace": "AWS/Events"
+              },
+              "Period": 300,
+              "Stat": "Sum"
+            },
+            "ReturnData": false
+          },
+          {
+            "Id": "r1",
+            "MetricStat": {
+              "Metric": {
+                "Dimensions": [
+                  {
+                    "Name": "RuleName",
+                    "Value": {
+                      "Ref": "CriticalAlarmsTableDeleted258EE021"
+                    }
+                  }
+                ],
+                "MetricName": "TriggeredRules",
+                "Namespace": "AWS/Events"
+              },
+              "Period": 300,
+              "Stat": "Sum"
+            },
+            "ReturnData": false
+          },
+          {
+            "Id": "r2",
+            "MetricStat": {
+              "Metric": {
+                "Dimensions": [
+                  {
+                    "Name": "RuleName",
+                    "Value": {
+                      "Ref": "CriticalAlarmsPitrDisabledB708C7CE"
+                    }
+                  }
+                ],
+                "MetricName": "TriggeredRules",
+                "Namespace": "AWS/Events"
+              },
+              "Period": 300,
+              "Stat": "Sum"
+            },
+            "ReturnData": false
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "Environment",
+            "Value": "development"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ],
+        "Threshold": 1,
+        "TreatMissingData": "notBreaching"
+      }
+    },
+    "CriticalAlarmsAllRequestsFilter3D09C0E5": {
+      "Type": "AWS::Logs::MetricFilter",
+      "Properties": {
+        "FilterPattern": "",
+        "LogGroupName": "/aws/apigateway/snapshot-api-dev",
+        "MetricTransformations": [
+          {
+            "DefaultValue": 0,
+            "MetricName": "Api-Requests",
+            "MetricNamespace": "UDP/snapshot-dev",
+            "MetricValue": "1"
+          }
+        ]
+      }
+    },
+    "CriticalAlarmsForbiddenFilter472DB15E": {
+      "Type": "AWS::Logs::MetricFilter",
+      "Properties": {
+        "FilterPattern": "{ $.status = \"403\" }",
+        "LogGroupName": "/aws/apigateway/snapshot-api-dev",
+        "MetricTransformations": [
+          {
+            "DefaultValue": 0,
+            "MetricName": "Api-Forbidden",
+            "MetricNamespace": "UDP/snapshot-dev",
+            "MetricValue": "1"
+          }
+        ]
+      }
+    },
+    "CriticalAlarmsc7authfailure15mD1ACF3C0": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "AlarmDescription": "Input to c7-auth-failure composite alarm (no actions).",
+        "AlarmName": "snapshot-dev-c7-auth-failure-15m-window",
+        "ComparisonOperator": "GreaterThanThreshold",
+        "EvaluationPeriods": 1,
+        "Metrics": [
+          {
+            "Expression": "IF(total >= 20, 100 * FILL(bad, 0) / total, 0)",
+            "Id": "expr_1",
+            "Label": "Bad request % (15m)",
+            "ReturnData": true
+          },
+          {
+            "Id": "total",
+            "MetricStat": {
+              "Metric": {
+                "MetricName": "Api-Requests",
+                "Namespace": "UDP/snapshot-dev"
+              },
+              "Period": 900,
+              "Stat": "Sum"
+            },
+            "ReturnData": false
+          },
+          {
+            "Id": "bad",
+            "MetricStat": {
+              "Metric": {
+                "MetricName": "Api-Forbidden",
+                "Namespace": "UDP/snapshot-dev"
+              },
+              "Period": 900,
+              "Stat": "Sum"
+            },
+            "ReturnData": false
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "Environment",
+            "Value": "development"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ],
+        "Threshold": 50,
+        "TreatMissingData": "notBreaching"
+      }
+    },
+    "CriticalAlarmsc7authfailure5m73225C65": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "AlarmDescription": "Input to c7-auth-failure composite alarm (no actions).",
+        "AlarmName": "snapshot-dev-c7-auth-failure-5m-window",
+        "ComparisonOperator": "GreaterThanThreshold",
+        "EvaluationPeriods": 1,
+        "Metrics": [
+          {
+            "Expression": "IF(total > 0, 100 * FILL(bad, 0) / total, 0)",
+            "Id": "expr_1",
+            "Label": "Bad request % (5m)",
+            "ReturnData": true
+          },
+          {
+            "Id": "total",
+            "MetricStat": {
+              "Metric": {
+                "MetricName": "Api-Requests",
+                "Namespace": "UDP/snapshot-dev"
+              },
+              "Period": 300,
+              "Stat": "Sum"
+            },
+            "ReturnData": false
+          },
+          {
+            "Id": "bad",
+            "MetricStat": {
+              "Metric": {
+                "MetricName": "Api-Forbidden",
+                "Namespace": "UDP/snapshot-dev"
+              },
+              "Period": 300,
+              "Stat": "Sum"
+            },
+            "ReturnData": false
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "Environment",
+            "Value": "development"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ],
+        "Threshold": 50,
+        "TreatMissingData": "notBreaching"
+      }
+    },
+    "CriticalAlarmsc7authfailure5A0A0CBB": {
+      "Type": "AWS::CloudWatch::CompositeAlarm",
+      "Properties": {
+        "AlarmActions": [
+          {
+            "Ref": "CriticalTopic48D98EE4"
+          }
+        ],
+        "AlarmDescription": "AUTH FAILURE: UDP is rejecting most authenticated requests.\n403s above 50% of requests over both 15m and 5m (min 20 requests/15m).\nRunbook: https://github.com/govuk-once/user-data-platform/blob/main/docs/critical-alerting.md#c7",
+        "AlarmName": "snapshot-dev-c7-auth-failure",
+        "AlarmRule": {
+          "Fn::Join": [
+            "",
+            [
+              "(ALARM(\"",
+              {
+                "Fn::GetAtt": ["CriticalAlarmsc7authfailure15mD1ACF3C0", "Arn"]
+              },
+              "\") AND ALARM(\"",
+              {
+                "Fn::GetAtt": ["CriticalAlarmsc7authfailure5m73225C65", "Arn"]
+              },
+              "\"))"
+            ]
+          ]
+        },
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "Environment",
+            "Value": "development"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ]
+      }
+    },
+    "Dashboard9E4231ED": {
+      "Type": "AWS::CloudWatch::Dashboard",
+      "Properties": {
+        "DashboardBody": {
+          "Fn::Join": [
+            "",
+            [
+              "{\"widgets\":[{\"type\":\"metric\",\"width\":12,\"height\":6,\"x\":0,\"y\":0,\"properties\":{\"view\":\"timeSeries\",\"title\":\"Udp-Data-Snapshot-Dynamo - Read/Write Capacity\",\"region\":\"",
+              {
+                "Ref": "AWS::Region"
+              },
+              "\",\"metrics\":[[\"AWS/DynamoDB\",\"ConsumedReadCapacityUnits\",\"TableName\",\"udp-data-snapshot\",{\"period\":60,\"stat\":\"Sum\"}],[\"AWS/DynamoDB\",\"ConsumedWriteCapacityUnits\",\"TableName\",\"udp-data-snapshot\",{\"period\":60,\"stat\":\"Sum\"}]],\"yAxis\":{}}},{\"type\":\"metric\",\"width\":12,\"height\":6,\"x\":12,\"y\":0,\"properties\":{\"view\":\"timeSeries\",\"title\":\"Udp-Data-Snapshot-Dynamo - Latency\",\"region\":\"",
+              {
+                "Ref": "AWS::Region"
+              },
+              "\",\"metrics\":[[\"AWS/DynamoDB\",\"SuccessfulRequestLatency\",\"Operation\",\"GetItem\",\"TableName\",\"udp-data-snapshot\",{\"period\":60}],[\"AWS/DynamoDB\",\"SuccessfulRequestLatency\",\"Operation\",\"PutItem\",\"TableName\",\"udp-data-snapshot\",{\"period\":60}]],\"yAxis\":{}}},{\"type\":\"metric\",\"width\":12,\"height\":6,\"x\":0,\"y\":6,\"properties\":{\"view\":\"timeSeries\",\"title\":\"Udp-Identity-Snapshot-Dynamo - Read/Write Capacity\",\"region\":\"",
+              {
+                "Ref": "AWS::Region"
+              },
+              "\",\"metrics\":[[\"AWS/DynamoDB\",\"ConsumedReadCapacityUnits\",\"TableName\",\"udp-identity-snapshot\",{\"period\":60,\"stat\":\"Sum\"}],[\"AWS/DynamoDB\",\"ConsumedWriteCapacityUnits\",\"TableName\",\"udp-identity-snapshot\",{\"period\":60,\"stat\":\"Sum\"}]],\"yAxis\":{}}},{\"type\":\"metric\",\"width\":12,\"height\":6,\"x\":12,\"y\":6,\"properties\":{\"view\":\"timeSeries\",\"title\":\"Udp-Identity-Snapshot-Dynamo - Latency\",\"region\":\"",
+              {
+                "Ref": "AWS::Region"
+              },
+              "\",\"metrics\":[[\"AWS/DynamoDB\",\"SuccessfulRequestLatency\",\"Operation\",\"GetItem\",\"TableName\",\"udp-identity-snapshot\",{\"period\":60}],[\"AWS/DynamoDB\",\"SuccessfulRequestLatency\",\"Operation\",\"PutItem\",\"TableName\",\"udp-identity-snapshot\",{\"period\":60}]],\"yAxis\":{}}},{\"type\":\"metric\",\"width\":12,\"height\":6,\"x\":0,\"y\":12,\"properties\":{\"view\":\"timeSeries\",\"title\":\"Api Gateway - Requests & Errors\",\"region\":\"",
+              {
+                "Ref": "AWS::Region"
+              },
+              "\",\"metrics\":[[\"AWS/ApiGateway\",\"Count\",\"ApiName\",\"snapshot-api-dev\",\"Stage\",\"dev\",{\"period\":60,\"stat\":\"Sum\"}],[\"AWS/ApiGateway\",\"4xxError\",\"ApiName\",\"snapshot-api-dev\",\"Stage\",\"dev\",{\"period\":60,\"stat\":\"Sum\"}],[\"AWS/ApiGateway\",\"5xxError\",\"ApiName\",\"snapshot-api-dev\",\"Stage\",\"dev\",{\"period\":60,\"stat\":\"Sum\"}]],\"yAxis\":{}}},{\"type\":\"metric\",\"width\":12,\"height\":6,\"x\":12,\"y\":12,\"properties\":{\"view\":\"timeSeries\",\"title\":\"Api Gateway - Latency\",\"region\":\"",
+              {
+                "Ref": "AWS::Region"
+              },
+              "\",\"metrics\":[[\"AWS/ApiGateway\",\"Latency\",\"ApiName\",\"snapshot-api-dev\",\"Stage\",\"dev\",{\"period\":60}],[\"AWS/ApiGateway\",\"Latency\",\"ApiName\",\"snapshot-api-dev\",\"Stage\",\"dev\",{\"period\":60,\"stat\":\"p99\"}],[\"AWS/ApiGateway\",\"IntegrationLatency\",\"ApiName\",\"snapshot-api-dev\",\"Stage\",\"dev\",{\"period\":60}]],\"yAxis\":{}}},{\"type\":\"metric\",\"width\":12,\"height\":6,\"x\":0,\"y\":18,\"properties\":{\"view\":\"timeSeries\",\"title\":\"Udp-Get-Data-Snapshot\",\"region\":\"",
+              {
+                "Ref": "AWS::Region"
+              },
+              "\",\"metrics\":[[\"AWS/Lambda\",\"Invocations\",\"FunctionName\",\"udp-get-data-snapshot\",{\"period\":60,\"stat\":\"Sum\"}],[\"AWS/Lambda\",\"Errors\",\"FunctionName\",\"udp-get-data-snapshot\",{\"period\":60,\"stat\":\"Sum\"}],[\"AWS/Lambda\",\"Throttles\",\"FunctionName\",\"udp-get-data-snapshot\",{\"period\":60,\"stat\":\"Sum\"}],[\"AWS/Lambda\",\"Duration\",\"FunctionName\",\"udp-get-data-snapshot\",{\"period\":60,\"yAxis\":\"right\"}]],\"yAxis\":{}}},{\"type\":\"metric\",\"width\":12,\"height\":6,\"x\":12,\"y\":18,\"properties\":{\"view\":\"timeSeries\",\"title\":\"Udp-Post-Data-Snapshot\",\"region\":\"",
+              {
+                "Ref": "AWS::Region"
+              },
+              "\",\"metrics\":[[\"AWS/Lambda\",\"Invocations\",\"FunctionName\",\"udp-post-data-snapshot\",{\"period\":60,\"stat\":\"Sum\"}],[\"AWS/Lambda\",\"Errors\",\"FunctionName\",\"udp-post-data-snapshot\",{\"period\":60,\"stat\":\"Sum\"}],[\"AWS/Lambda\",\"Throttles\",\"FunctionName\",\"udp-post-data-snapshot\",{\"period\":60,\"stat\":\"Sum\"}],[\"AWS/Lambda\",\"Duration\",\"FunctionName\",\"udp-post-data-snapshot\",{\"period\":60,\"yAxis\":\"right\"}]],\"yAxis\":{}}}]}"
+            ]
+          ]
+        },
+        "DashboardName": "snapshot-dev-dashboard",
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "Environment",
+            "Value": "development"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ]
+      }
+    },
+    "UdpDataSnapshotDynamoReadThrottledCB87DC0B": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "AlarmActions": [
+          {
+            "Ref": "WarningTopicE070F32B"
+          }
+        ],
+        "AlarmDescription": "Dynamodb read requests are being throttled",
+        "AlarmName": "udp-data-snapshot-dynamo-read-throttled",
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "EvaluationPeriods": 2,
+        "Metrics": [
+          {
+            "Expression": "getitem + query",
+            "Id": "expr_1",
+            "Label": "Sum of throttled requests across all operations",
+            "ReturnData": true
+          },
+          {
+            "Id": "getitem",
+            "MetricStat": {
+              "Metric": {
+                "Dimensions": [
+                  {
+                    "Name": "Operation",
+                    "Value": "GetItem"
+                  },
+                  {
+                    "Name": "TableName",
+                    "Value": "udp-data-snapshot"
+                  }
+                ],
+                "MetricName": "ThrottledRequests",
+                "Namespace": "AWS/DynamoDB"
+              },
+              "Period": 60,
+              "Stat": "Sum"
+            },
+            "ReturnData": false
+          },
+          {
+            "Id": "query",
+            "MetricStat": {
+              "Metric": {
+                "Dimensions": [
+                  {
+                    "Name": "Operation",
+                    "Value": "Query"
+                  },
+                  {
+                    "Name": "TableName",
+                    "Value": "udp-data-snapshot"
+                  }
+                ],
+                "MetricName": "ThrottledRequests",
+                "Namespace": "AWS/DynamoDB"
+              },
+              "Period": 60,
+              "Stat": "Sum"
+            },
+            "ReturnData": false
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "Environment",
+            "Value": "development"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ],
+        "Threshold": 1,
+        "TreatMissingData": "notBreaching"
+      }
+    },
+    "UdpDataSnapshotDynamoWriteThrottledC1E806F3": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "AlarmActions": [
+          {
+            "Ref": "WarningTopicE070F32B"
+          }
+        ],
+        "AlarmDescription": "Dynamodb write requests are being throttled",
+        "AlarmName": "udp-data-snapshot-dynamo-write-throttled",
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "EvaluationPeriods": 2,
+        "Metrics": [
+          {
+            "Expression": "putitem + updateitem",
+            "Id": "expr_1",
+            "Label": "Sum of throttled requests across all operations",
+            "ReturnData": true
+          },
+          {
+            "Id": "putitem",
+            "MetricStat": {
+              "Metric": {
+                "Dimensions": [
+                  {
+                    "Name": "Operation",
+                    "Value": "PutItem"
+                  },
+                  {
+                    "Name": "TableName",
+                    "Value": "udp-data-snapshot"
+                  }
+                ],
+                "MetricName": "ThrottledRequests",
+                "Namespace": "AWS/DynamoDB"
+              },
+              "Period": 60,
+              "Stat": "Sum"
+            },
+            "ReturnData": false
+          },
+          {
+            "Id": "updateitem",
+            "MetricStat": {
+              "Metric": {
+                "Dimensions": [
+                  {
+                    "Name": "Operation",
+                    "Value": "UpdateItem"
+                  },
+                  {
+                    "Name": "TableName",
+                    "Value": "udp-data-snapshot"
+                  }
+                ],
+                "MetricName": "ThrottledRequests",
+                "Namespace": "AWS/DynamoDB"
+              },
+              "Period": 60,
+              "Stat": "Sum"
+            },
+            "ReturnData": false
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "Environment",
+            "Value": "development"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ],
+        "Threshold": 1,
+        "TreatMissingData": "notBreaching"
+      }
+    },
+    "UdpDataSnapshotDynamoSystemErrors985C258E": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "AlarmActions": [
+          {
+            "Ref": "WarningTopicE070F32B"
+          }
+        ],
+        "AlarmDescription": "Dynamodb system errors detected",
+        "AlarmName": "udp-data-snapshot-dynamo-system-errors",
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "EvaluationPeriods": 2,
+        "Metrics": [
+          {
+            "Expression": "getitem + putitem + query",
+            "Id": "expr_1",
+            "Label": "Sum of errors across all operations",
+            "ReturnData": true
+          },
+          {
+            "Id": "getitem",
+            "MetricStat": {
+              "Metric": {
+                "Dimensions": [
+                  {
+                    "Name": "Operation",
+                    "Value": "GetItem"
+                  },
+                  {
+                    "Name": "TableName",
+                    "Value": "udp-data-snapshot"
+                  }
+                ],
+                "MetricName": "SystemErrors",
+                "Namespace": "AWS/DynamoDB"
+              },
+              "Period": 60,
+              "Stat": "Sum"
+            },
+            "ReturnData": false
+          },
+          {
+            "Id": "putitem",
+            "MetricStat": {
+              "Metric": {
+                "Dimensions": [
+                  {
+                    "Name": "Operation",
+                    "Value": "PutItem"
+                  },
+                  {
+                    "Name": "TableName",
+                    "Value": "udp-data-snapshot"
+                  }
+                ],
+                "MetricName": "SystemErrors",
+                "Namespace": "AWS/DynamoDB"
+              },
+              "Period": 60,
+              "Stat": "Sum"
+            },
+            "ReturnData": false
+          },
+          {
+            "Id": "query",
+            "MetricStat": {
+              "Metric": {
+                "Dimensions": [
+                  {
+                    "Name": "Operation",
+                    "Value": "Query"
+                  },
+                  {
+                    "Name": "TableName",
+                    "Value": "udp-data-snapshot"
+                  }
+                ],
+                "MetricName": "SystemErrors",
+                "Namespace": "AWS/DynamoDB"
+              },
+              "Period": 60,
+              "Stat": "Sum"
+            },
+            "ReturnData": false
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "Environment",
+            "Value": "development"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ],
+        "Threshold": 1,
+        "TreatMissingData": "notBreaching"
+      }
+    },
+    "UdpIdentitySnapshotDynamoReadThrottled834B3681": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "AlarmActions": [
+          {
+            "Ref": "WarningTopicE070F32B"
+          }
+        ],
+        "AlarmDescription": "Dynamodb read requests are being throttled",
+        "AlarmName": "udp-identity-snapshot-dynamo-read-throttled",
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "EvaluationPeriods": 2,
+        "Metrics": [
+          {
+            "Expression": "getitem + query",
+            "Id": "expr_1",
+            "Label": "Sum of throttled requests across all operations",
+            "ReturnData": true
+          },
+          {
+            "Id": "getitem",
+            "MetricStat": {
+              "Metric": {
+                "Dimensions": [
+                  {
+                    "Name": "Operation",
+                    "Value": "GetItem"
+                  },
+                  {
+                    "Name": "TableName",
+                    "Value": "udp-identity-snapshot"
+                  }
+                ],
+                "MetricName": "ThrottledRequests",
+                "Namespace": "AWS/DynamoDB"
+              },
+              "Period": 60,
+              "Stat": "Sum"
+            },
+            "ReturnData": false
+          },
+          {
+            "Id": "query",
+            "MetricStat": {
+              "Metric": {
+                "Dimensions": [
+                  {
+                    "Name": "Operation",
+                    "Value": "Query"
+                  },
+                  {
+                    "Name": "TableName",
+                    "Value": "udp-identity-snapshot"
+                  }
+                ],
+                "MetricName": "ThrottledRequests",
+                "Namespace": "AWS/DynamoDB"
+              },
+              "Period": 60,
+              "Stat": "Sum"
+            },
+            "ReturnData": false
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "Environment",
+            "Value": "development"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ],
+        "Threshold": 1,
+        "TreatMissingData": "notBreaching"
+      }
+    },
+    "UdpIdentitySnapshotDynamoWriteThrottledCB2D7054": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "AlarmActions": [
+          {
+            "Ref": "WarningTopicE070F32B"
+          }
+        ],
+        "AlarmDescription": "Dynamodb write requests are being throttled",
+        "AlarmName": "udp-identity-snapshot-dynamo-write-throttled",
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "EvaluationPeriods": 2,
+        "Metrics": [
+          {
+            "Expression": "putitem + updateitem",
+            "Id": "expr_1",
+            "Label": "Sum of throttled requests across all operations",
+            "ReturnData": true
+          },
+          {
+            "Id": "putitem",
+            "MetricStat": {
+              "Metric": {
+                "Dimensions": [
+                  {
+                    "Name": "Operation",
+                    "Value": "PutItem"
+                  },
+                  {
+                    "Name": "TableName",
+                    "Value": "udp-identity-snapshot"
+                  }
+                ],
+                "MetricName": "ThrottledRequests",
+                "Namespace": "AWS/DynamoDB"
+              },
+              "Period": 60,
+              "Stat": "Sum"
+            },
+            "ReturnData": false
+          },
+          {
+            "Id": "updateitem",
+            "MetricStat": {
+              "Metric": {
+                "Dimensions": [
+                  {
+                    "Name": "Operation",
+                    "Value": "UpdateItem"
+                  },
+                  {
+                    "Name": "TableName",
+                    "Value": "udp-identity-snapshot"
+                  }
+                ],
+                "MetricName": "ThrottledRequests",
+                "Namespace": "AWS/DynamoDB"
+              },
+              "Period": 60,
+              "Stat": "Sum"
+            },
+            "ReturnData": false
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "Environment",
+            "Value": "development"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ],
+        "Threshold": 1,
+        "TreatMissingData": "notBreaching"
+      }
+    },
+    "UdpIdentitySnapshotDynamoSystemErrors2278BAE0": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "AlarmActions": [
+          {
+            "Ref": "WarningTopicE070F32B"
+          }
+        ],
+        "AlarmDescription": "Dynamodb system errors detected",
+        "AlarmName": "udp-identity-snapshot-dynamo-system-errors",
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "EvaluationPeriods": 2,
+        "Metrics": [
+          {
+            "Expression": "getitem + putitem + query",
+            "Id": "expr_1",
+            "Label": "Sum of errors across all operations",
+            "ReturnData": true
+          },
+          {
+            "Id": "getitem",
+            "MetricStat": {
+              "Metric": {
+                "Dimensions": [
+                  {
+                    "Name": "Operation",
+                    "Value": "GetItem"
+                  },
+                  {
+                    "Name": "TableName",
+                    "Value": "udp-identity-snapshot"
+                  }
+                ],
+                "MetricName": "SystemErrors",
+                "Namespace": "AWS/DynamoDB"
+              },
+              "Period": 60,
+              "Stat": "Sum"
+            },
+            "ReturnData": false
+          },
+          {
+            "Id": "putitem",
+            "MetricStat": {
+              "Metric": {
+                "Dimensions": [
+                  {
+                    "Name": "Operation",
+                    "Value": "PutItem"
+                  },
+                  {
+                    "Name": "TableName",
+                    "Value": "udp-identity-snapshot"
+                  }
+                ],
+                "MetricName": "SystemErrors",
+                "Namespace": "AWS/DynamoDB"
+              },
+              "Period": 60,
+              "Stat": "Sum"
+            },
+            "ReturnData": false
+          },
+          {
+            "Id": "query",
+            "MetricStat": {
+              "Metric": {
+                "Dimensions": [
+                  {
+                    "Name": "Operation",
+                    "Value": "Query"
+                  },
+                  {
+                    "Name": "TableName",
+                    "Value": "udp-identity-snapshot"
+                  }
+                ],
+                "MetricName": "SystemErrors",
+                "Namespace": "AWS/DynamoDB"
+              },
+              "Period": 60,
+              "Stat": "Sum"
+            },
+            "ReturnData": false
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "Environment",
+            "Value": "development"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ],
+        "Threshold": 1,
+        "TreatMissingData": "notBreaching"
+      }
+    },
+    "ApiGateway5xxErrors510D3934": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "AlarmActions": [
+          {
+            "Ref": "WarningTopicE070F32B"
+          }
+        ],
+        "AlarmDescription": "API Gateway 5xx error rate exceeds 0.1%",
+        "AlarmName": "snapshot-dev-api-5xx-errors",
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "EvaluationPeriods": 2,
+        "Metrics": [
+          {
+            "Expression": "(errors / requests) * 100",
+            "Id": "expr_1",
+            "Label": "%xx Error Rate (%)",
+            "ReturnData": true
+          },
+          {
+            "Id": "errors",
+            "MetricStat": {
+              "Metric": {
+                "Dimensions": [
+                  {
+                    "Name": "ApiName",
+                    "Value": "snapshot-api-dev"
+                  },
+                  {
+                    "Name": "Stage",
+                    "Value": "dev"
+                  }
+                ],
+                "MetricName": "5xxError",
+                "Namespace": "AWS/ApiGateway"
+              },
+              "Period": 60,
+              "Stat": "Sum"
+            },
+            "ReturnData": false
+          },
+          {
+            "Id": "requests",
+            "MetricStat": {
+              "Metric": {
+                "Dimensions": [
+                  {
+                    "Name": "ApiName",
+                    "Value": "snapshot-api-dev"
+                  },
+                  {
+                    "Name": "Stage",
+                    "Value": "dev"
+                  }
+                ],
+                "MetricName": "Count",
+                "Namespace": "AWS/ApiGateway"
+              },
+              "Period": 60,
+              "Stat": "Sum"
+            },
+            "ReturnData": false
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "Environment",
+            "Value": "development"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ],
+        "Threshold": 0.1,
+        "TreatMissingData": "notBreaching"
+      }
+    },
+    "ApiGateway4xxErrors2E41A9F1": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "AlarmActions": [
+          {
+            "Ref": "WarningTopicE070F32B"
+          }
+        ],
+        "AlarmDescription": "API Gateway 4xx error rate is high",
+        "AlarmName": "snapshot-dev-api-4xx-errors",
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "Dimensions": [
+          {
+            "Name": "ApiName",
+            "Value": "snapshot-api-dev"
+          },
+          {
+            "Name": "Stage",
+            "Value": "dev"
+          }
+        ],
+        "EvaluationPeriods": 2,
+        "MetricName": "4xxError",
+        "Namespace": "AWS/ApiGateway",
+        "Period": 60,
+        "Statistic": "Sum",
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "Environment",
+            "Value": "development"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ],
+        "Threshold": 50,
+        "TreatMissingData": "notBreaching"
+      }
+    },
+    "ApiGatewayLatency94233128": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "AlarmActions": [
+          {
+            "Ref": "WarningTopicE070F32B"
+          }
+        ],
+        "AlarmDescription": "API Gateway p95 latency exceeds 6000ms (minutes with < 20 requests ignored to filter cold starts)",
+        "AlarmName": "snapshot-dev-api-latency",
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "EvaluationPeriods": 3,
+        "Metrics": [
+          {
+            "Expression": "IF(requests >= 20, latency, 0)",
+            "Id": "expr_1",
+            "Label": "p95 latency (warm traffic)",
+            "ReturnData": true
+          },
+          {
+            "Id": "latency",
+            "MetricStat": {
+              "Metric": {
+                "Dimensions": [
+                  {
+                    "Name": "ApiName",
+                    "Value": "snapshot-api-dev"
+                  },
+                  {
+                    "Name": "Stage",
+                    "Value": "dev"
+                  }
+                ],
+                "MetricName": "Latency",
+                "Namespace": "AWS/ApiGateway"
+              },
+              "Period": 60,
+              "Stat": "p95"
+            },
+            "ReturnData": false
+          },
+          {
+            "Id": "requests",
+            "MetricStat": {
+              "Metric": {
+                "Dimensions": [
+                  {
+                    "Name": "ApiName",
+                    "Value": "snapshot-api-dev"
+                  },
+                  {
+                    "Name": "Stage",
+                    "Value": "dev"
+                  }
+                ],
+                "MetricName": "Count",
+                "Namespace": "AWS/ApiGateway"
+              },
+              "Period": 60,
+              "Stat": "Sum"
+            },
+            "ReturnData": false
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "Environment",
+            "Value": "development"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ],
+        "Threshold": 6000,
+        "TreatMissingData": "notBreaching"
+      }
+    },
+    "UdpGetDataSnapshotErrorsC21C10A9": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "AlarmActions": [
+          {
+            "Ref": "WarningTopicE070F32B"
+          }
+        ],
+        "AlarmDescription": "Lambda error count excceeds threashold",
+        "AlarmName": "udp-get-data-snapshot-errors",
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "Dimensions": [
+          {
+            "Name": "FunctionName",
+            "Value": "udp-get-data-snapshot"
+          }
+        ],
+        "EvaluationPeriods": 2,
+        "MetricName": "Errors",
+        "Namespace": "AWS/Lambda",
+        "Period": 60,
+        "Statistic": "Sum",
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "Environment",
+            "Value": "development"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ],
+        "Threshold": 2,
+        "TreatMissingData": "notBreaching"
+      }
+    },
+    "UdpGetDataSnapshotDuration8193A872": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "AlarmActions": [
+          {
+            "Ref": "WarningTopicE070F32B"
+          }
+        ],
+        "AlarmDescription": "Lambda p95 duration exceeds 5000ms (minutes with < 20 invocations ignored to filter cold starts)",
+        "AlarmName": "udp-get-data-snapshot-duration",
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "EvaluationPeriods": 3,
+        "Metrics": [
+          {
+            "Expression": "IF(invocations >= 20, duration, 0)",
+            "Id": "expr_1",
+            "Label": "p95 duration (warm traffic)",
+            "ReturnData": true
+          },
+          {
+            "Id": "duration",
+            "MetricStat": {
+              "Metric": {
+                "Dimensions": [
+                  {
+                    "Name": "FunctionName",
+                    "Value": "udp-get-data-snapshot"
+                  }
+                ],
+                "MetricName": "Duration",
+                "Namespace": "AWS/Lambda"
+              },
+              "Period": 60,
+              "Stat": "p95"
+            },
+            "ReturnData": false
+          },
+          {
+            "Id": "invocations",
+            "MetricStat": {
+              "Metric": {
+                "Dimensions": [
+                  {
+                    "Name": "FunctionName",
+                    "Value": "udp-get-data-snapshot"
+                  }
+                ],
+                "MetricName": "Invocations",
+                "Namespace": "AWS/Lambda"
+              },
+              "Period": 60,
+              "Stat": "Sum"
+            },
+            "ReturnData": false
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "Environment",
+            "Value": "development"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ],
+        "Threshold": 5000,
+        "TreatMissingData": "notBreaching"
+      }
+    },
+    "UdpGetDataSnapshotThrottles38C4B667": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "AlarmActions": [
+          {
+            "Ref": "WarningTopicE070F32B"
+          }
+        ],
+        "AlarmDescription": "Lambda is being throttled",
+        "AlarmName": "udp-get-data-snapshot-throttles",
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "Dimensions": [
+          {
+            "Name": "FunctionName",
+            "Value": "udp-get-data-snapshot"
+          }
+        ],
+        "EvaluationPeriods": 3,
+        "MetricName": "Throttles",
+        "Namespace": "AWS/Lambda",
+        "Period": 60,
+        "Statistic": "Sum",
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "Environment",
+            "Value": "development"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ],
+        "Threshold": 1,
+        "TreatMissingData": "notBreaching"
+      }
+    },
+    "UdpPostDataSnapshotErrors9EDDAB65": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "AlarmActions": [
+          {
+            "Ref": "WarningTopicE070F32B"
+          }
+        ],
+        "AlarmDescription": "Lambda error count excceeds threashold",
+        "AlarmName": "udp-post-data-snapshot-errors",
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "Dimensions": [
+          {
+            "Name": "FunctionName",
+            "Value": "udp-post-data-snapshot"
+          }
+        ],
+        "EvaluationPeriods": 2,
+        "MetricName": "Errors",
+        "Namespace": "AWS/Lambda",
+        "Period": 60,
+        "Statistic": "Sum",
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "Environment",
+            "Value": "development"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ],
+        "Threshold": 2,
+        "TreatMissingData": "notBreaching"
+      }
+    },
+    "UdpPostDataSnapshotDurationB9F1A70E": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "AlarmActions": [
+          {
+            "Ref": "WarningTopicE070F32B"
+          }
+        ],
+        "AlarmDescription": "Lambda p95 duration exceeds 5000ms (minutes with < 20 invocations ignored to filter cold starts)",
+        "AlarmName": "udp-post-data-snapshot-duration",
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "EvaluationPeriods": 3,
+        "Metrics": [
+          {
+            "Expression": "IF(invocations >= 20, duration, 0)",
+            "Id": "expr_1",
+            "Label": "p95 duration (warm traffic)",
+            "ReturnData": true
+          },
+          {
+            "Id": "duration",
+            "MetricStat": {
+              "Metric": {
+                "Dimensions": [
+                  {
+                    "Name": "FunctionName",
+                    "Value": "udp-post-data-snapshot"
+                  }
+                ],
+                "MetricName": "Duration",
+                "Namespace": "AWS/Lambda"
+              },
+              "Period": 60,
+              "Stat": "p95"
+            },
+            "ReturnData": false
+          },
+          {
+            "Id": "invocations",
+            "MetricStat": {
+              "Metric": {
+                "Dimensions": [
+                  {
+                    "Name": "FunctionName",
+                    "Value": "udp-post-data-snapshot"
+                  }
+                ],
+                "MetricName": "Invocations",
+                "Namespace": "AWS/Lambda"
+              },
+              "Period": 60,
+              "Stat": "Sum"
+            },
+            "ReturnData": false
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "Environment",
+            "Value": "development"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ],
+        "Threshold": 5000,
+        "TreatMissingData": "notBreaching"
+      }
+    },
+    "UdpPostDataSnapshotThrottlesC9B89135": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "AlarmActions": [
+          {
+            "Ref": "WarningTopicE070F32B"
+          }
+        ],
+        "AlarmDescription": "Lambda is being throttled",
+        "AlarmName": "udp-post-data-snapshot-throttles",
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "Dimensions": [
+          {
+            "Name": "FunctionName",
+            "Value": "udp-post-data-snapshot"
+          }
+        ],
+        "EvaluationPeriods": 3,
+        "MetricName": "Throttles",
+        "Namespace": "AWS/Lambda",
+        "Period": 60,
+        "Statistic": "Sum",
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "Environment",
+            "Value": "development"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ],
+        "Threshold": 1,
+        "TreatMissingData": "notBreaching"
+      }
+    },
+    "PerformanceDashboard1456D447": {
+      "Type": "AWS::CloudWatch::Dashboard",
+      "Properties": {
+        "DashboardBody": {
+          "Fn::Join": [
+            "",
+            [
+              "{\"widgets\":[{\"type\":\"text\",\"width\":24,\"height\":1,\"x\":0,\"y\":0,\"properties\":{\"markdown\":\"# NFR Summary\"}},{\"type\":\"metric\",\"width\":8,\"height\":4,\"x\":0,\"y\":1,\"properties\":{\"view\":\"singleValue\",\"title\":\"P95 Latency (ms)\",\"region\":\"",
+              {
+                "Ref": "AWS::Region"
+              },
+              "\",\"metrics\":[[\"AWS/ApiGateway\",\"Latency\",\"ApiName\",\"snapshot-api-dev\",\"Stage\",\"dev\",{\"period\":60,\"stat\":\"p95\"}]]}},{\"type\":\"metric\",\"width\":8,\"height\":4,\"x\":8,\"y\":1,\"properties\":{\"view\":\"singleValue\",\"title\":\"Error Rate (%)\",\"region\":\"",
+              {
+                "Ref": "AWS::Region"
+              },
+              "\",\"metrics\":[[{\"label\":\"5xx Error Rate (%)\",\"expression\":\"(errors / requests) * 100\",\"period\":60}],[\"AWS/ApiGateway\",\"5xxError\",\"ApiName\",\"snapshot-api-dev\",\"Stage\",\"dev\",{\"id\":\"errors\",\"visible\":false,\"period\":60,\"stat\":\"Sum\"}],[\"AWS/ApiGateway\",\"Count\",\"ApiName\",\"snapshot-api-dev\",\"Stage\",\"dev\",{\"id\":\"requests\",\"visible\":false,\"period\":60,\"stat\":\"Sum\"}]]}},{\"type\":\"metric\",\"width\":8,\"height\":4,\"x\":16,\"y\":1,\"properties\":{\"view\":\"singleValue\",\"title\":\"Request Throughput (rpm)\",\"region\":\"",
+              {
+                "Ref": "AWS::Region"
+              },
+              "\",\"metrics\":[[\"AWS/ApiGateway\",\"Count\",\"ApiName\",\"snapshot-api-dev\",\"Stage\",\"dev\",{\"period\":60,\"stat\":\"Sum\"}]]}},{\"type\":\"text\",\"width\":24,\"height\":1,\"x\":0,\"y\":5,\"properties\":{\"markdown\":\"# Latency Breakdown\"}},{\"type\":\"metric\",\"width\":12,\"height\":6,\"x\":0,\"y\":6,\"properties\":{\"view\":\"timeSeries\",\"title\":\"API Gateway - End-to-End Latency\",\"region\":\"",
+              {
+                "Ref": "AWS::Region"
+              },
+              "\",\"metrics\":[[\"AWS/ApiGateway\",\"Latency\",\"ApiName\",\"snapshot-api-dev\",\"Stage\",\"dev\",{\"period\":60,\"stat\":\"p50\"}],[\"AWS/ApiGateway\",\"Latency\",\"ApiName\",\"snapshot-api-dev\",\"Stage\",\"dev\",{\"period\":60,\"stat\":\"p95\"}],[\"AWS/ApiGateway\",\"Latency\",\"ApiName\",\"snapshot-api-dev\",\"Stage\",\"dev\",{\"period\":60,\"stat\":\"p99\"}]],\"annotations\":{\"horizontal\":[{\"value\":6000,\"label\":\"NFR P95 (6000ms)\",\"color\":\"#d62728\",\"yAxis\":\"left\"}]},\"yAxis\":{}}},{\"type\":\"metric\",\"width\":12,\"height\":6,\"x\":12,\"y\":6,\"properties\":{\"view\":\"timeSeries\",\"title\":\"API Gateway - Integration Latency\",\"region\":\"",
+              {
+                "Ref": "AWS::Region"
+              },
+              "\",\"metrics\":[[\"AWS/ApiGateway\",\"IntegrationLatency\",\"ApiName\",\"snapshot-api-dev\",\"Stage\",\"dev\",{\"period\":60,\"stat\":\"p50\"}],[\"AWS/ApiGateway\",\"IntegrationLatency\",\"ApiName\",\"snapshot-api-dev\",\"Stage\",\"dev\",{\"period\":60,\"stat\":\"p95\"}],[\"AWS/ApiGateway\",\"IntegrationLatency\",\"ApiName\",\"snapshot-api-dev\",\"Stage\",\"dev\",{\"period\":60,\"stat\":\"p99\"}]],\"annotations\":{\"horizontal\":[{\"value\":6000,\"label\":\"NFR P95 (6000ms)\",\"color\":\"#d62728\",\"yAxis\":\"left\"}]},\"yAxis\":{}}},{\"type\":\"metric\",\"width\":12,\"height\":6,\"x\":0,\"y\":12,\"properties\":{\"view\":\"timeSeries\",\"title\":\"Udp-Get-Data-Snapshot - Duration\",\"region\":\"",
+              {
+                "Ref": "AWS::Region"
+              },
+              "\",\"metrics\":[[\"AWS/Lambda\",\"Duration\",\"FunctionName\",\"udp-get-data-snapshot\",{\"period\":60,\"stat\":\"p50\"}],[\"AWS/Lambda\",\"Duration\",\"FunctionName\",\"udp-get-data-snapshot\",{\"period\":60,\"stat\":\"p95\"}],[\"AWS/Lambda\",\"Duration\",\"FunctionName\",\"udp-get-data-snapshot\",{\"period\":60,\"stat\":\"p99\"}]],\"annotations\":{\"horizontal\":[{\"value\":5000,\"label\":\"NFR Lambda P95 (5000ms)\",\"color\":\"#d62728\",\"yAxis\":\"left\"}]},\"yAxis\":{}}},{\"type\":\"metric\",\"width\":12,\"height\":6,\"x\":12,\"y\":12,\"properties\":{\"view\":\"timeSeries\",\"title\":\"Udp-Post-Data-Snapshot - Duration\",\"region\":\"",
+              {
+                "Ref": "AWS::Region"
+              },
+              "\",\"metrics\":[[\"AWS/Lambda\",\"Duration\",\"FunctionName\",\"udp-post-data-snapshot\",{\"period\":60,\"stat\":\"p50\"}],[\"AWS/Lambda\",\"Duration\",\"FunctionName\",\"udp-post-data-snapshot\",{\"period\":60,\"stat\":\"p95\"}],[\"AWS/Lambda\",\"Duration\",\"FunctionName\",\"udp-post-data-snapshot\",{\"period\":60,\"stat\":\"p99\"}]],\"annotations\":{\"horizontal\":[{\"value\":5000,\"label\":\"NFR Lambda P95 (5000ms)\",\"color\":\"#d62728\",\"yAxis\":\"left\"}]},\"yAxis\":{}}},{\"type\":\"metric\",\"width\":12,\"height\":6,\"x\":0,\"y\":18,\"properties\":{\"view\":\"timeSeries\",\"title\":\"Udp-Data-Snapshot-Dynamo - Request Latency\",\"region\":\"",
+              {
+                "Ref": "AWS::Region"
+              },
+              "\",\"metrics\":[[\"AWS/DynamoDB\",\"SuccessfulRequestLatency\",\"Operation\",\"GetItem\",\"TableName\",\"udp-data-snapshot\",{\"period\":60,\"stat\":\"p50\"}],[\"AWS/DynamoDB\",\"SuccessfulRequestLatency\",\"Operation\",\"PutItem\",\"TableName\",\"udp-data-snapshot\",{\"period\":60,\"stat\":\"p50\"}],[\"AWS/DynamoDB\",\"SuccessfulRequestLatency\",\"Operation\",\"Query\",\"TableName\",\"udp-data-snapshot\",{\"period\":60,\"stat\":\"p50\"}],[\"AWS/DynamoDB\",\"SuccessfulRequestLatency\",\"Operation\",\"GetItem\",\"TableName\",\"udp-data-snapshot\",{\"period\":60}],[\"AWS/DynamoDB\",\"SuccessfulRequestLatency\",\"Operation\",\"PutItem\",\"TableName\",\"udp-data-snapshot\",{\"period\":60}]],\"yAxis\":{}}},{\"type\":\"metric\",\"width\":12,\"height\":6,\"x\":12,\"y\":18,\"properties\":{\"view\":\"timeSeries\",\"title\":\"Udp-Identity-Snapshot-Dynamo - Request Latency\",\"region\":\"",
+              {
+                "Ref": "AWS::Region"
+              },
+              "\",\"metrics\":[[\"AWS/DynamoDB\",\"SuccessfulRequestLatency\",\"Operation\",\"GetItem\",\"TableName\",\"udp-identity-snapshot\",{\"period\":60,\"stat\":\"p50\"}],[\"AWS/DynamoDB\",\"SuccessfulRequestLatency\",\"Operation\",\"PutItem\",\"TableName\",\"udp-identity-snapshot\",{\"period\":60,\"stat\":\"p50\"}],[\"AWS/DynamoDB\",\"SuccessfulRequestLatency\",\"Operation\",\"Query\",\"TableName\",\"udp-identity-snapshot\",{\"period\":60,\"stat\":\"p50\"}],[\"AWS/DynamoDB\",\"SuccessfulRequestLatency\",\"Operation\",\"GetItem\",\"TableName\",\"udp-identity-snapshot\",{\"period\":60}],[\"AWS/DynamoDB\",\"SuccessfulRequestLatency\",\"Operation\",\"PutItem\",\"TableName\",\"udp-identity-snapshot\",{\"period\":60}]],\"yAxis\":{}}},{\"type\":\"text\",\"width\":24,\"height\":1,\"x\":0,\"y\":24,\"properties\":{\"markdown\":\"# Error Analysis\"}},{\"type\":\"metric\",\"width\":12,\"height\":6,\"x\":0,\"y\":25,\"properties\":{\"view\":\"timeSeries\",\"title\":\"Error Rate Over Time (%)\",\"region\":\"",
+              {
+                "Ref": "AWS::Region"
+              },
+              "\",\"metrics\":[[{\"label\":\"5xx Error Rate (%)\",\"expression\":\"(errors / requests) * 100\",\"period\":60}],[\"AWS/ApiGateway\",\"5xxError\",\"ApiName\",\"snapshot-api-dev\",\"Stage\",\"dev\",{\"id\":\"errors\",\"visible\":false,\"period\":60,\"stat\":\"Sum\"}],[\"AWS/ApiGateway\",\"Count\",\"ApiName\",\"snapshot-api-dev\",\"Stage\",\"dev\",{\"id\":\"requests\",\"visible\":false,\"period\":60,\"stat\":\"Sum\"}]],\"annotations\":{\"horizontal\":[{\"value\":0.1,\"label\":\"NFR Error Rate (0.1%)\",\"color\":\"#d62728\",\"yAxis\":\"left\"}]},\"yAxis\":{}}},{\"type\":\"metric\",\"width\":12,\"height\":6,\"x\":12,\"y\":25,\"properties\":{\"view\":\"timeSeries\",\"title\":\"Error Counts by Type\",\"region\":\"",
+              {
+                "Ref": "AWS::Region"
+              },
+              "\",\"stacked\":true,\"metrics\":[[\"AWS/ApiGateway\",\"4xxError\",\"ApiName\",\"snapshot-api-dev\",\"Stage\",\"dev\",{\"period\":60,\"stat\":\"Sum\"}],[\"AWS/ApiGateway\",\"5xxError\",\"ApiName\",\"snapshot-api-dev\",\"Stage\",\"dev\",{\"period\":60,\"stat\":\"Sum\"}]],\"yAxis\":{}}},{\"type\":\"metric\",\"width\":12,\"height\":6,\"x\":0,\"y\":31,\"properties\":{\"view\":\"timeSeries\",\"title\":\"Udp-Get-Data-Snapshot - Errors\",\"region\":\"",
+              {
+                "Ref": "AWS::Region"
+              },
+              "\",\"metrics\":[[\"AWS/Lambda\",\"Errors\",\"FunctionName\",\"udp-get-data-snapshot\",{\"period\":60,\"stat\":\"Sum\"}]],\"yAxis\":{}}},{\"type\":\"metric\",\"width\":12,\"height\":6,\"x\":12,\"y\":31,\"properties\":{\"view\":\"timeSeries\",\"title\":\"Udp-Post-Data-Snapshot - Errors\",\"region\":\"",
+              {
+                "Ref": "AWS::Region"
+              },
+              "\",\"metrics\":[[\"AWS/Lambda\",\"Errors\",\"FunctionName\",\"udp-post-data-snapshot\",{\"period\":60,\"stat\":\"Sum\"}]],\"yAxis\":{}}},{\"type\":\"metric\",\"width\":12,\"height\":6,\"x\":0,\"y\":37,\"properties\":{\"view\":\"timeSeries\",\"title\":\"Udp-Data-Snapshot-Dynamo - System Errors\",\"region\":\"",
+              {
+                "Ref": "AWS::Region"
+              },
+              "\",\"metrics\":[[{\"label\":\"Sum of errors across all operations\",\"expression\":\"getitem + putitem + query\",\"period\":60}],[\"AWS/DynamoDB\",\"SystemErrors\",\"Operation\",\"GetItem\",\"TableName\",\"udp-data-snapshot\",{\"id\":\"getitem\",\"visible\":false,\"period\":60,\"stat\":\"Sum\"}],[\"AWS/DynamoDB\",\"SystemErrors\",\"Operation\",\"PutItem\",\"TableName\",\"udp-data-snapshot\",{\"id\":\"putitem\",\"visible\":false,\"period\":60,\"stat\":\"Sum\"}],[\"AWS/DynamoDB\",\"SystemErrors\",\"Operation\",\"Query\",\"TableName\",\"udp-data-snapshot\",{\"id\":\"query\",\"visible\":false,\"period\":60,\"stat\":\"Sum\"}]],\"yAxis\":{}}},{\"type\":\"metric\",\"width\":12,\"height\":6,\"x\":12,\"y\":37,\"properties\":{\"view\":\"timeSeries\",\"title\":\"Udp-Identity-Snapshot-Dynamo - System Errors\",\"region\":\"",
+              {
+                "Ref": "AWS::Region"
+              },
+              "\",\"metrics\":[[{\"label\":\"Sum of errors across all operations\",\"expression\":\"getitem + putitem + query\",\"period\":60}],[\"AWS/DynamoDB\",\"SystemErrors\",\"Operation\",\"GetItem\",\"TableName\",\"udp-identity-snapshot\",{\"id\":\"getitem\",\"visible\":false,\"period\":60,\"stat\":\"Sum\"}],[\"AWS/DynamoDB\",\"SystemErrors\",\"Operation\",\"PutItem\",\"TableName\",\"udp-identity-snapshot\",{\"id\":\"putitem\",\"visible\":false,\"period\":60,\"stat\":\"Sum\"}],[\"AWS/DynamoDB\",\"SystemErrors\",\"Operation\",\"Query\",\"TableName\",\"udp-identity-snapshot\",{\"id\":\"query\",\"visible\":false,\"period\":60,\"stat\":\"Sum\"}]],\"yAxis\":{}}},{\"type\":\"text\",\"width\":24,\"height\":1,\"x\":0,\"y\":43,\"properties\":{\"markdown\":\"# Throttling & Capacity\"}},{\"type\":\"metric\",\"width\":12,\"height\":6,\"x\":0,\"y\":44,\"properties\":{\"view\":\"timeSeries\",\"title\":\"Udp-Data-Snapshot-Dynamo - Consumed Capacity\",\"region\":\"",
+              {
+                "Ref": "AWS::Region"
+              },
+              "\",\"metrics\":[[\"AWS/DynamoDB\",\"ConsumedReadCapacityUnits\",\"TableName\",\"udp-data-snapshot\",{\"period\":60,\"stat\":\"Sum\"}],[\"AWS/DynamoDB\",\"ConsumedWriteCapacityUnits\",\"TableName\",\"udp-data-snapshot\",{\"period\":60,\"stat\":\"Sum\"}]],\"yAxis\":{}}},{\"type\":\"metric\",\"width\":12,\"height\":6,\"x\":12,\"y\":44,\"properties\":{\"view\":\"timeSeries\",\"title\":\"Udp-Data-Snapshot-Dynamo - Throttled Requests\",\"region\":\"",
+              {
+                "Ref": "AWS::Region"
+              },
+              "\",\"metrics\":[[{\"label\":\"Sum of throttled requests across all operations\",\"expression\":\"getitem + query\",\"period\":60}],[\"AWS/DynamoDB\",\"ThrottledRequests\",\"Operation\",\"GetItem\",\"TableName\",\"udp-data-snapshot\",{\"label\":\"Read Throttles\",\"id\":\"getitem\",\"visible\":false,\"period\":60,\"stat\":\"Sum\"}],[\"AWS/DynamoDB\",\"ThrottledRequests\",\"Operation\",\"Query\",\"TableName\",\"udp-data-snapshot\",{\"label\":\"Read Throttles\",\"id\":\"query\",\"visible\":false,\"period\":60,\"stat\":\"Sum\"}],[{\"label\":\"Sum of throttled requests across all operations\",\"expression\":\"putitem + updateitem\",\"period\":60}],[\"AWS/DynamoDB\",\"ThrottledRequests\",\"Operation\",\"PutItem\",\"TableName\",\"udp-data-snapshot\",{\"label\":\"Write Throttles\",\"id\":\"putitem\",\"visible\":false,\"period\":60,\"stat\":\"Sum\"}],[\"AWS/DynamoDB\",\"ThrottledRequests\",\"Operation\",\"UpdateItem\",\"TableName\",\"udp-data-snapshot\",{\"label\":\"Write Throttles\",\"id\":\"updateitem\",\"visible\":false,\"period\":60,\"stat\":\"Sum\"}]],\"annotations\":{\"horizontal\":[{\"value\":1,\"label\":\"Throttle Threshold (1)\",\"color\":\"#d62728\",\"yAxis\":\"left\"}]},\"yAxis\":{}}},{\"type\":\"metric\",\"width\":12,\"height\":6,\"x\":0,\"y\":50,\"properties\":{\"view\":\"timeSeries\",\"title\":\"Udp-Identity-Snapshot-Dynamo - Consumed Capacity\",\"region\":\"",
+              {
+                "Ref": "AWS::Region"
+              },
+              "\",\"metrics\":[[\"AWS/DynamoDB\",\"ConsumedReadCapacityUnits\",\"TableName\",\"udp-identity-snapshot\",{\"period\":60,\"stat\":\"Sum\"}],[\"AWS/DynamoDB\",\"ConsumedWriteCapacityUnits\",\"TableName\",\"udp-identity-snapshot\",{\"period\":60,\"stat\":\"Sum\"}]],\"yAxis\":{}}},{\"type\":\"metric\",\"width\":12,\"height\":6,\"x\":12,\"y\":50,\"properties\":{\"view\":\"timeSeries\",\"title\":\"Udp-Identity-Snapshot-Dynamo - Throttled Requests\",\"region\":\"",
+              {
+                "Ref": "AWS::Region"
+              },
+              "\",\"metrics\":[[{\"label\":\"Sum of throttled requests across all operations\",\"expression\":\"getitem + query\",\"period\":60}],[\"AWS/DynamoDB\",\"ThrottledRequests\",\"Operation\",\"GetItem\",\"TableName\",\"udp-identity-snapshot\",{\"label\":\"Read Throttles\",\"id\":\"getitem\",\"visible\":false,\"period\":60,\"stat\":\"Sum\"}],[\"AWS/DynamoDB\",\"ThrottledRequests\",\"Operation\",\"Query\",\"TableName\",\"udp-identity-snapshot\",{\"label\":\"Read Throttles\",\"id\":\"query\",\"visible\":false,\"period\":60,\"stat\":\"Sum\"}],[{\"label\":\"Sum of throttled requests across all operations\",\"expression\":\"putitem + updateitem\",\"period\":60}],[\"AWS/DynamoDB\",\"ThrottledRequests\",\"Operation\",\"PutItem\",\"TableName\",\"udp-identity-snapshot\",{\"label\":\"Write Throttles\",\"id\":\"putitem\",\"visible\":false,\"period\":60,\"stat\":\"Sum\"}],[\"AWS/DynamoDB\",\"ThrottledRequests\",\"Operation\",\"UpdateItem\",\"TableName\",\"udp-identity-snapshot\",{\"label\":\"Write Throttles\",\"id\":\"updateitem\",\"visible\":false,\"period\":60,\"stat\":\"Sum\"}]],\"annotations\":{\"horizontal\":[{\"value\":1,\"label\":\"Throttle Threshold (1)\",\"color\":\"#d62728\",\"yAxis\":\"left\"}]},\"yAxis\":{}}},{\"type\":\"metric\",\"width\":12,\"height\":6,\"x\":0,\"y\":56,\"properties\":{\"view\":\"timeSeries\",\"title\":\"Udp-Get-Data-Snapshot - Throttles\",\"region\":\"",
+              {
+                "Ref": "AWS::Region"
+              },
+              "\",\"metrics\":[[\"AWS/Lambda\",\"Throttles\",\"FunctionName\",\"udp-get-data-snapshot\",{\"period\":60,\"stat\":\"Sum\"}]],\"annotations\":{\"horizontal\":[{\"value\":1,\"label\":\"Throttle Threshold (1)\",\"color\":\"#d62728\",\"yAxis\":\"left\"}]},\"yAxis\":{}}},{\"type\":\"metric\",\"width\":12,\"height\":6,\"x\":12,\"y\":56,\"properties\":{\"view\":\"timeSeries\",\"title\":\"Udp-Post-Data-Snapshot - Throttles\",\"region\":\"",
+              {
+                "Ref": "AWS::Region"
+              },
+              "\",\"metrics\":[[\"AWS/Lambda\",\"Throttles\",\"FunctionName\",\"udp-post-data-snapshot\",{\"period\":60,\"stat\":\"Sum\"}]],\"annotations\":{\"horizontal\":[{\"value\":1,\"label\":\"Throttle Threshold (1)\",\"color\":\"#d62728\",\"yAxis\":\"left\"}]},\"yAxis\":{}}},{\"type\":\"text\",\"width\":24,\"height\":1,\"x\":0,\"y\":62,\"properties\":{\"markdown\":\"# Lambda Scaling & Cold Starts\"}},{\"type\":\"metric\",\"width\":12,\"height\":6,\"x\":0,\"y\":63,\"properties\":{\"view\":\"timeSeries\",\"title\":\"Udp-Get-Data-Snapshot - Concurrent Executions\",\"region\":\"",
+              {
+                "Ref": "AWS::Region"
+              },
+              "\",\"metrics\":[[\"AWS/Lambda\",\"ConcurrentExecutions\",\"FunctionName\",\"udp-get-data-snapshot\",{\"period\":60,\"stat\":\"Maximum\"}]],\"yAxis\":{}}},{\"type\":\"metric\",\"width\":12,\"height\":6,\"x\":12,\"y\":63,\"properties\":{\"view\":\"timeSeries\",\"title\":\"Udp-Post-Data-Snapshot - Concurrent Executions\",\"region\":\"",
+              {
+                "Ref": "AWS::Region"
+              },
+              "\",\"metrics\":[[\"AWS/Lambda\",\"ConcurrentExecutions\",\"FunctionName\",\"udp-post-data-snapshot\",{\"period\":60,\"stat\":\"Maximum\"}]],\"yAxis\":{}}},{\"type\":\"metric\",\"width\":12,\"height\":6,\"x\":0,\"y\":69,\"properties\":{\"view\":\"timeSeries\",\"title\":\"Udp-Get-Data-Snapshot - Init Duration (Cold Start)\",\"region\":\"",
+              {
+                "Ref": "AWS::Region"
+              },
+              "\",\"metrics\":[[\"AWS/Lambda\",\"InitDuration\",\"FunctionName\",\"udp-get-data-snapshot\",{\"label\":\"Init Duration p50\",\"period\":60,\"stat\":\"p50\"}],[\"AWS/Lambda\",\"InitDuration\",\"FunctionName\",\"udp-get-data-snapshot\",{\"label\":\"Init Duration p95\",\"period\":60,\"stat\":\"p95\"}]],\"yAxis\":{}}},{\"type\":\"metric\",\"width\":12,\"height\":6,\"x\":12,\"y\":69,\"properties\":{\"view\":\"timeSeries\",\"title\":\"Udp-Post-Data-Snapshot - Init Duration (Cold Start)\",\"region\":\"",
+              {
+                "Ref": "AWS::Region"
+              },
+              "\",\"metrics\":[[\"AWS/Lambda\",\"InitDuration\",\"FunctionName\",\"udp-post-data-snapshot\",{\"label\":\"Init Duration p50\",\"period\":60,\"stat\":\"p50\"}],[\"AWS/Lambda\",\"InitDuration\",\"FunctionName\",\"udp-post-data-snapshot\",{\"label\":\"Init Duration p95\",\"period\":60,\"stat\":\"p95\"}]],\"yAxis\":{}}},{\"type\":\"metric\",\"width\":12,\"height\":6,\"x\":0,\"y\":75,\"properties\":{\"view\":\"timeSeries\",\"title\":\"Udp-Get-Data-Snapshot - Invocations\",\"region\":\"",
+              {
+                "Ref": "AWS::Region"
+              },
+              "\",\"metrics\":[[\"AWS/Lambda\",\"Invocations\",\"FunctionName\",\"udp-get-data-snapshot\",{\"period\":60,\"stat\":\"Sum\"}]],\"yAxis\":{}}},{\"type\":\"metric\",\"width\":12,\"height\":6,\"x\":12,\"y\":75,\"properties\":{\"view\":\"timeSeries\",\"title\":\"Udp-Post-Data-Snapshot - Invocations\",\"region\":\"",
+              {
+                "Ref": "AWS::Region"
+              },
+              "\",\"metrics\":[[\"AWS/Lambda\",\"Invocations\",\"FunctionName\",\"udp-post-data-snapshot\",{\"period\":60,\"stat\":\"Sum\"}]],\"yAxis\":{}}}]}"
+            ]
+          ]
+        },
+        "DashboardName": "snapshot-dev-performance",
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "Environment",
+            "Value": "development"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ]
+      }
+    }
+  },
+  "Parameters": {
+    "SsmParameterValueudpsnapshotdevmainkmskeyarnC96584B6F00A464EAD1953AFF4B05118Parameter": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/udp/snapshot-dev/main/kms-key-arn"
+    },
+    "SsmParameterValueudpsnapshotdevmaindbkmskeyarnC96584B6F00A464EAD1953AFF4B05118Parameter": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/udp/snapshot-dev/main/db-kms-key-arn"
+    },
+    "BootstrapVersion": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/cdk-bootstrap/hnb659fds/version",
+      "Description": "Version of the CDK Bootstrap resources in this environment, automatically retrieved from SSM Parameter Store. [cdk:skip]"
+    }
+  },
+  "Rules": {
+    "CheckBootstrapVersion": {
+      "Assertions": [
+        {
+          "Assert": {
+            "Fn::Not": [
+              {
+                "Fn::Contains": [
+                  ["1", "2", "3", "4", "5"],
+                  {
+                    "Ref": "BootstrapVersion"
+                  }
+                ]
+              }
+            ]
+          },
+          "AssertDescription": "CDK bootstrap stack version 6 required. Please run 'cdk bootstrap' with a recent version of the CDK CLI."
+        }
+      ]
+    }
+  }
+}

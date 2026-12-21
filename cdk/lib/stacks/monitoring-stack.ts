@@ -836,10 +836,11 @@ export class MonitoringStack extends Stack {
   }
 
   private loadMonitoringInventory(): MonitoringInventory {
-    const inventoryPath = path.resolve(
-      __dirname,
-      '../../.generated/monitoring-inventory.json',
-    );
+    // MONITORING_INVENTORY_PATH lets the template snapshot tests pin the
+    // inventory to a fixture instead of whatever was last discovered locally.
+    const inventoryPath =
+      process.env.MONITORING_INVENTORY_PATH ??
+      path.resolve(__dirname, '../../.generated/monitoring-inventory.json');
 
     if (!fs.existsSync(inventoryPath)) {
       // Add failback to resolve the inventory is not generated during cdk destroy

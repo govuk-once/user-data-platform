@@ -11,6 +11,7 @@
     "prepare": "git config core.hooksPath git-hooks",
     "typecheck": "tsc -p tsconfig.typecheck.json",
     "test:all": "VITEST_COVERAGE_DIR=coverage/unit vitest run src libs",
+    "test:cdk": "vitest run cdk/test --coverage.enabled=false",
     "build:lambdas": "node scripts/build-lambdas.mjs",
     "build:perf": "node performance/scripts/build.mjs",
     "build:all": "pnpm typecheck && pnpm test:all && pnpm build:lambdas && pnpm build:perf",

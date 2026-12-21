@@ -1,0 +1,52 @@
+{
+  "stacks": {
+    "dev-vpc": {
+      "dependencies": [],
+      "terminationProtection": false
+    },
+    "snapshot-dev-macie": {
+      "dependencies": [],
+      "terminationProtection": false
+    },
+    "snapshot-dev-udp-identifiers": {
+      "dependencies": ["dev-vpc"],
+      "terminationProtection": false
+    },
+    "snapshot-dev-main": {
+      "dependencies": ["dev-vpc", "snapshot-dev-udp-identifiers"],
+      "terminationProtection": false
+    },
+    "snapshot-dev-sar": {
+      "dependencies": ["dev-vpc", "snapshot-dev-main"],
+      "terminationProtection": false
+    },
+    "snapshot-dev-dvla-pilot": {
+      "dependencies": ["dev-vpc", "snapshot-dev-main"],
+      "terminationProtection": false
+    },
+    "snapshot-dev-live-schema": {
+      "dependencies": ["dev-vpc", "snapshot-dev-main"],
+      "terminationProtection": false
+    },
+    "snapshot-dev-e2e": {
+      "dependencies": ["dev-vpc", "snapshot-dev-main"],
+      "terminationProtection": false
+    },
+    "snapshot-dev-perf": {
+      "dependencies": ["dev-vpc", "snapshot-dev-e2e", "snapshot-dev-main"],
+      "terminationProtection": false
+    },
+    "snapshot-dev-metrics": {
+      "dependencies": ["dev-vpc", "snapshot-dev-main"],
+      "terminationProtection": false
+    },
+    "snapshot-dev-monitoring": {
+      "dependencies": [],
+      "terminationProtection": false
+    }
+  },
+  "missing": [
+    "availability-zones:account=123456789012:region=eu-west-2",
+    "vpc-provider:account=123456789012:filter.tag:Name=udp-api-vpc-dev:filter.tag:aws:cloudformation:stack-name=dev-vpc:region=eu-west-2:returnAsymmetricSubnets=true"
+  ]
+}

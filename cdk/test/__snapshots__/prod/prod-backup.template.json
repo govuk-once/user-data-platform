@@ -1,0 +1,595 @@
+{
+  "Description": "Backup infrastructure stack ",
+  "Resources": {
+    "BackupRoleF43CFD90": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "backup.amazonaws.com"
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "ManagedPolicyArns": [
+          {
+            "Fn::Join": [
+              "",
+              [
+                "arn:",
+                {
+                  "Ref": "AWS::Partition"
+                },
+                ":iam::aws:policy/service-role/AWSBackupServiceRolePolicyForBackup"
+              ]
+            ]
+          },
+          {
+            "Fn::Join": [
+              "",
+              [
+                "arn:",
+                {
+                  "Ref": "AWS::Partition"
+                },
+                ":iam::aws:policy/service-role/AWSBackupServiceRolePolicyForRestores"
+              ]
+            ]
+          },
+          {
+            "Fn::Join": [
+              "",
+              [
+                "arn:",
+                {
+                  "Ref": "AWS::Partition"
+                },
+                ":iam::aws:policy/AWSBackupServiceRolePolicyFors3Backup"
+              ]
+            ]
+          },
+          {
+            "Fn::Join": [
+              "",
+              [
+                "arn:",
+                {
+                  "Ref": "AWS::Partition"
+                },
+                ":iam::aws:policy/AmazonS3FullAccess"
+              ]
+            ]
+          }
+        ],
+        "RoleName": "prod-infra-backup",
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "DataClassification",
+            "Value": "OFFICIAL_SENSITIVE"
+          },
+          {
+            "Key": "Environment",
+            "Value": "production"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ]
+      }
+    },
+    "BackupKmsKeyE27B870D": {
+      "Type": "AWS::KMS::Key",
+      "Properties": {
+        "Description": "prod-backup encryption key",
+        "EnableKeyRotation": true,
+        "KeyPolicy": {
+          "Statement": [
+            {
+              "Action": "kms:*",
+              "Effect": "Allow",
+              "Principal": {
+                "AWS": "arn:aws:iam::123456789012:root"
+              },
+              "Resource": "*"
+            },
+            {
+              "Action": "kms:*",
+              "Effect": "Allow",
+              "Principal": {
+                "AWS": "arn:aws:iam::123456789012:root"
+              },
+              "Resource": "*",
+              "Sid": "AllowAccountAdmin"
+            },
+            {
+              "Action": [
+                "kms:CreateGrant",
+                "kms:Decrypt",
+                "kms:DescribeKey",
+                "kms:Encrypt",
+                "kms:GenerateDataKey*",
+                "kms:ReEncrypt*"
+              ],
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "backup.amazonaws.com"
+              },
+              "Resource": "*",
+              "Sid": "AllowBackupService"
+            },
+            {
+              "Action": ["kms:Decrypt", "kms:GenerateDataKey*"],
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "sns.amazonaws.com"
+              },
+              "Resource": "*",
+              "Sid": "AllowSNSService"
+            },
+            {
+              "Action": ["kms:Decrypt", "kms:GenerateDataKey*"],
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "backup.amazonaws.com"
+              },
+              "Resource": "*"
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PendingWindowInDays": 30,
+        "RotationPeriodInDays": 90,
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "DataClassification",
+            "Value": "OFFICIAL_SENSITIVE"
+          },
+          {
+            "Key": "Environment",
+            "Value": "production"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ]
+      },
+      "UpdateReplacePolicy": "Retain",
+      "DeletionPolicy": "Retain"
+    },
+    "BackupKmsKeyAlias19B7F734": {
+      "Type": "AWS::KMS::Alias",
+      "Properties": {
+        "AliasName": "alias/prod-backup",
+        "TargetKeyId": {
+          "Fn::GetAtt": ["BackupKmsKeyE27B870D", "Arn"]
+        }
+      }
+    },
+    "BackupNotificationTopic97B56C92": {
+      "Type": "AWS::SNS::Topic",
+      "Properties": {
+        "KmsMasterKeyId": {
+          "Fn::GetAtt": ["BackupKmsKeyE27B870D", "Arn"]
+        },
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "DataClassification",
+            "Value": "OFFICIAL_SENSITIVE"
+          },
+          {
+            "Key": "Environment",
+            "Value": "production"
+          },
+          {
+            "Key": "Exposure",
+            "Value": "internal"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "PII",
+            "Value": "true"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ],
+        "TopicName": "prod-backup-notifications"
+      }
+    },
+    "BackupNotificationTopicPolicyFD2A4322": {
+      "Type": "AWS::SNS::TopicPolicy",
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sns:Publish",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "backup.amazonaws.com"
+              },
+              "Resource": {
+                "Ref": "BackupNotificationTopic97B56C92"
+              },
+              "Sid": "AllowBackupPublish"
+            },
+            {
+              "Action": "sns:Publish",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "backup.amazonaws.com"
+              },
+              "Resource": {
+                "Ref": "BackupNotificationTopic97B56C92"
+              },
+              "Sid": "1"
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "Topics": [
+          {
+            "Ref": "BackupNotificationTopic97B56C92"
+          }
+        ]
+      }
+    },
+    "BackupVault3A9C5852": {
+      "Type": "AWS::Backup::BackupVault",
+      "Properties": {
+        "AccessPolicy": {
+          "Statement": [
+            {
+              "Action": [
+                "backup:CopyIntoBackupVault",
+                "backup:CopyFromBackupVault"
+              ],
+              "Effect": "Allow",
+              "Principal": {
+                "AWS": {
+                  "Fn::GetAtt": ["BackupRoleF43CFD90", "Arn"]
+                }
+              },
+              "Resource": "*",
+              "Sid": "AllowInfraBackupRole"
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "BackupVaultName": "prod-backup-vault",
+        "BackupVaultTags": {
+          "BillingProject": "udp",
+          "Component": "user-data-platform",
+          "Environment": "production",
+          "Owner": "udp",
+          "Product": "udp",
+          "RepositoryUrl": "https://github.com/govuk-once/user-data-platform",
+          "Service": "udp",
+          "Source": "udp"
+        },
+        "EncryptionKeyArn": {
+          "Fn::GetAtt": ["BackupKmsKeyE27B870D", "Arn"]
+        },
+        "Notifications": {
+          "BackupVaultEvents": [
+            "BACKUP_JOB_FAILED",
+            "COPY_JOB_FAILED",
+            "S3_BACKUP_OBJECT_FAILED"
+          ],
+          "SNSTopicArn": {
+            "Ref": "BackupNotificationTopic97B56C92"
+          }
+        }
+      },
+      "UpdateReplacePolicy": "Retain",
+      "DeletionPolicy": "Retain"
+    },
+    "ShortBackupPlan78E42255": {
+      "Type": "AWS::Backup::BackupPlan",
+      "Properties": {
+        "BackupPlan": {
+          "BackupPlanName": "prod-backup-short",
+          "BackupPlanRule": [
+            {
+              "Lifecycle": {
+                "DeleteAfterDays": 35
+              },
+              "RuleName": "Daily",
+              "ScheduleExpression": "cron(0 5 * * ? *)",
+              "TargetBackupVault": {
+                "Fn::GetAtt": ["BackupVault3A9C5852", "BackupVaultName"]
+              }
+            }
+          ]
+        },
+        "BackupPlanTags": {
+          "BillingProject": "udp",
+          "Component": "user-data-platform",
+          "Environment": "production",
+          "Owner": "udp",
+          "Product": "udp",
+          "RepositoryUrl": "https://github.com/govuk-once/user-data-platform",
+          "Service": "udp",
+          "Source": "udp"
+        }
+      }
+    },
+    "ShortBackupPlanTagSelectionshortE0E9725C": {
+      "Type": "AWS::Backup::BackupSelection",
+      "Properties": {
+        "BackupPlanId": {
+          "Fn::GetAtt": ["ShortBackupPlan78E42255", "BackupPlanId"]
+        },
+        "BackupSelection": {
+          "IamRoleArn": {
+            "Fn::GetAtt": ["BackupRoleF43CFD90", "Arn"]
+          },
+          "ListOfTags": [
+            {
+              "ConditionKey": "backup-plan",
+              "ConditionType": "STRINGEQUALS",
+              "ConditionValue": "short"
+            }
+          ],
+          "SelectionName": "prod-backup-tag-short"
+        }
+      }
+    },
+    "MediumBackupPlan9E738B30": {
+      "Type": "AWS::Backup::BackupPlan",
+      "Properties": {
+        "BackupPlan": {
+          "BackupPlanName": "prod-backup-medium",
+          "BackupPlanRule": [
+            {
+              "Lifecycle": {
+                "DeleteAfterDays": 35
+              },
+              "RuleName": "Daily",
+              "ScheduleExpression": "cron(0 5 * * ? *)",
+              "TargetBackupVault": {
+                "Fn::GetAtt": ["BackupVault3A9C5852", "BackupVaultName"]
+              }
+            },
+            {
+              "Lifecycle": {
+                "DeleteAfterDays": 365,
+                "MoveToColdStorageAfterDays": 30
+              },
+              "RuleName": "Monthly1Year",
+              "ScheduleExpression": "cron(0 5 1 * ? *)",
+              "TargetBackupVault": {
+                "Fn::GetAtt": ["BackupVault3A9C5852", "BackupVaultName"]
+              }
+            }
+          ]
+        },
+        "BackupPlanTags": {
+          "BillingProject": "udp",
+          "Component": "user-data-platform",
+          "Environment": "production",
+          "Owner": "udp",
+          "Product": "udp",
+          "RepositoryUrl": "https://github.com/govuk-once/user-data-platform",
+          "Service": "udp",
+          "Source": "udp"
+        }
+      }
+    },
+    "MediumBackupPlanDefaultSelection1B983CCA": {
+      "Type": "AWS::Backup::BackupSelection",
+      "Properties": {
+        "BackupPlanId": {
+          "Fn::GetAtt": ["MediumBackupPlan9E738B30", "BackupPlanId"]
+        },
+        "BackupSelection": {
+          "IamRoleArn": {
+            "Fn::GetAtt": ["BackupRoleF43CFD90", "Arn"]
+          },
+          "Resources": ["arn:aws:dynamodb:*:*:table/*", "arn:aws:rds:*:*:db:*"],
+          "SelectionName": "prod-backup-default"
+        }
+      }
+    },
+    "MediumBackupPlanTagSelectionmedium823DBE94": {
+      "Type": "AWS::Backup::BackupSelection",
+      "Properties": {
+        "BackupPlanId": {
+          "Fn::GetAtt": ["MediumBackupPlan9E738B30", "BackupPlanId"]
+        },
+        "BackupSelection": {
+          "IamRoleArn": {
+            "Fn::GetAtt": ["BackupRoleF43CFD90", "Arn"]
+          },
+          "ListOfTags": [
+            {
+              "ConditionKey": "backup-plan",
+              "ConditionType": "STRINGEQUALS",
+              "ConditionValue": "medium"
+            }
+          ],
+          "SelectionName": "prod-backup-tag-medium"
+        }
+      }
+    },
+    "LongBackupPlanB577D676": {
+      "Type": "AWS::Backup::BackupPlan",
+      "Properties": {
+        "BackupPlan": {
+          "BackupPlanName": "prod-backup-long",
+          "BackupPlanRule": [
+            {
+              "Lifecycle": {
+                "DeleteAfterDays": 35
+              },
+              "RuleName": "Daily",
+              "ScheduleExpression": "cron(0 5 * * ? *)",
+              "TargetBackupVault": {
+                "Fn::GetAtt": ["BackupVault3A9C5852", "BackupVaultName"]
+              }
+            },
+            {
+              "Lifecycle": {
+                "DeleteAfterDays": 365,
+                "MoveToColdStorageAfterDays": 30
+              },
+              "RuleName": "Monthly1Year",
+              "ScheduleExpression": "cron(0 5 1 * ? *)",
+              "TargetBackupVault": {
+                "Fn::GetAtt": ["BackupVault3A9C5852", "BackupVaultName"]
+              }
+            },
+            {
+              "Lifecycle": {
+                "DeleteAfterDays": 1825,
+                "MoveToColdStorageAfterDays": 90
+              },
+              "RuleName": "Monthly5Year",
+              "ScheduleExpression": "cron(0 5 1 * ? *)",
+              "TargetBackupVault": {
+                "Fn::GetAtt": ["BackupVault3A9C5852", "BackupVaultName"]
+              }
+            }
+          ]
+        },
+        "BackupPlanTags": {
+          "BillingProject": "udp",
+          "Component": "user-data-platform",
+          "Environment": "production",
+          "Owner": "udp",
+          "Product": "udp",
+          "RepositoryUrl": "https://github.com/govuk-once/user-data-platform",
+          "Service": "udp",
+          "Source": "udp"
+        }
+      }
+    },
+    "LongBackupPlanTagSelectionlong48002935": {
+      "Type": "AWS::Backup::BackupSelection",
+      "Properties": {
+        "BackupPlanId": {
+          "Fn::GetAtt": ["LongBackupPlanB577D676", "BackupPlanId"]
+        },
+        "BackupSelection": {
+          "IamRoleArn": {
+            "Fn::GetAtt": ["BackupRoleF43CFD90", "Arn"]
+          },
+          "ListOfTags": [
+            {
+              "ConditionKey": "backup-plan",
+              "ConditionType": "STRINGEQUALS",
+              "ConditionValue": "long"
+            }
+          ],
+          "SelectionName": "prod-backup-tag-long"
+        }
+      }
+    }
+  },
+  "Parameters": {
+    "BootstrapVersion": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/cdk-bootstrap/hnb659fds/version",
+      "Description": "Version of the CDK Bootstrap resources in this environment, automatically retrieved from SSM Parameter Store. [cdk:skip]"
+    }
+  },
+  "Rules": {
+    "CheckBootstrapVersion": {
+      "Assertions": [
+        {
+          "Assert": {
+            "Fn::Not": [
+              {
+                "Fn::Contains": [
+                  ["1", "2", "3", "4", "5"],
+                  {
+                    "Ref": "BootstrapVersion"
+                  }
+                ]
+              }
+            ]
+          },
+          "AssertDescription": "CDK bootstrap stack version 6 required. Please run 'cdk bootstrap' with a recent version of the CDK CLI."
+        }
+      ]
+    }
+  }
+}
