@@ -1,9 +1,5 @@
 import type { DsqlConnection } from './dsql';
-import {
-  fromDcatDistribution,
-  toDcatDistribution,
-  type DcatDistribution,
-} from './dcat';
+import { fromDcatDistribution, toDcatDistribution, type DcatDistribution } from './dcat';
 import { mergeSchemas, schemasEqual, type JsonSchema } from './shape';
 import { LIVE_SCHEMAS_TABLE } from './tables';
 
@@ -31,9 +27,7 @@ export class LiveSchemaRepository {
     private readonly now: () => Date = () => new Date(),
   ) {}
 
-  async getLatest(
-    udpKey: string,
-  ): Promise<{ version: string; schema: JsonSchema } | undefined> {
+  async getLatest(udpKey: string): Promise<{ version: string; schema: JsonSchema } | undefined> {
     const { rows } = await this.db.query<{
       version: string;
       dcatSchema: DcatDistribution | string;
@@ -70,9 +64,7 @@ export class LiveSchemaRepository {
         return { version: latest.version, created: false };
       }
 
-      const version = latest
-        ? nextSchemaVersion(latest.version)
-        : INITIAL_SCHEMA_VERSION;
+      const version = latest ? nextSchemaVersion(latest.version) : INITIAL_SCHEMA_VERSION;
 
       if (await this.insert(udpKey, version, merged)) {
         return { version, created: true };
@@ -85,11 +77,7 @@ export class LiveSchemaRepository {
     );
   }
 
-  private async insert(
-    udpKey: string,
-    version: string,
-    schema: JsonSchema,
-  ): Promise<boolean> {
+  private async insert(udpKey: string, version: string, schema: JsonSchema): Promise<boolean> {
     const dateSaved = this.now();
     const { rowCount } = await this.db.query(
       `INSERT INTO ${LIVE_SCHEMAS_TABLE} ("udpKey", version, "dateSaved", "dcatSchema")

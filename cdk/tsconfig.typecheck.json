@@ -7,11 +7,6 @@
     "rootDir": "..",
     "resolveJsonModule": true
   },
-  "include": [
-    "bin/**/*.ts",
-    "lib/**/*.ts",
-    "constants/**/*.ts",
-    "test/**/*.ts"
-  ],
+  "include": ["bin/**/*.ts", "lib/**/*.ts", "constants/**/*.ts", "test/**/*.ts"],
   "exclude": ["node_modules", "dist", "cdk.out"]
 }

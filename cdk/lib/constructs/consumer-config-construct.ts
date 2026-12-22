@@ -55,9 +55,7 @@ export class ConsumerConfigConstruct extends Construct {
     });
     GovUKTag.of(key).DataClassification.OFFICIAL_SENSITIVE();
 
-    for (const [consumerName, consumerConfig] of Object.entries(
-      externalConsumers,
-    )) {
+    for (const [consumerName, consumerConfig] of Object.entries(externalConsumers)) {
       const principals = consumerAccountPrincipals(
         consumerConfig.accountId,
         consumerConfig.principalArns,
@@ -88,9 +86,7 @@ export class ConsumerConfigConstruct extends Construct {
       };
 
       if (consumerConfig.externalId) {
-        secretValue.externalId = SecretValue.unsafePlainText(
-          consumerConfig.externalId,
-        );
+        secretValue.externalId = SecretValue.unsafePlainText(consumerConfig.externalId);
       }
       const apiKeyValue = apiKeyValues?.get(consumerName);
       if (apiKeyValue) {

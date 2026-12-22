@@ -50,9 +50,7 @@ export function isTransientError(error: unknown): boolean {
 
   if (e.code === SERIALIZATION_FAILURE) return true;
   // Socket-level failures from pg / node.
-  return ['ECONNRESET', 'ECONNREFUSED', 'ETIMEDOUT', 'EPIPE'].includes(
-    e.code ?? '',
-  );
+  return ['ECONNRESET', 'ECONNREFUSED', 'ETIMEDOUT', 'EPIPE'].includes(e.code ?? '');
 }
 
 /**

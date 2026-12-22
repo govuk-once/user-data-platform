@@ -38,10 +38,7 @@ import {
 import { marshall } from '@aws-sdk/util-dynamodb';
 import { Client } from 'pg';
 import { EncryptionService } from '@libs/data-access';
-import {
-  LIVE_USER_SCHEMAS_TABLE,
-  SCHEMA_EXTRACTOR_DB_ROLE,
-} from '@libs/live-schema';
+import { LIVE_USER_SCHEMAS_TABLE, SCHEMA_EXTRACTOR_DB_ROLE } from '@libs/live-schema';
 import { handler } from './handler';
 
 const dynamoMock = mockClient(DynamoDBDocumentClient);
@@ -51,10 +48,7 @@ const DATA_KEY = Buffer.alloc(32, 7);
 const context = { functionName: 'liveSchemaExtractor' } as Context;
 
 /** In-memory stand-in for the live_schemas table. */
-let store: Map<
-  string,
-  { udpKey: string; version: string; dcatSchema: unknown }
->;
+let store: Map<string, { udpKey: string; version: string; dcatSchema: unknown }>;
 
 /** In-memory stand-in for live_user_schemas, keyed by udpUserIdHash. */
 let userStore: Map<string, Record<string, unknown>>;
@@ -90,9 +84,7 @@ const fakeDsql = async (sql: string, values: unknown[] = []) => {
 };
 
 const encrypt = (data: Record<string, unknown>) =>
-  new EncryptionService({ kmsKeyId: 'test-key' }).encryptFields({ data }, [
-    'data',
-  ]);
+  new EncryptionService({ kmsKeyId: 'test-key' }).encryptFields({ data }, ['data']);
 
 let seq = 0;
 const streamRecord = async (
@@ -129,13 +121,11 @@ const storedProperties = (udpKey: string, version: string) =>
   ).sort();
 
 /** Fake KMS HMAC, so tests can derive the expected udpUserIdHash. */
-const hashOf = (udpUserId: string) =>
-  Buffer.from(`mac:${udpUserId}`).toString('hex');
+const hashOf = (udpUserId: string) => Buffer.from(`mac:${udpUserId}`).toString('hex');
 
 const userSchemaOf = (udpUserId: string) => userStore.get(hashOf(udpUserId));
 
-const stamps = () =>
-  dynamoMock.commandCalls(UpdateCommand).map((c) => c.args[0].input);
+const stamps = () => dynamoMock.commandCalls(UpdateCommand).map((c) => c.args[0].input);
 
 describe('liveSchemaExtractorLambda handler', () => {
   beforeEach(() => {
@@ -235,32 +225,21 @@ describe('liveSchemaExtractorLambda handler', () => {
       );
 
       expect([...store.keys()]).toEqual(['/dvla/state@1.1', '/dvla/state@1.2']);
-      expect(storedProperties('/dvla/state', '1.1')).toEqual([
-        'taxStatus',
-        'vehicleRegistration',
-      ]);
+      expect(storedProperties('/dvla/state', '1.1')).toEqual(['taxStatus', 'vehicleRegistration']);
       expect(storedProperties('/dvla/state', '1.2')).toEqual([
         'sornStatus',
         'taxStatus',
         'vehicleRegistration',
       ]);
-      expect(stamps().at(-1)!.ExpressionAttributeValues![':version']).toBe(
-        '1.2',
-      );
+      expect(stamps().at(-1)!.ExpressionAttributeValues![':version']).toBe('1.2');
     });
 
     it('keeps the current version when the shape is unchanged', async () => {
-      await invoke(
-        await streamRecord('INSERT', 'dvla/state', { taxStatus: 'Taxed' }),
-      );
-      await invoke(
-        await streamRecord('MODIFY', 'dvla/state', { taxStatus: 'SORN' }),
-      );
+      await invoke(await streamRecord('INSERT', 'dvla/state', { taxStatus: 'Taxed' }));
+      await invoke(await streamRecord('MODIFY', 'dvla/state', { taxStatus: 'SORN' }));
 
       expect([...store.keys()]).toEqual(['/dvla/state@1.1']);
-      expect(stamps().at(-1)!.ExpressionAttributeValues![':version']).toBe(
-        '1.1',
-      );
+      expect(stamps().at(-1)!.ExpressionAttributeValues![':version']).toBe('1.1');
     });
 
     it('skips the stamp when the record changed after the event', async () => {
@@ -286,10 +265,7 @@ describe('liveSchemaExtractorLambda handler', () => {
       await streamRecord('INSERT', 'travel-alerts', { route: 'M1' }),
     );
 
-    expect([...store.keys()].sort()).toEqual([
-      '/dvla/state@1.1',
-      '/travel-alerts@1.1',
-    ]);
+    expect([...store.keys()].sort()).toEqual(['/dvla/state@1.1', '/travel-alerts@1.1']);
     expect(storedProperties('/dvla/state', '1.1')).toEqual(['a', 'b']);
     expect(stamps()).toHaveLength(3);
   });
@@ -332,18 +308,15 @@ describe('liveSchemaExtractorLambda handler', () => {
       expect(userSchemaOf(udpUserId)).toEqual({
         '/dvla/state': { vehicleRegistration: 'string', taxStatus: 'string' },
       });
-      expect(
-        kmsMock.commandCalls(GenerateMacCommand)[0].args[0].input,
-      ).toMatchObject({ KeyId: 'hmac-key', MacAlgorithm: 'HMAC_SHA_256' });
+      expect(kmsMock.commandCalls(GenerateMacCommand)[0].args[0].input).toMatchObject({
+        KeyId: 'hmac-key',
+        MacAlgorithm: 'HMAC_SHA_256',
+      });
     });
 
     it("INSERT of a new topic keeps the user's other topics", async () => {
-      await invoke(
-        await streamRecord('INSERT', 'app/user-preferences', { theme: 'dark' }),
-      );
-      await invoke(
-        await streamRecord('INSERT', 'dvla/state', { taxStatus: 'Taxed' }),
-      );
+      await invoke(await streamRecord('INSERT', 'app/user-preferences', { theme: 'dark' }));
+      await invoke(await streamRecord('INSERT', 'dvla/state', { taxStatus: 'Taxed' }));
 
       expect(userSchemaOf('udp-id-1')).toEqual({
         '/app/user-preferences': { theme: 'string' },

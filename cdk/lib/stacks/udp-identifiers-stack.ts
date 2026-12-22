@@ -19,14 +19,8 @@ import { Trigger } from 'aws-cdk-lib/triggers';
 import { Construct } from 'constructs';
 import { GovUKTag } from '@govuk-connect/tag';
 import { GovUkOnceEnvironments } from '../macie';
-import {
-  getLogRetentionPeriod,
-  getRemovalPolicy,
-} from 'cdk/constants/environment';
-import {
-  createUserRoleName,
-  udpIdentifiersParameterNames,
-} from 'cdk/constants/shared-parameters';
+import { getLogRetentionPeriod, getRemovalPolicy } from 'cdk/constants/environment';
+import { createUserRoleName, udpIdentifiersParameterNames } from 'cdk/constants/shared-parameters';
 import { LambdaApiConstruct } from '../constructs/lambda-construct';
 import { KmsConstruct } from '../constructs/kms-construct';
 
@@ -60,18 +54,11 @@ export class UdpIdentifiersStack extends Stack {
   constructor(scope: Construct, id: string, props: UdpIdentifiersStackProps) {
     super(scope, id, props);
 
-    const {
-      developerId,
-      environment,
-      stackPrefix,
-      createDsqlVpcEndpoint,
-      signingProfile,
-    } = props;
+    const { developerId, environment, stackPrefix, createDsqlVpcEndpoint, signingProfile } = props;
 
     const namePrefix = developerId ? `${developerId}-` : '';
     const isStageOrProd =
-      environment === GovUkOnceEnvironments.Prod ||
-      environment === GovUkOnceEnvironments.Stag;
+      environment === GovUkOnceEnvironments.Prod || environment === GovUkOnceEnvironments.Stag;
 
     const vpc = Vpc.fromLookup(this, 'Vpc', {
       vpcName: `udp-api-vpc-${environment}`,
@@ -81,9 +68,7 @@ export class UdpIdentifiersStack extends Stack {
 
     this.cluster = new CfnCluster(this, 'Cluster', {
       deletionProtectionEnabled: isStageOrProd,
-      tags: [
-        { key: 'Name', value: `${namePrefix}udp-identifiers-${environment}` },
-      ],
+      tags: [{ key: 'Name', value: `${namePrefix}udp-identifiers-${environment}` }],
     });
     this.cluster.applyRemovalPolicy(getRemovalPolicy(environment));
     GovUKTag.of(this.cluster)
@@ -126,19 +111,12 @@ export class UdpIdentifiersStack extends Stack {
       }).key,
       vpc,
       vpcSubnets: isolatedSubnets,
-      securityGroups: [
-        this.createLambdaSecurityGroup(vpc, namePrefix, environment),
-      ],
+      securityGroups: [this.createLambdaSecurityGroup(vpc, namePrefix, environment)],
       logRetentionDays: getLogRetentionPeriod(environment),
-      codeSigningConfig: new lambda.CodeSigningConfig(
-        this,
-        'CodeSigningConfig',
-        {
-          signingProfiles: [signingProfile],
-          untrustedArtifactOnDeployment:
-            lambda.UntrustedArtifactOnDeployment.ENFORCE,
-        },
-      ),
+      codeSigningConfig: new lambda.CodeSigningConfig(this, 'CodeSigningConfig', {
+        signingProfiles: [signingProfile],
+        untrustedArtifactOnDeployment: lambda.UntrustedArtifactOnDeployment.ENFORCE,
+      }),
       timeout: Duration.minutes(5),
       environmentVariables: {
         STACK: stackPrefix,
@@ -148,10 +126,7 @@ export class UdpIdentifiersStack extends Stack {
         CREATE_USER_ROLE_ARN: createUserRoleArn,
       },
     });
-    GovUKTag.of(migration)
-      .DataClassification.OFFICIAL_SENSITIVE()
-      .PII.FALSE()
-      .Exposure.INTERNAL();
+    GovUKTag.of(migration).DataClassification.OFFICIAL_SENSITIVE().PII.FALSE().Exposure.INTERNAL();
     Tags.of(migration).add('Monitor', 'true');
 
     migration.function.addToRolePolicy(
@@ -164,9 +139,7 @@ export class UdpIdentifiersStack extends Stack {
     new Trigger(this, 'MigrationTrigger', {
       handler: migration.function,
       timeout: Duration.minutes(5),
-      executeAfter: dsqlEndpoint
-        ? [this.cluster, dsqlEndpoint]
-        : [this.cluster],
+      executeAfter: dsqlEndpoint ? [this.cluster, dsqlEndpoint] : [this.cluster],
     });
   }
 
@@ -176,10 +149,7 @@ export class UdpIdentifiersStack extends Stack {
    * (the public name, unreachable from the isolated subnets).
    */
   private privateLinkHostname(): string {
-    const serviceIdentifier = Fn.select(
-      3,
-      Fn.split('.', this.cluster.attrVpcEndpointServiceName),
-    );
+    const serviceIdentifier = Fn.select(3, Fn.split('.', this.cluster.attrVpcEndpointServiceName));
     return `${this.cluster.attrIdentifier}.${serviceIdentifier}.${Aws.REGION}.on.aws`;
   }
 
@@ -191,8 +161,7 @@ export class UdpIdentifiersStack extends Stack {
     const sg = new SecurityGroup(this, 'LambdaSg', {
       vpc,
       securityGroupName: `${namePrefix}udp-identifiers-lambda-sg-${environment}`,
-      description:
-        'udp_identifiers migration - outbound to VPC endpoints and DSQL',
+      description: 'udp_identifiers migration - outbound to VPC endpoints and DSQL',
       allowAllOutbound: false,
     });
     const vpcCidr = Peer.ipv4(vpc.vpcCidrBlock);
@@ -215,26 +184,17 @@ export class UdpIdentifiersStack extends Stack {
       description: 'udp_identifiers DSQL VPC endpoint - Postgres from VPC CIDR',
       allowAllOutbound: false,
     });
-    sg.addIngressRule(
-      Peer.ipv4(vpc.vpcCidrBlock),
-      Port.tcp(DSQL_PORT),
-      'Postgres from VPC CIDR',
-    );
+    sg.addIngressRule(Peer.ipv4(vpc.vpcCidrBlock), Port.tcp(DSQL_PORT), 'Postgres from VPC CIDR');
     GovUKTag.of(sg).DataClassification.OFFICIAL_SENSITIVE().Exposure.ISOLATED();
 
     const endpoint = new InterfaceVpcEndpoint(this, 'DsqlEndpoint', {
       vpc,
-      service: new InterfaceVpcEndpointService(
-        this.cluster.attrVpcEndpointServiceName,
-        DSQL_PORT,
-      ),
+      service: new InterfaceVpcEndpointService(this.cluster.attrVpcEndpointServiceName, DSQL_PORT),
       privateDnsEnabled: true,
       subnets,
       securityGroups: [sg],
     });
-    GovUKTag.of(endpoint)
-      .DataClassification.OFFICIAL_SENSITIVE()
-      .Exposure.ISOLATED();
+    GovUKTag.of(endpoint).DataClassification.OFFICIAL_SENSITIVE().Exposure.ISOLATED();
     return endpoint;
   }
 }

@@ -1,8 +1,5 @@
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
-import {
-  BatchWriteCommand,
-  DynamoDBDocumentClient,
-} from '@aws-sdk/lib-dynamodb';
+import { BatchWriteCommand, DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
 import { v4 as uuidv4 } from 'uuid';
 
 // Configuration from environment variables
@@ -20,15 +17,12 @@ const config = {
 
 // Validate required config
 if (!config.identityTableName || !config.dataTableName) {
-  throw new Error(
-    'IDENTITY_TABLE_NAME and DYNAMODB_TABLE_NAME environment variables are required',
-  );
+  throw new Error('IDENTITY_TABLE_NAME and DYNAMODB_TABLE_NAME environment variables are required');
 }
 
-const client = DynamoDBDocumentClient.from(
-  new DynamoDBClient({ region: config.awsRegion }),
-  { marshallOptions: { removeUndefinedValues: true } },
-);
+const client = DynamoDBDocumentClient.from(new DynamoDBClient({ region: config.awsRegion }), {
+  marshallOptions: { removeUndefinedValues: true },
+});
 
 interface SeedStats {
   identitiesWritten: number;
@@ -67,9 +61,7 @@ async function batchWriteWithRetry(
     batches.push(items.slice(i, i + config.batchSize));
   }
 
-  console.log(
-    `Writing ${items.length} ${itemType} records in ${batches.length} batches...`,
-  );
+  console.log(`Writing ${items.length} ${itemType} records in ${batches.length} batches...`);
 
   for (let i = 0; i < batches.length; i++) {
     let unprocessedItems = batches[i];
@@ -83,9 +75,7 @@ async function batchWriteWithRetry(
           })),
         };
 
-        const response = await client.send(
-          new BatchWriteCommand({ RequestItems: requestItems }),
-        );
+        const response = await client.send(new BatchWriteCommand({ RequestItems: requestItems }));
 
         // Check for unprocessed items
         const unprocessed = response.UnprocessedItems?.[tableName];
@@ -138,9 +128,7 @@ async function batchWriteWithRetry(
     // Progress update every 10 batches
     if ((i + 1) % 10 === 0) {
       const progress = (((i + 1) / batches.length) * 100).toFixed(1);
-      console.log(
-        `Progress: ${progress}% (${i + 1}/${batches.length} batches)`,
-      );
+      console.log(`Progress: ${progress}% (${i + 1}/${batches.length} batches)`);
     }
 
     // Gradual ramp: small delay between batches to avoid throttling
@@ -185,11 +173,7 @@ function generateDataRecords(
   for (const identity of identityRecords) {
     const udpId = identity.udpId as string;
 
-    for (
-      let i = 0;
-      i < dataPerIdentity && records.length < totalDataCount;
-      i++
-    ) {
+    for (let i = 0; i < dataPerIdentity && records.length < totalDataCount; i++) {
       records.push({
         pk: udpId,
         sk: `/test-data/${config.testPrefix}-resource-${i}`,
@@ -226,14 +210,8 @@ async function seedData(): Promise<void> {
     console.log('');
 
     // Write identity records
-    await batchWriteWithRetry(
-      config.identityTableName!,
-      identityRecords,
-      'identity',
-    );
-    console.log(
-      `✓ Successfully wrote ${stats.identitiesWritten} identity records`,
-    );
+    await batchWriteWithRetry(config.identityTableName!, identityRecords, 'identity');
+    console.log(`✓ Successfully wrote ${stats.identitiesWritten} identity records`);
     console.log('');
 
     // Generate data records
@@ -244,15 +222,11 @@ async function seedData(): Promise<void> {
 
     // Write data records
     await batchWriteWithRetry(config.dataTableName!, dataRecords, 'data');
-    console.log(
-      `✓ Successfully wrote ${stats.dataRecordsWritten} data records`,
-    );
+    console.log(`✓ Successfully wrote ${stats.dataRecordsWritten} data records`);
     console.log('');
 
     stats.endTime = Date.now();
-    const durationSeconds = ((stats.endTime - stats.startTime) / 1000).toFixed(
-      2,
-    );
+    const durationSeconds = ((stats.endTime - stats.startTime) / 1000).toFixed(2);
 
     console.log('=== Seeding Complete ===');
     console.log(`Total Duration: ${durationSeconds}s`);

@@ -24,11 +24,7 @@ export interface ConsumerUsagePlanConstructProps {
 export class ConsumerUsagePlanConstruct extends Construct {
   public readonly apiKeyValues: Map<string, string> = new Map();
 
-  constructor(
-    scope: Construct,
-    id: string,
-    props: ConsumerUsagePlanConstructProps,
-  ) {
+  constructor(scope: Construct, id: string, props: ConsumerUsagePlanConstructProps) {
     super(scope, id);
 
     const {
@@ -69,37 +65,33 @@ export class ConsumerUsagePlanConstruct extends Construct {
 
       usagePlan.addApiKey(apiKey);
 
-      const getApiKeyResource = new AwsCustomResource(
-        this,
-        `GetApiKeyValue-${consumerName}`,
-        {
-          onCreate: {
-            service: 'APIGateway',
-            action: 'getApiKey',
-            parameters: {
-              apiKey: apiKey.keyId,
-              includeValue: true,
-            },
-            physicalResourceId: PhysicalResourceId.of(apiKey.keyId),
+      const getApiKeyResource = new AwsCustomResource(this, `GetApiKeyValue-${consumerName}`, {
+        onCreate: {
+          service: 'APIGateway',
+          action: 'getApiKey',
+          parameters: {
+            apiKey: apiKey.keyId,
+            includeValue: true,
           },
-          onUpdate: {
-            service: 'APIGateway',
-            action: 'getApiKey',
-            parameters: {
-              apiKey: apiKey.keyId,
-              includeValue: true,
-            },
-            physicalResourceId: PhysicalResourceId.of(apiKey.keyId),
-          },
-          policy: AwsCustomResourcePolicy.fromStatements([
-            new PolicyStatement({
-              effect: Effect.ALLOW,
-              actions: ['apigateway:GET'],
-              resources: [`arn:aws:apigateway:*::/apikeys/*`],
-            }),
-          ]),
+          physicalResourceId: PhysicalResourceId.of(apiKey.keyId),
         },
-      );
+        onUpdate: {
+          service: 'APIGateway',
+          action: 'getApiKey',
+          parameters: {
+            apiKey: apiKey.keyId,
+            includeValue: true,
+          },
+          physicalResourceId: PhysicalResourceId.of(apiKey.keyId),
+        },
+        policy: AwsCustomResourcePolicy.fromStatements([
+          new PolicyStatement({
+            effect: Effect.ALLOW,
+            actions: ['apigateway:GET'],
+            resources: [`arn:aws:apigateway:*::/apikeys/*`],
+          }),
+        ]),
+      });
       getApiKeyResource.node.addDependency(apiKey);
 
       const keyValue = getApiKeyResource.getResponseField('value');

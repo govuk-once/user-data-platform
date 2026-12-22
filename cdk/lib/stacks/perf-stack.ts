@@ -42,9 +42,7 @@ export class PerfStack extends Stack {
       dataTableName,
     } = props;
 
-    const resourcePrefix = developerId
-      ? `${developerId}-${environment}`
-      : environment;
+    const resourcePrefix = developerId ? `${developerId}-${environment}` : environment;
 
     this.codebuildProject = new CodeBuildPerfConstruct(this, 'CodeBuild', {
       developerId,

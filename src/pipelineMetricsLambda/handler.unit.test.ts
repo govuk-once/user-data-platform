@@ -16,8 +16,7 @@ describe('pipelineMetricsLambda handler', () => {
     callbackWaitsForEmptyEventLoop: true,
     functionName: 'pipelineMetricsLambda',
     functionVersion: '1',
-    invokedFunctionArn:
-      'arn:aws:lambda:us-east-1:123456789012:function:pipelineMetricsLambda',
+    invokedFunctionArn: 'arn:aws:lambda:us-east-1:123456789012:function:pipelineMetricsLambda',
     memoryLimitInMB: '128',
     awsRequestId: 'test-request-id',
     logGroupName: '/aws/lambda/pipelineMetricsLambda',

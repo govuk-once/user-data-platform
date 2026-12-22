@@ -1,8 +1,6 @@
 import { MissingEnvironmentVariablesError, UDP_ERROR_TYPES } from '../Errors';
 
-export function requireEnvVars<T extends string>(
-  ...names: T[]
-): { [K in T]: string } {
+export function requireEnvVars<T extends string>(...names: T[]): { [K in T]: string } {
   const missing: string[] = [];
   const values = {} as { [K in T]: string };
 

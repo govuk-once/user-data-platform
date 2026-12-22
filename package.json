@@ -1,18 +1,14 @@
 {
   "name": "user-data-platform",
   "version": "1.25.1",
-  "team": "udp",
-  "once": {
-    "team": "udp",
-    "aws": {
-      "region": "eu-west-2"
-    }
-  },
-  "packageManager": "pnpm@10.26.1",
   "repository": {
     "type": "git",
     "url": "https://github.com/govuk-once/user-data-platform.git"
   },
+  "workspaces": [
+    "libs/*",
+    "cdk/*"
+  ],
   "scripts": {
     "prepare": "git config core.hooksPath .githooks",
     "typecheck": "tsc -p tsconfig.typecheck.json && tsc -p cdk/tsconfig.typecheck.json",
@@ -46,32 +42,6 @@
     "openapi": "pnpm generate:openapi && pnpm serve:openapi",
     "security-scan": "pnpm build:all && npx cdk synth --quiet -o cdk/cdk.out && checkov -d cdk/cdk.out --config-file cdk/.checkov.yaml -o json --output-file-path cdk/checkov-results.json",
     "semantic:release": "semantic-release"
-  },
-  "devDependencies": {
-    "@govuk-connect/dev": "0.0.18",
-    "@semantic-release/exec": "^7.1.0",
-    "@swc-node/register": "~1.9.1",
-    "@swc/core": "~1.15.26",
-    "@swc/helpers": "~0.5.11",
-    "@types/aws-lambda": "8.10.159",
-    "@types/k6": "^1.7.0",
-    "@types/node": "^24.10.1",
-    "@vitest/coverage-v8": "5.1.0",
-    "aws-cdk": "^2.1147.0",
-    "aws-sdk-client-mock": "^4.1.0",
-    "aws-sdk-client-mock-vitest": "^8.0.0",
-    "conventional-changelog-conventionalcommits": "^9.3.1",
-    "esbuild": "0.28.1",
-    "k6": "^0.0.0",
-    "oxfmt": "0.63.0",
-    "oxlint": "1.78.0",
-    "oxlint-tsgolint": "7.0.2001",
-    "semantic-release": "^25.0.9",
-    "ts-node": "10.9.2",
-    "tslib": "^2.3.0",
-    "typescript": "5.9.3",
-    "vite-tsconfig-paths": "6.1.1",
-    "vitest": "5.1.0"
   },
   "dependencies": {
     "@asteasolutions/zod-to-openapi": "^8.4.0",
@@ -117,14 +87,44 @@
     "yaml": "^2.8.3",
     "zod": "^4.6.7"
   },
-  "workspaces": [
-    "libs/*",
-    "cdk/*"
-  ],
+  "devDependencies": {
+    "@govuk-connect/dev": "0.0.18",
+    "@semantic-release/exec": "^7.1.0",
+    "@swc-node/register": "~1.9.1",
+    "@swc/core": "~1.15.26",
+    "@swc/helpers": "~0.5.11",
+    "@types/aws-lambda": "8.10.159",
+    "@types/k6": "^1.7.0",
+    "@types/node": "^24.10.1",
+    "@vitest/coverage-v8": "5.1.0",
+    "aws-cdk": "^2.1147.0",
+    "aws-sdk-client-mock": "^4.1.0",
+    "aws-sdk-client-mock-vitest": "^8.0.0",
+    "conventional-changelog-conventionalcommits": "^9.3.1",
+    "esbuild": "0.28.1",
+    "k6": "^0.0.0",
+    "oxfmt": "0.63.0",
+    "oxlint": "1.78.0",
+    "oxlint-tsgolint": "7.0.2001",
+    "semantic-release": "^25.0.9",
+    "ts-node": "10.9.2",
+    "tslib": "^2.3.0",
+    "typescript": "5.9.3",
+    "vite-tsconfig-paths": "6.1.1",
+    "vitest": "5.1.0"
+  },
+  "packageManager": "pnpm@10.26.1",
   "pnpm": {
     "overrides": {
       "tinypool": "^2.1.2",
       "vite": "^7.3.7"
     }
-  }
+  },
+  "once": {
+    "team": "udp",
+    "aws": {
+      "region": "eu-west-2"
+    }
+  },
+  "team": "udp"
 }

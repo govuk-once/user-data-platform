@@ -8,10 +8,7 @@ import * as signer from 'aws-cdk-lib/aws-signer';
 import { Construct } from 'constructs';
 import { Secret } from 'aws-cdk-lib/aws-secretsmanager';
 import { LambdaApiConstruct } from '../constructs/lambda-construct';
-import {
-  environmentLongNames,
-  getLogRetentionPeriod,
-} from 'cdk/constants/environment';
+import { environmentLongNames, getLogRetentionPeriod } from 'cdk/constants/environment';
 import { GovUKTag } from '@govuk-connect/tag';
 
 export interface DvlaPilotStackProps extends StackProps {
@@ -44,15 +41,10 @@ export class DvlaPilotStack extends Stack {
       signingProfile,
     } = props;
 
-    const codeSigningConfig = new lambda.CodeSigningConfig(
-      this,
-      'CodeSigningConfig',
-      {
-        signingProfiles: [signingProfile],
-        untrustedArtifactOnDeployment:
-          lambda.UntrustedArtifactOnDeployment.ENFORCE,
-      },
-    );
+    const codeSigningConfig = new lambda.CodeSigningConfig(this, 'CodeSigningConfig', {
+      signingProfiles: [signingProfile],
+      untrustedArtifactOnDeployment: lambda.UntrustedArtifactOnDeployment.ENFORCE,
+    });
 
     const purgeKeySecret = Secret.fromSecretNameV2(
       this,
@@ -60,32 +52,26 @@ export class DvlaPilotStack extends Stack {
       '/identity/dvla/pilot/purge-key',
     );
 
-    const dvlaPilotPurgeLambda = new LambdaApiConstruct(
-      this,
-      'dvlaPilotPurge',
-      {
-        developerId,
-        environment,
-        functionName: 'dvla-pilot-purge',
-        sourcePath: 'dvlaPilotPurgeLambda',
-        kmsKey,
-        dbKmsKey,
-        identityDbTable: identityTable,
-        identityDbActions: ['dynamodb:Scan', 'dynamodb:DeleteItem'],
-        environmentVariables: {
-          STACK: stackPrefix,
-          SERVICE_NAME: 'dvlaPilotPurge',
-          PURGE_KEY_SECRET_NAME: purgeKeySecret.secretName,
-          ...(dynamoDbEndpointUrl
-            ? { DYNAMODB_ENDPOINT: dynamoDbEndpointUrl }
-            : {}),
-        },
-        vpc,
-        securityGroups: lambdaSecurityGroups ? [lambdaSecurityGroups] : [],
-        logRetentionDays: getLogRetentionPeriod(environment),
-        codeSigningConfig,
+    const dvlaPilotPurgeLambda = new LambdaApiConstruct(this, 'dvlaPilotPurge', {
+      developerId,
+      environment,
+      functionName: 'dvla-pilot-purge',
+      sourcePath: 'dvlaPilotPurgeLambda',
+      kmsKey,
+      dbKmsKey,
+      identityDbTable: identityTable,
+      identityDbActions: ['dynamodb:Scan', 'dynamodb:DeleteItem'],
+      environmentVariables: {
+        STACK: stackPrefix,
+        SERVICE_NAME: 'dvlaPilotPurge',
+        PURGE_KEY_SECRET_NAME: purgeKeySecret.secretName,
+        ...(dynamoDbEndpointUrl ? { DYNAMODB_ENDPOINT: dynamoDbEndpointUrl } : {}),
       },
-    );
+      vpc,
+      securityGroups: lambdaSecurityGroups ? [lambdaSecurityGroups] : [],
+      logRetentionDays: getLogRetentionPeriod(environment),
+      codeSigningConfig,
+    });
     GovUKTag.of(dvlaPilotPurgeLambda)
       .DataClassification.OFFICIAL_SENSITIVE()
       .PII.TRUE()

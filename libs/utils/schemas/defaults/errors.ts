@@ -4,9 +4,7 @@ import z from 'zod';
 extendZodWithOpenApi(z);
 
 export const badRequestResponseSchema = z.object({
-  errorCode: z
-    .literal(400)
-    .openapi({ description: 'Bad Request Code', example: 400 }),
+  errorCode: z.literal(400).openapi({ description: 'Bad Request Code', example: 400 }),
   errorType: z
     .literal('BAD_REQUEST')
     .openapi({ description: 'Bad Request Type', example: 'BAD_REQUEST' }),
@@ -21,56 +19,44 @@ export const badRequestResponseSchema = z.object({
 });
 
 export const unauthorizedResponseSchema = z.object({
-  errorCode: z
-    .literal(401)
-    .openapi({ description: 'Unauthorized Code', example: 401 }),
+  errorCode: z.literal(401).openapi({ description: 'Unauthorized Code', example: 401 }),
   errorType: z
     .literal('UNAUTHORIZED')
     .openapi({ description: 'Unauthorized Type', example: 'UNAUTHORIZED' }),
 });
 
 export const forbiddenResponseSchema = z.object({
-  errorCode: z
-    .literal(403)
-    .openapi({ description: 'Forbidden Code', example: 403 }),
+  errorCode: z.literal(403).openapi({ description: 'Forbidden Code', example: 403 }),
   errorType: z
     .literal('FORBIDDEN')
     .openapi({ description: 'Forbidden Type', example: 'FORBIDDEN' }),
 });
 
 const baseNotFoundResponseSchema = z.object({
-  errorCode: z
-    .literal(404)
-    .openapi({ description: 'Bad Request Code', example: 404 }),
+  errorCode: z.literal(404).openapi({ description: 'Bad Request Code', example: 404 }),
   errorMessage: z.string().openapi({
     description: 'The error message',
     example: 'Record not found',
   }),
 });
 
-export const identityNotFoundResponseSchema = baseNotFoundResponseSchema.extend(
-  {
-    errorType: z.literal('IDENTITY_NOT_FOUND').openapi({
-      description: 'Identity Not Found Type',
-      example: 'IDENTITY_NOT_FOUND',
-    }),
-    serviceName: z
-      .string()
-      .openapi({ description: 'Provided service name', example: 'app' }),
-    serviceUserId: z.string().openapi({
-      description: 'Provided service user Id',
-      example: 'fb94de2f-ea1d-4f0f-8b1a-a2d1ca7c0fda',
-    }),
-  },
-);
+export const identityNotFoundResponseSchema = baseNotFoundResponseSchema.extend({
+  errorType: z.literal('IDENTITY_NOT_FOUND').openapi({
+    description: 'Identity Not Found Type',
+    example: 'IDENTITY_NOT_FOUND',
+  }),
+  serviceName: z.string().openapi({ description: 'Provided service name', example: 'app' }),
+  serviceUserId: z.string().openapi({
+    description: 'Provided service user Id',
+    example: 'fb94de2f-ea1d-4f0f-8b1a-a2d1ca7c0fda',
+  }),
+});
 
 export const dataNotFoundResponseSchema = baseNotFoundResponseSchema.extend({
   errorType: z
     .literal('DATA_NOT_FOUND')
     .openapi({ description: 'Data Not Found Type', example: 'DATA_NOT_FOUND' }),
-  serviceName: z
-    .string()
-    .openapi({ description: 'Provided service name', example: 'app' }),
+  serviceName: z.string().openapi({ description: 'Provided service name', example: 'app' }),
   serviceUserId: z.string().openapi({
     description: 'Provided service user Id',
     example: 'fb94de2f-ea1d-4f0f-8b1a-a2d1ca7c0fda',
@@ -82,12 +68,8 @@ export const dataNotFoundResponseSchema = baseNotFoundResponseSchema.extend({
 });
 
 export const conflictResponseSchema = z.object({
-  errorCode: z
-    .literal(409)
-    .openapi({ description: 'Conflict Code', example: 409 }),
-  errorType: z
-    .literal('CONFLICT')
-    .openapi({ description: 'Conflict Type', example: 'CONFLICT' }),
+  errorCode: z.literal(409).openapi({ description: 'Conflict Code', example: 409 }),
+  errorType: z.literal('CONFLICT').openapi({ description: 'Conflict Type', example: 'CONFLICT' }),
   errorMessage: z.string().openapi({
     description: ' The error message',
     example: 'Out-of-sequence update: requested-at is before last_updated',
@@ -103,9 +85,7 @@ export const conflictResponseSchema = z.object({
 });
 
 export const internalServerErrorResponseSchema = z.object({
-  errorCode: z
-    .literal(500)
-    .openapi({ description: 'Internal Server Error Code', example: 500 }),
+  errorCode: z.literal(500).openapi({ description: 'Internal Server Error Code', example: 500 }),
   errorMessage: z.string().openapi({
     description: 'The error message',
     example: 'UDP has not worked',
@@ -119,11 +99,7 @@ export const internalServerErrorResponseSchema = z.object({
 export type BadRequestResponse = z.infer<typeof badRequestResponseSchema>;
 export type UnauthorizedResponse = z.infer<typeof unauthorizedResponseSchema>;
 export type ForbiddenResponse = z.infer<typeof forbiddenResponseSchema>;
-export type IdentityNotFoundResponse = z.infer<
-  typeof identityNotFoundResponseSchema
->;
+export type IdentityNotFoundResponse = z.infer<typeof identityNotFoundResponseSchema>;
 export type DataNotFoundResponse = z.infer<typeof dataNotFoundResponseSchema>;
 export type ConflictResponse = z.infer<typeof conflictResponseSchema>;
-export type InternalServerErrorResponse = z.infer<
-  typeof internalServerErrorResponseSchema
->;
+export type InternalServerErrorResponse = z.infer<typeof internalServerErrorResponseSchema>;

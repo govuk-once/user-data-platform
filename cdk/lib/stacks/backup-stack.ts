@@ -21,10 +21,7 @@ import {
 import { Key } from 'aws-cdk-lib/aws-kms';
 import { Topic } from 'aws-cdk-lib/aws-sns';
 import { EmailSubscription } from 'aws-cdk-lib/aws-sns-subscriptions';
-import {
-  getKmsDeletionWindowInDays,
-  getRemovalPolicy,
-} from 'cdk/constants/environment';
+import { getKmsDeletionWindowInDays, getRemovalPolicy } from 'cdk/constants/environment';
 import { Construct } from 'constructs';
 import { GovUKTag } from '@govuk-connect/tag';
 
@@ -41,9 +38,7 @@ export class BackupStack extends Stack {
 
     const { developerId, environment, notificationEmail } = props;
 
-    const resourcePrefix = developerId
-      ? `${developerId}-${environment}`
-      : environment;
+    const resourcePrefix = developerId ? `${developerId}-${environment}` : environment;
 
     // ---- IAM Role -------------------
 
@@ -51,15 +46,11 @@ export class BackupStack extends Stack {
       roleName: `${resourcePrefix}-infra-backup`,
       assumedBy: new ServicePrincipal('backup.amazonaws.com'),
       managedPolicies: [
-        ManagedPolicy.fromAwsManagedPolicyName(
-          'service-role/AWSBackupServiceRolePolicyForBackup',
-        ),
+        ManagedPolicy.fromAwsManagedPolicyName('service-role/AWSBackupServiceRolePolicyForBackup'),
         ManagedPolicy.fromAwsManagedPolicyName(
           'service-role/AWSBackupServiceRolePolicyForRestores',
         ),
-        ManagedPolicy.fromAwsManagedPolicyName(
-          'AWSBackupServiceRolePolicyFors3Backup',
-        ),
+        ManagedPolicy.fromAwsManagedPolicyName('AWSBackupServiceRolePolicyFors3Backup'),
         ManagedPolicy.fromAwsManagedPolicyName('AmazonS3FullAccess'),
       ],
     });
@@ -136,9 +127,7 @@ export class BackupStack extends Stack {
     );
 
     if (notificationEmail) {
-      notificationTopic.addSubscription(
-        new EmailSubscription(notificationEmail),
-      );
+      notificationTopic.addSubscription(new EmailSubscription(notificationEmail));
     }
 
     // --- Backup Vault ---------------------------
@@ -153,10 +142,7 @@ export class BackupStack extends Stack {
             sid: 'AllowInfraBackupRole',
             effect: Effect.ALLOW,
             principals: [new ArnPrincipal(backupRole.roleArn)],
-            actions: [
-              'backup:CopyIntoBackupVault',
-              'backup:CopyFromBackupVault',
-            ],
+            actions: ['backup:CopyIntoBackupVault', 'backup:CopyFromBackupVault'],
             resources: ['*'],
           }),
         ],

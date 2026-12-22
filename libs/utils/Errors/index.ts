@@ -53,11 +53,7 @@ export class IdentityLinkingInvalidIdentitesError extends BaseUDPError {
 export class ZodValidationError extends BaseUDPError {
   public errorPaths: string[];
 
-  constructor(
-    message: string,
-    errorType: UDP_ERROR_TYPES.BAD_REQUEST,
-    errorPaths: string[],
-  ) {
+  constructor(message: string, errorType: UDP_ERROR_TYPES.BAD_REQUEST, errorPaths: string[]) {
     super(message, errorType);
     this.errorType = errorType;
     this.errorPaths = errorPaths;
@@ -86,11 +82,7 @@ export class InvalidDynamoKeyError extends BaseUDPError {
 export class EncryptionError extends BaseUDPError {
   public kmsKeyId: string;
 
-  constructor(
-    message: string,
-    errorType: UDP_ERROR_TYPES.INTERNAL_SERVER_ERROR,
-    kmsKeyId: string,
-  ) {
+  constructor(message: string, errorType: UDP_ERROR_TYPES.INTERNAL_SERVER_ERROR, kmsKeyId: string) {
     super(message, errorType);
     this.kmsKeyId = kmsKeyId;
     this.name = 'EncryptionError';

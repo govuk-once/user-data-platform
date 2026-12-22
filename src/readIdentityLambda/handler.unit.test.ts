@@ -45,9 +45,7 @@ const URN = 'urn:udp.gov.uk:token';
 // const unavailable = () =>
 //   new IdxRequestError('IDX returned 503', 'op', { statusCode: 503 });
 
-const event = (
-  overrides: Partial<APIGatewayProxyEventV2>,
-): APIGatewayProxyEventV2 =>
+const event = (overrides: Partial<APIGatewayProxyEventV2>): APIGatewayProxyEventV2 =>
   ({
     headers: { 'content-type': 'application/json' },
     requestContext: {} as any,

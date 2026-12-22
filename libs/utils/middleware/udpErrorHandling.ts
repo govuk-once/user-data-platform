@@ -20,9 +20,7 @@ import {
 
 type APIGatewayRequest = Request<APIGatewayProxyEventV2, object, Error>;
 
-export function udpErrorHandling(
-  logger: Logger,
-): MiddlewareObj<APIGatewayProxyEventV2> {
+export function udpErrorHandling(logger: Logger): MiddlewareObj<APIGatewayProxyEventV2> {
   return {
     onError: (request: APIGatewayRequest) => {
       if (request.response !== undefined) {

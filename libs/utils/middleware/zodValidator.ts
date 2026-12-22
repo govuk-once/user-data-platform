@@ -29,11 +29,7 @@ type APIGatewayRequest = Request<APIGatewayProxyEventV2, object, Error>;
 const formatZodValidationError = (error: ZodError): ZodValidationError => {
   const errorMessage = 'Validation Errors';
   const errorPaths = error.issues.map((issue) => issue.path.join('.'));
-  return new ZodValidationError(
-    errorMessage,
-    UDP_ERROR_TYPES.BAD_REQUEST,
-    errorPaths,
-  );
+  return new ZodValidationError(errorMessage, UDP_ERROR_TYPES.BAD_REQUEST, errorPaths);
 };
 
 const getValidationSchemas = (lambdaName: string): ZodValidatorOptions => {
@@ -81,23 +77,21 @@ export function zodValidator(
         }
         if (schemas.headers) {
           const normalizedHeader: Record<string, string | undefined> = {};
-          for (const [key, value] of Object.entries(
-            request.event.headers ?? {},
-          )) {
+          for (const [key, value] of Object.entries(request.event.headers ?? {})) {
             normalizedHeader[key.toLowerCase()] = value;
           }
-          request.event.headers = schemas.headers.parse(
-            normalizedHeader,
-          ) as Record<string, string | undefined>;
+          request.event.headers = schemas.headers.parse(normalizedHeader) as Record<
+            string,
+            string | undefined
+          >;
         }
         if (schemas.body) {
           request.event.body = schemas.body.parse(request.event.body) as string;
         }
         if (schemas.queryStringParameters) {
-          request.event.queryStringParameters =
-            schemas.queryStringParameters.parse(
-              request.event.queryStringParameters ?? {},
-            ) as Record<string, string | undefined>;
+          request.event.queryStringParameters = schemas.queryStringParameters.parse(
+            request.event.queryStringParameters ?? {},
+          ) as Record<string, string | undefined>;
         }
       } catch (error) {
         if (error instanceof ZodError) {
@@ -110,10 +104,7 @@ export function zodValidator(
 
         const errorMessage = (error as Error).message;
         logger.error(errorMessage);
-        throw new BaseUDPError(
-          errorMessage,
-          UDP_ERROR_TYPES.INTERNAL_SERVER_ERROR,
-        );
+        throw new BaseUDPError(errorMessage, UDP_ERROR_TYPES.INTERNAL_SERVER_ERROR);
       }
     },
     after: (request: APIGatewayRequest) => {
@@ -138,10 +129,7 @@ export function zodValidator(
 
         const errorMessage = (error as Error).message;
         logger.error(errorMessage);
-        throw new BaseUDPError(
-          (error as Error).message,
-          UDP_ERROR_TYPES.INTERNAL_SERVER_ERROR,
-        );
+        throw new BaseUDPError((error as Error).message, UDP_ERROR_TYPES.INTERNAL_SERVER_ERROR);
       }
     },
   };

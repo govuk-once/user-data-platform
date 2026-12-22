@@ -43,12 +43,7 @@ export class MonitoringStack extends Stack {
   constructor(scope: Construct, id: string, props: MonitorStackProps) {
     super(scope, id, props);
 
-    const {
-      developerId,
-      environment,
-      notificationEmails = [],
-      stackPrefix,
-    } = props;
+    const { developerId, environment, notificationEmails = [], stackPrefix } = props;
 
     const inventory = this.loadMonitoringInventory();
 
@@ -60,21 +55,13 @@ export class MonitoringStack extends Stack {
       lambda.Function.fromFunctionName(this, `MonitoredLambda-${name}`, name),
     );
 
-    const resourcePrefix = developerId
-      ? `${developerId}-${environment}`
-      : environment;
+    const resourcePrefix = developerId ? `${developerId}-${environment}` : environment;
 
-    const apiName = developerId
-      ? `${developerId}-api-${environment}`
-      : `api-${environment}`;
+    const apiName = developerId ? `${developerId}-api-${environment}` : `api-${environment}`;
 
     const kmsKeyPrefix = developerId ? `${developerId}-` : '';
     const kmsKeyAlias = `${kmsKeyPrefix}encryption-${environment}`;
-    const kmsKey = kms.Alias.fromAliasName(
-      this,
-      'EncryptionKey',
-      `alias/${kmsKeyAlias}`,
-    );
+    const kmsKey = kms.Alias.fromAliasName(this, 'EncryptionKey', `alias/${kmsKeyAlias}`);
 
     this.criticalTopic = new sns.Topic(this, 'CriticalTopic', {
       topicName: `${resourcePrefix}-critical-alarms`,
@@ -106,15 +93,11 @@ export class MonitoringStack extends Stack {
     });
 
     for (const email of notificationEmails) {
-      new sns.Subscription(
-        this,
-        `Email-${email.replace(/[^a-zA-Z0-9]/g, '')}`,
-        {
-          topic: this.criticalTopic,
-          protocol: sns.SubscriptionProtocol.EMAIL,
-          endpoint: email,
-        },
-      );
+      new sns.Subscription(this, `Email-${email.replace(/[^a-zA-Z0-9]/g, '')}`, {
+        topic: this.criticalTopic,
+        protocol: sns.SubscriptionProtocol.EMAIL,
+        endpoint: email,
+      });
     }
 
     if (!developerId) {
@@ -127,9 +110,7 @@ export class MonitoringStack extends Stack {
       try {
         monitoringConfig = JSON.parse(ssmValue);
       } catch {
-        console.log(
-          'JSON.parse(monitoringConfig) error externalConsumers in MonitoringStack',
-        );
+        console.log('JSON.parse(monitoringConfig) error externalConsumers in MonitoringStack');
       }
 
       if (monitoringConfig.pagerDutyUrl) {
@@ -204,10 +185,7 @@ export class MonitoringStack extends Stack {
       alarmName: `${table.tableName}-dynamo-write-throttled`,
       alarmDescription: 'Dynamodb write requests are being throttled',
       metric: table.metricThrottledRequestsForOperations({
-        operations: [
-          dynamodb.Operation.PUT_ITEM,
-          dynamodb.Operation.UPDATE_ITEM,
-        ],
+        operations: [dynamodb.Operation.PUT_ITEM, dynamodb.Operation.UPDATE_ITEM],
         period: Duration.minutes(1),
         statistic: 'Sum',
       }),
@@ -286,11 +264,7 @@ export class MonitoringStack extends Stack {
     });
   }
 
-  private createApiGatewayAlarms(
-    apiName: string,
-    stage: string,
-    resourcePrefix: string,
-  ): void {
+  private createApiGatewayAlarms(apiName: string, stage: string, resourcePrefix: string): void {
     const errorRateMatric = new cloudwatch.MathExpression({
       expression: '(errors / requests) * 100',
       usingMetrics: {
@@ -438,13 +412,9 @@ export class MonitoringStack extends Stack {
     stage: string,
     lambdas: lambda.IFunction[],
   ): cloudwatch.Dashboard {
-    const perfDashboard = new cloudwatch.Dashboard(
-      this,
-      'PerformanceDashboard',
-      {
-        dashboardName: `${resourcePrefix}-performance`,
-      },
-    );
+    const perfDashboard = new cloudwatch.Dashboard(this, 'PerformanceDashboard', {
+      dashboardName: `${resourcePrefix}-performance`,
+    });
 
     const lambdaEntries = lambdas.map((fn) => ({
       fn,
@@ -714,19 +684,13 @@ export class MonitoringStack extends Stack {
           title: `${title}-Dynamo - Throttled Requests`,
           left: [
             table.metricThrottledRequestsForOperations({
-              operations: [
-                dynamodb.Operation.GET_ITEM,
-                dynamodb.Operation.QUERY,
-              ],
+              operations: [dynamodb.Operation.GET_ITEM, dynamodb.Operation.QUERY],
               period: Duration.minutes(1),
               statistic: 'Sum',
               label: 'Read Throttles',
             }),
             table.metricThrottledRequestsForOperations({
-              operations: [
-                dynamodb.Operation.PUT_ITEM,
-                dynamodb.Operation.UPDATE_ITEM,
-              ],
+              operations: [dynamodb.Operation.PUT_ITEM, dynamodb.Operation.UPDATE_ITEM],
               period: Duration.minutes(1),
               statistic: 'Sum',
               label: 'Write Throttles',
@@ -827,10 +791,7 @@ export class MonitoringStack extends Stack {
   private warningAlarm(id: string, props: cloudwatch.AlarmProps): void {
     const alarm = new cloudwatch.Alarm(this, id, {
       ...props,
-      alarmName: this.routing.alarmName(
-        props.alarmName ?? id,
-        AlarmSeverity.Warning,
-      ),
+      alarmName: this.routing.alarmName(props.alarmName ?? id, AlarmSeverity.Warning),
     });
     this.routing.route(alarm, AlarmSeverity.Warning);
   }
@@ -847,9 +808,7 @@ export class MonitoringStack extends Stack {
       return { lambdaNames: [], tableNames: [] };
     }
 
-    return JSON.parse(
-      fs.readFileSync(inventoryPath, 'utf8'),
-    ) as MonitoringInventory;
+    return JSON.parse(fs.readFileSync(inventoryPath, 'utf8')) as MonitoringInventory;
   }
 
   private formatResource(resourceName: string): string {

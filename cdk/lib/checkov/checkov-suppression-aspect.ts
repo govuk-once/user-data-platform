@@ -44,9 +44,7 @@ export class CheckovSuppressionAspect implements IAspect {
 
   private isCdkInternal(node: CfnResource): boolean {
     const path = node.node.path;
-    return CheckovSuppressionAspect.CDK_INTERNAL.some((frag) =>
-      path.includes(frag),
-    );
+    return CheckovSuppressionAspect.CDK_INTERNAL.some((frag) => path.includes(frag));
   }
 
   private skipsFor(node: CfnResource): Skip[] {
@@ -59,8 +57,7 @@ export class CheckovSuppressionAspect implements IAspect {
           ? [
               {
                 id: 'CKV_AWS_115',
-                comment:
-                  'CDK-internal provider lambda - cannot set reserved concurrency',
+                comment: 'CDK-internal provider lambda - cannot set reserved concurrency',
               },
               {
                 id: 'CKV_AWS_116',

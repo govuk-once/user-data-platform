@@ -71,10 +71,7 @@ describe('EncryptionService', () => {
         undefinedField: undefined,
       };
 
-      const result = await service.encryptFields(data, [
-        'undefinedField',
-        'nullField',
-      ]);
+      const result = await service.encryptFields(data, ['undefinedField', 'nullField']);
 
       expect(result.__dataKey).toBe(mockEncryptedKey.toString('base64'));
       expect(result.nullField).toBe(null);
@@ -90,8 +87,9 @@ describe('EncryptionService', () => {
         data: 'string',
       };
 
-      const encrypted: typeof data & { __dataKey: string } =
-        await service.encryptFields(data, ['data']);
+      const encrypted: typeof data & { __dataKey: string } = await service.encryptFields(data, [
+        'data',
+      ]);
       const decrypted = await service.decryptFields(encrypted, ['data']);
 
       expect(decrypted).toEqual(data);
@@ -105,8 +103,9 @@ describe('EncryptionService', () => {
         data: { test: 'test' },
       };
 
-      const encrypted: typeof data & { __dataKey: string } =
-        await service.encryptFields(data, ['data']);
+      const encrypted: typeof data & { __dataKey: string } = await service.encryptFields(data, [
+        'data',
+      ]);
       const decrypted = await service.decryptFields(encrypted, ['data']);
 
       expect(decrypted).toEqual(data);
@@ -120,10 +119,9 @@ describe('EncryptionService', () => {
         data: { test: 'test' },
       };
 
-      const decrypted = await service.decryptFields(
-        data as typeof data & { __dataKey: string },
-        ['data'],
-      );
+      const decrypted = await service.decryptFields(data as typeof data & { __dataKey: string }, [
+        'data',
+      ]);
 
       expect(decrypted).toEqual(data);
       expect('__dataKey' in decrypted).toBe(false);
@@ -137,24 +135,18 @@ describe('EncryptionService', () => {
           .map((line) => JSON.parse(line));
 
       it('emits a DecryptionFailure metric and rethrows when the auth tag check fails', async () => {
-        const stdoutSpy = vi
-          .spyOn(process.stdout, 'write')
-          .mockImplementation(() => true);
+        const stdoutSpy = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
         const encrypted = await service.encryptFields(
           { pk: '123', sk: 'topics', data: { test: 'test' } },
           ['data'],
         );
-        const tampered = Buffer.from(
-          encrypted.data as unknown as string,
-          'base64',
-        );
+        const tampered = Buffer.from(encrypted.data as unknown as string, 'base64');
         tampered[tampered.length - 1] ^= 0xff;
 
         await expect(
-          service.decryptFields(
-            { ...encrypted, data: tampered.toString('base64') } as never,
-            ['data'],
-          ),
+          service.decryptFields({ ...encrypted, data: tampered.toString('base64') } as never, [
+            'data',
+          ]),
         ).rejects.toThrow();
 
         const [metric] = emittedMetrics(stdoutSpy);
@@ -165,9 +157,7 @@ describe('EncryptionService', () => {
       });
 
       it('emits a DecryptionFailure metric and rethrows when KMS cannot decrypt the data key', async () => {
-        const stdoutSpy = vi
-          .spyOn(process.stdout, 'write')
-          .mockImplementation(() => true);
+        const stdoutSpy = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
         const encrypted = await service.encryptFields(
           { pk: '123', sk: 'topics', data: { test: 'test' } },
           ['data'],
@@ -177,9 +167,7 @@ describe('EncryptionService', () => {
         });
         sendMock.mockRejectedValueOnce(kmsError);
 
-        await expect(service.decryptFields(encrypted, ['data'])).rejects.toBe(
-          kmsError,
-        );
+        await expect(service.decryptFields(encrypted, ['data'])).rejects.toBe(kmsError);
 
         const [metric] = emittedMetrics(stdoutSpy);
         expect(metric.decryptStage).toBe('kms');
@@ -188,9 +176,7 @@ describe('EncryptionService', () => {
       });
 
       it('does not emit a metric on a successful decrypt', async () => {
-        const stdoutSpy = vi
-          .spyOn(process.stdout, 'write')
-          .mockImplementation(() => true);
+        const stdoutSpy = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
         const encrypted = await service.encryptFields(
           { pk: '123', sk: 'topics', data: { test: 'test' } },
           ['data'],

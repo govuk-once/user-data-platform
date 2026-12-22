@@ -254,8 +254,12 @@ function compare(from, to, { fromDeployed = false } = {}) {
       continue;
     }
 
-    if (!fromDeployed && (a.terminationProtection !== b.terminationProtection)) {
-      add('review', name, `termination protection ${a.terminationProtection} → ${b.terminationProtection}`);
+    if (!fromDeployed && a.terminationProtection !== b.terminationProtection) {
+      add(
+        'review',
+        name,
+        `termination protection ${a.terminationProtection} → ${b.terminationProtection}`,
+      );
     }
     if (!fromDeployed && norm(a.tags) !== norm(b.tags)) add('review', name, 'stack tags changed');
 
@@ -267,7 +271,8 @@ function compare(from, to, { fromDeployed = false } = {}) {
       const stateful = STATEFUL.has(r.Type);
       if (r.Type === 'AWS::Lambda::Version' && retained(r)) continue;
       if (stateful && !retained(r)) add('block', name, `**deletes** ${r.Type} \`${r.id}\``);
-      else if (stateful) add('review', name, `removes ${r.Type} \`${r.id}\` (retained: orphaned, not deleted)`);
+      else if (stateful)
+        add('review', name, `removes ${r.Type} \`${r.id}\` (retained: orphaned, not deleted)`);
       else add('review', name, `removes ${r.Type} \`${r.id}\``);
     }
     for (const [key, r] of toResources) {
@@ -284,16 +289,25 @@ function compare(from, to, { fromDeployed = false } = {}) {
       }
       if (r.Type === 'AWS::Lambda::Version' && old.id !== r.id) lambdaVersions++;
       if (norm(relevant(old)) === norm(relevant(r))) {
-        if (r.Type === 'AWS::Lambda::Function' && JSON.stringify(old.Properties?.Code) !== JSON.stringify(r.Properties?.Code)) {
+        if (
+          r.Type === 'AWS::Lambda::Function' &&
+          JSON.stringify(old.Properties?.Code) !== JSON.stringify(r.Properties?.Code)
+        ) {
           lambdaCode++;
         }
         continue;
       }
       if (fromDeployed) continue; // left to cdk diff, which knows what replaces
       const keys = changedKeys(old, r);
-      const onlyCode = r.Type === 'AWS::Lambda::Function' && keys.every((k) => k === 'Properties.Code');
+      const onlyCode =
+        r.Type === 'AWS::Lambda::Function' && keys.every((k) => k === 'Properties.Code');
       if (onlyCode) lambdaCode++;
-      else add('review', name, `changes ${r.Type} \`${r.id}\`: ${keys.join(', ') || 'see the cdk diff'}`);
+      else
+        add(
+          'review',
+          name,
+          `changes ${r.Type} \`${r.id}\`: ${keys.join(', ') || 'see the cdk diff'}`,
+        );
     }
 
     // Exports: removing or changing one another stack imports fails the deploy.
@@ -304,24 +318,39 @@ function compare(from, to, { fromDeployed = false } = {}) {
     const fromExports = fromDeployed ? a.exports : templateExports(a.template).exports;
     for (const [exportName, before] of fromExports) {
       const after = toExports.exports.get(exportName);
-      const valueChanged =
-        after && !fromDeployed && norm(before.value) !== norm(after.value);
+      const valueChanged = after && !fromDeployed && norm(before.value) !== norm(after.value);
       if (after && !valueChanged) continue;
       const what = after ? 'changes the value of' : 'removes';
       const importers = importersOf(exportName);
-      if (importers === null) add('review', name, `${what} export \`${exportName}\` (importers not checked)`);
+      if (importers === null)
+        add('review', name, `${what} export \`${exportName}\` (importers not checked)`);
       else if (importers.length > 0) {
-        add('block', name, `${what} export \`${exportName}\`, imported by ${importers.join(', ')}: the deploy would fail`);
+        add(
+          'block',
+          name,
+          `${what} export \`${exportName}\`, imported by ${importers.join(', ')}: the deploy would fail`,
+        );
       } else add('review', name, `${what} export \`${exportName}\` (not imported anywhere)`);
     }
     if (!fromDeployed) {
       for (const section of ['Parameters', 'Conditions', 'Mappings', 'Rules']) {
-        if (norm(a.template[section]) !== norm(b.template[section])) add('review', name, `${section} changed`);
+        if (norm(a.template[section]) !== norm(b.template[section]))
+          add('review', name, `${section} changed`);
       }
     }
   }
-  if (lambdaCode) findings.push({ level: 'info', stack: '', text: `Lambda code changes in ${lambdaCode} function(s)` });
-  if (lambdaVersions) findings.push({ level: 'info', stack: '', text: `${lambdaVersions} Lambda version(s) published` });
+  if (lambdaCode)
+    findings.push({
+      level: 'info',
+      stack: '',
+      text: `Lambda code changes in ${lambdaCode} function(s)`,
+    });
+  if (lambdaVersions)
+    findings.push({
+      level: 'info',
+      stack: '',
+      text: `${lambdaVersions} Lambda version(s) published`,
+    });
   return findings;
 }
 
@@ -333,7 +362,9 @@ function replacementsIn(file) {
   for (const line of fs.readFileSync(file, 'utf8').split('\n')) {
     const header = line.match(/^Stack (\S+)/);
     if (header) stack = header[1];
-    const resource = line.match(/^\[[~+-]\] (AWS::\S+|Custom::\S+) .*\b(replace|may be replaced)\s*$/);
+    const resource = line.match(
+      /^\[[~+-]\] (AWS::\S+|Custom::\S+) .*\b(replace|may be replaced)\s*$/,
+    );
     if (resource) found.push({ stack, type: resource[1], line: line.trim() });
   }
   return found;
@@ -382,12 +413,18 @@ if (!args.offline) {
   }
   for (const [name, stack] of deployed.stacks) {
     if (!/_COMPLETE$/.test(stack.status) || /ROLLBACK_COMPLETE$|DELETE/.test(stack.status)) {
-      deployFindings.push({ level: 'review', stack: name, text: `stack status is ${stack.status}` });
+      deployFindings.push({
+        level: 'review',
+        stack: name,
+        text: `stack status is ${stack.status}`,
+      });
     }
   }
 
   const headReplacements = replacementsIn(args['head-diff']);
-  const baseReplacements = new Set(replacementsIn(args['base-diff']).map((r) => `${r.stack}|${r.line}`));
+  const baseReplacements = new Set(
+    replacementsIn(args['base-diff']).map((r) => `${r.stack}|${r.line}`),
+  );
   for (const r of headReplacements) {
     deployFindings.push({
       level: STATEFUL.has(r.type) ? 'block' : 'review',

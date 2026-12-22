@@ -7,12 +7,7 @@ import {
   UpdateCommand,
 } from '@aws-sdk/lib-dynamodb';
 import { DescribeTableCommand } from '@aws-sdk/client-dynamodb';
-import {
-  DataRecordNotFoundError,
-  Logger,
-  OutOfSequenceError,
-  UDP_ERROR_TYPES,
-} from '@libs/utils';
+import { DataRecordNotFoundError, Logger, OutOfSequenceError, UDP_ERROR_TYPES } from '@libs/utils';
 import {
   DataInput,
   DynamoDBDataEntity,
@@ -98,11 +93,7 @@ export class DynamoDbDataService {
       throw this.notFound(identity, resourcePath);
     }
 
-    if (
-      requestedAt &&
-      existing.last_updated &&
-      existing.last_updated >= requestedAt
-    ) {
+    if (requestedAt && existing.last_updated && existing.last_updated >= requestedAt) {
       throw new OutOfSequenceError(
         `Out of sequence update: requested at ${requestedAt} is before last_updated ${existing.last_updated}`,
         UDP_ERROR_TYPES.CONFLICT,
@@ -116,10 +107,7 @@ export class DynamoDbDataService {
     return this.update(identity.udpId, resourcePath, merged, requestedAt);
   }
 
-  public async deleteByKey(
-    identity: IdentityRecordEntity,
-    resourcePath: string,
-  ) {
+  public async deleteByKey(identity: IdentityRecordEntity, resourcePath: string) {
     try {
       await this.client.send(
         new DeleteCommand({
@@ -149,9 +137,7 @@ export class DynamoDbDataService {
           KeyConditionExpression: 'pk = :pk',
           ExpressionAttributeValues: { ':pk': udpId },
           Select: 'COUNT',
-          ...(exclusiveStartKey
-            ? { ExclusiveStartKey: exclusiveStartKey }
-            : {}),
+          ...(exclusiveStartKey ? { ExclusiveStartKey: exclusiveStartKey } : {}),
         }),
       );
       total += response.Count ?? 0;
@@ -199,9 +185,7 @@ export class DynamoDbDataService {
           TableName: this.tableName,
           KeyConditionExpression: 'pk = :pk',
           ExpressionAttributeValues: { ':pk': udpId },
-          ...(exclusiveStartKey
-            ? { ExclusiveStartKey: exclusiveStartKey }
-            : {}),
+          ...(exclusiveStartKey ? { ExclusiveStartKey: exclusiveStartKey } : {}),
         }),
       );
 
@@ -218,10 +202,7 @@ export class DynamoDbDataService {
     return items;
   }
 
-  private async findByKey(
-    pk: string,
-    sk: string,
-  ): Promise<DynamoDBDataEntity | null> {
+  private async findByKey(pk: string, sk: string): Promise<DynamoDBDataEntity | null> {
     const response = await this.client.send(
       new GetCommand({ TableName: this.tableName, Key: { pk, sk } }),
     );
@@ -240,10 +221,7 @@ export class DynamoDbDataService {
     lastUpdated?: string,
   ): Promise<DynamoDBDataEntity | null> {
     const stored = this.encryption
-      ? await this.encryption.service.encryptFields(
-          { data },
-          this.encryption.dataFields,
-        )
+      ? await this.encryption.service.encryptFields({ data }, this.encryption.dataFields)
       : { data };
 
     try {
@@ -260,9 +238,7 @@ export class DynamoDbDataService {
       const expressionAttributeValues: Record<string, unknown> = {
         ':data': (stored as Record<string, unknown>).data,
         ':flag': true,
-        ...(this.encryption
-          ? { ':dataKey': (stored as Record<string, unknown>).__dataKey }
-          : {}),
+        ...(this.encryption ? { ':dataKey': (stored as Record<string, unknown>).__dataKey } : {}),
       };
 
       if (lastUpdated) {
@@ -283,10 +259,7 @@ export class DynamoDbDataService {
         }),
       );
 
-      return decryptItem<DynamoDBDataEntity>(
-        response.Attributes ?? {},
-        this.encryption,
-      );
+      return decryptItem<DynamoDBDataEntity>(response.Attributes ?? {}, this.encryption);
     } catch (error) {
       if (error.name === 'ConditionalCheckFailedException') {
         return null;

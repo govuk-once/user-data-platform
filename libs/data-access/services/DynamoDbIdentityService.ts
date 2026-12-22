@@ -147,11 +147,7 @@ export class DynamoDBIdentityService {
     return deletedCount;
   }
 
-  public async getLinkedIdentity(
-    serviceName: string,
-    serviceId: string,
-    requiredService: string,
-  ) {
+  public async getLinkedIdentity(serviceName: string, serviceId: string, requiredService: string) {
     const identity = await this.getByServiceId(serviceName, serviceId);
     const linked = await this.queryLinked(identity.udpId, requiredService);
 
@@ -174,9 +170,7 @@ export class DynamoDBIdentityService {
     const identity = await this.getByServiceId(serviceName, serviceId);
     const identities = await this.queryBySk(identity.udpId);
     const linkedServices = identities
-      .filter(
-        (identity) => !identity.ttl || identity.ttl >= this.getCurrentTTL(),
-      )
+      .filter((identity) => !identity.ttl || identity.ttl >= this.getCurrentTTL())
       .map((identity) => ({
         serviceName: identity.serviceName,
         ...(identity.ttl !== undefined && { ttl: identity.ttl }),

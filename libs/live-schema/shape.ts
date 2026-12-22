@@ -3,14 +3,7 @@
  * Only types are recorded - never values - so a shape is safe to store
  * outside the encrypted data table.
  */
-export type JsonType =
-  | 'string'
-  | 'number'
-  | 'integer'
-  | 'boolean'
-  | 'null'
-  | 'object'
-  | 'array';
+export type JsonType = 'string' | 'number' | 'integer' | 'boolean' | 'null' | 'object' | 'array';
 
 export interface JsonSchema {
   type?: JsonType | JsonType[];
@@ -23,8 +16,7 @@ export interface JsonSchema {
 export const JSON_SCHEMA_DIALECT = 'http://json-schema.org/draft-07/schema#';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
-const DATE_TIME =
-  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/;
+const DATE_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/;
 
 const stringFormat = (value: string): string | undefined => {
   if (DATE.test(value)) return 'date';
@@ -41,14 +33,10 @@ const typesOf = (schema: JsonSchema): JsonType[] => {
 const byString = (a: string, b: string) => a.localeCompare(b, 'en');
 
 /** Collapses a type list to its canonical form: sorted, de-duplicated. */
-const normaliseTypes = (
-  types: JsonType[],
-): JsonType | JsonType[] | undefined => {
+const normaliseTypes = (types: JsonType[]): JsonType | JsonType[] | undefined => {
   const unique = [...new Set(types)];
   // `integer` is a subset of `number`; once both are seen keep the wider one.
-  const widened = unique.includes('number')
-    ? unique.filter((t) => t !== 'integer')
-    : unique;
+  const widened = unique.includes('number') ? unique.filter((t) => t !== 'integer') : unique;
   widened.sort(byString);
   if (widened.length === 0) return undefined;
   return widened.length === 1 ? widened[0] : widened;
@@ -61,9 +49,7 @@ export const inferSchema = (value: unknown): JsonSchema => {
   if (Array.isArray(value)) {
     const items = value
       .map(inferSchema)
-      .reduce<
-        JsonSchema | undefined
-      >((acc, s) => (acc ? mergeSchemas(acc, s) : s), undefined);
+      .reduce<JsonSchema | undefined>((acc, s) => (acc ? mergeSchemas(acc, s) : s), undefined);
     return items ? { type: 'array', items } : { type: 'array' };
   }
 
@@ -82,9 +68,7 @@ export const inferSchema = (value: unknown): JsonSchema => {
       );
       return {
         type: 'object',
-        properties: Object.fromEntries(
-          entries.map(([k, v]) => [k, inferSchema(v)]),
-        ),
+        properties: Object.fromEntries(entries.map(([k, v]) => [k, inferSchema(v)])),
         required: entries.map(([k]) => k),
       };
     }
@@ -102,28 +86,16 @@ const mergeFormat = (a: JsonSchema, b: JsonSchema): string | undefined => {
 };
 
 /** Merges two optional sub-schemas; a one-sided one is carried over canonicalised. */
-const mergeOptional = (
-  left?: JsonSchema,
-  right?: JsonSchema,
-): JsonSchema | undefined => {
+const mergeOptional = (left?: JsonSchema, right?: JsonSchema): JsonSchema | undefined => {
   if (left && right) return mergeSchemas(left, right);
   const only = left ?? right;
   return only && canonicalise(only);
 };
 
-const mergeProperties = (
-  a: JsonSchema,
-  b: JsonSchema,
-): Record<string, JsonSchema> => {
-  const keys = new Set([
-    ...Object.keys(a.properties ?? {}),
-    ...Object.keys(b.properties ?? {}),
-  ]);
+const mergeProperties = (a: JsonSchema, b: JsonSchema): Record<string, JsonSchema> => {
+  const keys = new Set([...Object.keys(a.properties ?? {}), ...Object.keys(b.properties ?? {})]);
   return Object.fromEntries(
-    [...keys].map((key) => [
-      key,
-      mergeOptional(a.properties?.[key], b.properties?.[key])!,
-    ]),
+    [...keys].map((key) => [key, mergeOptional(a.properties?.[key], b.properties?.[key])!]),
   );
 };
 
@@ -167,18 +139,14 @@ export const mergeSchemas = (a: JsonSchema, b: JsonSchema): JsonSchema => {
 };
 
 /** Returns a copy with sorted keys, types and `required`, for stable comparison. */
-export const canonicalise = (schema: JsonSchema): JsonSchema =>
-  mergeSchemas(schema, {});
+export const canonicalise = (schema: JsonSchema): JsonSchema => mergeSchemas(schema, {});
 
 const stableStringify = (value: unknown): string => {
   if (Array.isArray(value)) return `[${value.map(stableStringify).join(',')}]`;
   if (value && typeof value === 'object') {
     const entries = Object.keys(value)
       .sort(byString)
-      .map(
-        (k) =>
-          `${JSON.stringify(k)}:${stableStringify((value as Record<string, unknown>)[k])}`,
-      );
+      .map((k) => `${JSON.stringify(k)}:${stableStringify((value as Record<string, unknown>)[k])}`);
     return `{${entries.join(',')}}`;
   }
   return JSON.stringify(value);

@@ -10,13 +10,9 @@ import {
 
 import { ServiceFactory } from '@libs/data-access';
 
-const { TABLE_NAME, IDENTITY_TABLE_NAME } = requireEnvVars(
-  'TABLE_NAME',
-  'IDENTITY_TABLE_NAME',
-);
+const { TABLE_NAME, IDENTITY_TABLE_NAME } = requireEnvVars('TABLE_NAME', 'IDENTITY_TABLE_NAME');
 
-const { STACK: stack, SERVICE_NAME: serviceName = 'udpDsarRequest' } =
-  process.env;
+const { STACK: stack, SERVICE_NAME: serviceName = 'udpDsarRequest' } = process.env;
 
 const tracer = getTracer({ serviceName });
 const logger = getLogger({

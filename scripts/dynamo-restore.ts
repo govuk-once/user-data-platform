@@ -119,9 +119,7 @@ async function getTableStatus(
   tableName: string,
 ): Promise<{ status: string; itemCount: number }> {
   try {
-    const result = await dynamo.send(
-      new DescribeTableCommand({ TableName: tableName }),
-    );
+    const result = await dynamo.send(new DescribeTableCommand({ TableName: tableName }));
     return {
       status: result.Table?.TableStatus ?? 'UNKNOWN',
       itemCount: result.Table?.ItemCount ?? 0,
@@ -134,10 +132,7 @@ async function getTableStatus(
   }
 }
 
-async function waitForTable(
-  dynamo: DynamoDBClient,
-  tableName: string,
-): Promise<void> {
+async function waitForTable(dynamo: DynamoDBClient, tableName: string): Promise<void> {
   console.log(`Waiting for table '${tableName}' to become ACTIVE...`);
   let elapsed = 0;
 
@@ -154,22 +149,15 @@ async function waitForTable(
     elapsed += POLL_INTERVAL_MS;
   }
 
-  throw new Error(
-    `Timed out waiting for table '${tableName}' to become ACTIVE`,
-  );
+  throw new Error(`Timed out waiting for table '${tableName}' to become ACTIVE`);
 }
 
-async function waitForRestoreJob(
-  backupClient: BackupClient,
-  jobId: string,
-): Promise<void> {
+async function waitForRestoreJob(backupClient: BackupClient, jobId: string): Promise<void> {
   console.log(`Waiting for restore job '${jobId}' to complete...`);
   let elapsed = 0;
 
   while (elapsed < MAX_WAIT_MS) {
-    const result = await backupClient.send(
-      new DescribeRestoreJobCommand({ RestoreJobId: jobId }),
-    );
+    const result = await backupClient.send(new DescribeRestoreJobCommand({ RestoreJobId: jobId }));
     const status = result.Status ?? 'UNKNOWN';
 
     if (status === 'COMPLETED') {
@@ -178,9 +166,7 @@ async function waitForRestoreJob(
     }
 
     if (['FAILED', 'ABORTED'].includes(status)) {
-      throw new Error(
-        `Restore job ${status}: ${result.StatusMessage ?? 'no details'}`,
-      );
+      throw new Error(`Restore job ${status}: ${result.StatusMessage ?? 'no details'}`);
     }
 
     console.log(`  Status: ${status} (${Math.round(elapsed / 1000)}s elapsed)`);
@@ -193,10 +179,7 @@ async function waitForRestoreJob(
 
 // ── PITR Restore ────────────────────────────────────────────────────────────
 
-async function restorePitr(
-  dynamo: DynamoDBClient,
-  config: Config,
-): Promise<void> {
+async function restorePitr(dynamo: DynamoDBClient, config: Config): Promise<void> {
   console.log('Starting PITR restore...');
 
   const backupsResult = await dynamo.send(
@@ -205,8 +188,7 @@ async function restorePitr(
     }),
   );
 
-  const pitrDesc =
-    backupsResult.ContinuousBackupsDescription?.PointInTimeRecoveryDescription;
+  const pitrDesc = backupsResult.ContinuousBackupsDescription?.PointInTimeRecoveryDescription;
 
   if (pitrDesc?.PointInTimeRecoveryStatus !== 'ENABLED') {
     throw new Error(`PITR is not enabled on table '${config.sourceTable}'`);
@@ -242,9 +224,7 @@ async function restoreFromBackup(
   const envPrefix = config.vault.replace(/-backup-vault$/, '');
   const roleName = `${envPrefix}-infra-backup`;
 
-  const roleResult = await iamClient.send(
-    new GetRoleCommand({ RoleName: roleName }),
-  );
+  const roleResult = await iamClient.send(new GetRoleCommand({ RoleName: roleName }));
   const roleArn = roleResult.Role?.Arn;
 
   if (!roleArn) {
@@ -303,10 +283,7 @@ async function main(): Promise<void> {
   console.log('');
 
   // Check for existing restored table
-  const { status: existingStatus } = await getTableStatus(
-    dynamo,
-    config.restoredTable,
-  );
+  const { status: existingStatus } = await getTableStatus(dynamo, config.restoredTable);
 
   if (existingStatus !== 'NOT_FOUND') {
     throw new Error(
@@ -343,23 +320,17 @@ async function main(): Promise<void> {
     console.log('DynamoDB does not support atomic table rename.');
     console.log('To swap tables, the following manual steps are required:');
     console.log('');
-    console.log(
-      `  1. Disable deletion protection on '${config.sourceTable}' (if enabled)`,
-    );
+    console.log(`  1. Disable deletion protection on '${config.sourceTable}' (if enabled)`);
     console.log(`  2. Delete the original table: '${config.sourceTable}'`);
     console.log('  3. Restore again with the original table name');
     console.log(
       `     OR export/import data from '${config.restoredTable}' to a new '${config.sourceTable}'`,
     );
     console.log('');
-    console.log(
-      `For staging testing, the restored table '${config.restoredTable}' can be used`,
-    );
+    console.log(`For staging testing, the restored table '${config.restoredTable}' can be used`);
     console.log('directly by updating the application configuration.');
     console.log('');
-    console.log(
-      'WARNING: Swapping tables will cause downtime. Coordinate with the team.',
-    );
+    console.log('WARNING: Swapping tables will cause downtime. Coordinate with the team.');
   }
 
   console.log('');

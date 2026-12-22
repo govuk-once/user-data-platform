@@ -314,10 +314,7 @@ Share the secret ARN with the consumer.
 Use cross-account `secretsmanager:GetSecretValue` to retrieve the secret from the ARN provided by the UDP team:
 
 ```typescript
-import {
-  SecretsManagerClient,
-  GetSecretValueCommand,
-} from '@aws-sdk/client-secrets-manager';
+import { SecretsManagerClient, GetSecretValueCommand } from '@aws-sdk/client-secrets-manager';
 
 interface ConsumerConfig {
   region: string;
@@ -332,9 +329,7 @@ async function getConsumerConfig(secretArn: string): Promise<ConsumerConfig> {
     region: process.env.AWS_REGION || 'eu-west-2',
   });
 
-  const response = await client.send(
-    new GetSecretValueCommand({ SecretId: secretArn }),
-  );
+  const response = await client.send(new GetSecretValueCommand({ SecretId: secretArn }));
 
   if (!response.SecretString) {
     throw new Error('Consumer config secret is empty');
@@ -354,12 +349,7 @@ import { SignatureV4 } from '@smithy/signature-v4';
 import { HttpRequest } from '@smithy/protocol-http';
 import { fromTemporaryCredentials } from '@aws-sdk/credential-providers';
 
-async function callApi(
-  config: ConsumerConfig,
-  method: string,
-  path: string,
-  body?: unknown,
-) {
+async function callApi(config: ConsumerConfig, method: string, path: string, body?: unknown) {
   const url = new URL(path, config.apiUrl);
   const bodyString = body ? JSON.stringify(body) : undefined;
 

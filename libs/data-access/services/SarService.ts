@@ -1,8 +1,4 @@
-import {
-  DynamoDBDocumentClient,
-  GetCommand,
-  PutCommand,
-} from '@aws-sdk/lib-dynamodb';
+import { DynamoDBDocumentClient, GetCommand, PutCommand } from '@aws-sdk/lib-dynamodb';
 import { Logger } from '@libs/utils';
 import { EncryptionConfig, SAREntity } from '../types/Entity';
 import { decryptItem, encryptItem } from './crypto';
@@ -22,10 +18,7 @@ export class SarService {
     private readonly logger?: Logger,
   ) {}
 
-  public async get(keys: {
-    pk: string;
-    sk: string;
-  }): Promise<SAREntity | null> {
+  public async get(keys: { pk: string; sk: string }): Promise<SAREntity | null> {
     const response = await this.client.send(
       new GetCommand({
         TableName: this.tableName,

@@ -6,9 +6,7 @@ import { MacieAccess } from './macie-access';
 
 export class MacieAccessAspect implements IAspect {
   visit(node: IConstruct): void {
-    const wants = node.node.metadata.some(
-      (m) => m.type === 'macie:grant-key-decrypt',
-    );
+    const wants = node.node.metadata.some((m) => m.type === 'macie:grant-key-decrypt');
     if (!wants) return;
     MacieAccess.grantKeyDecrypt(node as kms.IKey);
   }

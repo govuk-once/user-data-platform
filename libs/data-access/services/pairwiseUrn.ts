@@ -52,21 +52,10 @@ const payloadSchema = z.object({
 });
 
 const deriveSivKey = (secret: string, salt: string): Buffer =>
-  Buffer.from(
-    crypto.hkdfSync('sha256', secret, salt, HKDF_INFO, SIV_KEY_BYTES),
-  );
+  Buffer.from(crypto.hkdfSync('sha256', secret, salt, HKDF_INFO, SIV_KEY_BYTES));
 
-export function buildDeterministicPairwiseUrn(
-  udpId: string,
-  secrets: PairwiseUrnSecrets,
-): string {
-  const {
-    encryptionSecret,
-    pairwiseBase,
-    constantSalt,
-    ogdSectorId,
-    sectorRef,
-  } = secrets;
+export function buildDeterministicPairwiseUrn(udpId: string, secrets: PairwiseUrnSecrets): string {
+  const { encryptionSecret, pairwiseBase, constantSalt, ogdSectorId, sectorRef } = secrets;
   if (!SECTOR_REF.test(sectorRef)) {
     throw new PairwiseUrnError('sectorRef is not URN-safe');
   }
@@ -110,9 +99,7 @@ export function decryptDeterministicPairwiseUrn(
     throw new PairwiseUrnError('Failed to decrypt pairwise URN');
   }
 
-  const parsed = payloadSchema.safeParse(
-    JSON.parse(decrypted.toString('utf8')),
-  );
+  const parsed = payloadSchema.safeParse(JSON.parse(decrypted.toString('utf8')));
   if (!parsed.success) {
     throw new PairwiseUrnError('Pairwise URN payload is invalid');
   }

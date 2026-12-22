@@ -6,10 +6,7 @@ import { StringParameter } from 'aws-cdk-lib/aws-ssm';
 import { VpcConstruct } from '../constructs/vpc-construct';
 import { KmsConstruct } from '../constructs/kms-construct';
 import { GovUKTag } from '@govuk-connect/tag';
-import {
-  environmentLongNames,
-  GovUkOnceEnvironments,
-} from 'cdk/constants/environment';
+import { environmentLongNames, GovUkOnceEnvironments } from 'cdk/constants/environment';
 
 export interface VpcStackProps extends StackProps {
   readonly environment: string;
@@ -52,10 +49,7 @@ export class VpcStack extends Stack {
       socFlowLogBucketName: this.lookupSocFlowLogBucketName(environment),
     });
 
-    GovUKTag.of(vpcConstuct)
-      .DataClassification.OFFICIAL_SENSITIVE()
-      .Exposure.ISOLATED()
-      .PII.TRUE();
+    GovUKTag.of(vpcConstuct).DataClassification.OFFICIAL_SENSITIVE().Exposure.ISOLATED().PII.TRUE();
 
     this.vpc = vpcConstuct.vpc;
     this.vpcEndpointSecurityGroup = vpcConstuct.vpcEndpointSecurityGroup;
@@ -64,13 +58,9 @@ export class VpcStack extends Stack {
     this.codeBuildSecurityGroup = vpcConstuct.codebuildSecurityGroup;
     this.dynamoDbEndpointUrl = vpcConstuct.dynamoDbEndpointUrl;
 
-    this.lambdaSigningProfile = new signer.SigningProfile(
-      this,
-      'LambdaSigningProfile',
-      {
-        platform: signer.Platform.AWS_LAMBDA_SHA384_ECDSA,
-      },
-    );
+    this.lambdaSigningProfile = new signer.SigningProfile(this, 'LambdaSigningProfile', {
+      platform: signer.Platform.AWS_LAMBDA_SHA384_ECDSA,
+    });
 
     // Temporary migration safeguard: the currently deployed prod-sar stack
     // still imports this CDK-generated VPC ID export.
@@ -82,8 +72,7 @@ export class VpcStack extends Stack {
     new CfnOutput(this, 'LambdaSigningProfileName', {
       value: this.lambdaSigningProfile.signingProfileName,
       exportName: `${id}-LambdaSigningProfileName`,
-      description:
-        'AWS Signer profile name used to sign Lambda deployment packages',
+      description: 'AWS Signer profile name used to sign Lambda deployment packages',
     });
 
     new CfnOutput(this, 'VpcIdOutput', {
@@ -118,10 +107,7 @@ export class VpcStack extends Stack {
         description: `Private subnet ${idx} ID`,
       });
 
-      GovUKTag.of(subnet)
-        .DataClassification.OFFICIAL_SENSITIVE()
-        .Exposure.ISOLATED()
-        .PII.TRUE();
+      GovUKTag.of(subnet).DataClassification.OFFICIAL_SENSITIVE().Exposure.ISOLATED().PII.TRUE();
     });
   }
 

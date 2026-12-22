@@ -15,13 +15,9 @@ import {
   isFeatureEnabled,
 } from '@libs/utils';
 
-const { TABLE_NAME, IDENTITY_TABLE_NAME } = requireEnvVars(
-  'TABLE_NAME',
-  'IDENTITY_TABLE_NAME',
-);
+const { TABLE_NAME, IDENTITY_TABLE_NAME } = requireEnvVars('TABLE_NAME', 'IDENTITY_TABLE_NAME');
 
-const { STACK: stack, SERVICE_NAME: serviceName = 'udpReadIdentity' } =
-  process.env;
+const { STACK: stack, SERVICE_NAME: serviceName = 'udpReadIdentity' } = process.env;
 
 const tracer = getTracer({ serviceName });
 const logger = getLogger({

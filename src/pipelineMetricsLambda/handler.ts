@@ -23,9 +23,7 @@ const { IDENTITY_TABLE_NAME } = requireEnvVars('IDENTITY_TABLE_NAME');
 
 const client = DynamoDBDocumentClient.from(
   new DynamoDBClient({
-    ...(process.env.DYNAMODB_ENDPOINT
-      ? { endpoint: process.env.DYNAMODB_ENDPOINT }
-      : {}),
+    ...(process.env.DYNAMODB_ENDPOINT ? { endpoint: process.env.DYNAMODB_ENDPOINT } : {}),
   }),
 );
 
@@ -84,8 +82,7 @@ export const handler = middy()
       serializers: [
         {
           regex: /^application\/json$/,
-          serializer: ({ body }) =>
-            body && typeof body === 'object' ? JSON.stringify(body) : '',
+          serializer: ({ body }) => (body && typeof body === 'object' ? JSON.stringify(body) : ''),
         },
       ],
       defaultContentType: 'application/json',

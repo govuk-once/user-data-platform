@@ -32,13 +32,9 @@ import { getOrCreateUdpId } from './udpIdentifiers';
 /** DSQL role the execution role is mapped to (see the identifiers stack). */
 const DSQL_DB_ROLE = 'udp_create_user';
 
-const { TABLE_NAME, IDENTITY_TABLE_NAME } = requireEnvVars(
-  'TABLE_NAME',
-  'IDENTITY_TABLE_NAME',
-);
+const { TABLE_NAME, IDENTITY_TABLE_NAME } = requireEnvVars('TABLE_NAME', 'IDENTITY_TABLE_NAME');
 
-const { STACK: stack, SERVICE_NAME: serviceName = 'udpCreateUser' } =
-  process.env;
+const { STACK: stack, SERVICE_NAME: serviceName = 'udpCreateUser' } = process.env;
 
 const tracer = getTracer({ serviceName });
 const logger = getLogger({
@@ -71,9 +67,10 @@ const requireIdxEnv = () => {
       missing,
     );
   }
-  return Object.fromEntries(
-    names.map((name) => [name, process.env[name] as string]),
-  ) as Record<(typeof names)[number], string>;
+  return Object.fromEntries(names.map((name) => [name, process.env[name] as string])) as Record<
+    (typeof names)[number],
+    string
+  >;
 };
 
 /** Clients for the IDX path, built on first use and kept warm. */
@@ -112,9 +109,7 @@ const getIdx = () => {
  */
 const udpIdMismatch = (step: string): never => {
   logger.error('udpId differs between DynamoDB and DSQL', { step });
-  throw new UdpIdentifierMismatchError(
-    'udpId differs between DynamoDB and DSQL',
-  );
+  throw new UdpIdentifierMismatchError('udpId differs between DynamoDB and DSQL');
 };
 
 /**

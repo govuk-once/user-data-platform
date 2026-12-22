@@ -1,11 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { APIGatewayProxyEventV2, Context } from 'aws-lambda';
 
-import {
-  DynamoDBDocumentClient,
-  GetCommand,
-  QueryCommand,
-} from '@aws-sdk/lib-dynamodb';
+import { DynamoDBDocumentClient, GetCommand, QueryCommand } from '@aws-sdk/lib-dynamodb';
 import { mockClient } from 'aws-sdk-client-mock';
 import { IdentityRecordEntity } from 'libs/data-access/types/Entity';
 import { handler } from './handler';
@@ -71,8 +67,7 @@ describe('getDataLambda handler', () => {
     callbackWaitsForEmptyEventLoop: true,
     functionName: 'getDataLambda',
     functionVersion: '1',
-    invokedFunctionArn:
-      'arn:aws:lambda:us-east-1:123456789012:function:getDataLambda',
+    invokedFunctionArn: 'arn:aws:lambda:us-east-1:123456789012:function:getDataLambda',
     memoryLimitInMB: '128',
     awsRequestId: 'test-request-id',
     logGroupName: '/aws/lambda/getDataLambda',
@@ -145,10 +140,7 @@ describe('getDataLambda handler', () => {
     });
 
     it('should return 400 when required header is invalid', async () => {
-      const event = createEvent(
-        { 'requesting-service-user-id': 123 },
-        { resourcePath: 'topics' },
-      );
+      const event = createEvent({ 'requesting-service-user-id': 123 }, { resourcePath: 'topics' });
 
       const result = await handler(event, mockContext);
 
@@ -201,8 +193,7 @@ describe('getDataLambda handler', () => {
       expect(JSON.parse(result.body)).toMatchObject({
         errorCode: 404,
         errorType: 'DATA_NOT_FOUND',
-        errorMessage:
-          'Resource not found on path topics: for identity app#app123',
+        errorMessage: 'Resource not found on path topics: for identity app#app123',
         serviceName: mockAppService,
         serviceUserId: mockAppId,
         resourcePath: 'topics',
@@ -261,9 +252,7 @@ describe('getDataLambda handler', () => {
     beforeEach(() => {
       idxMocks.isFeatureEnabled.mockResolvedValue(true);
       idxMocks.getSecret.mockResolvedValue(urnSecrets);
-      idxMocks.exchange.mockResolvedValue(
-        buildDeterministicPairwiseUrn(idxUdpId, urnSecrets),
-      );
+      idxMocks.exchange.mockResolvedValue(buildDeterministicPairwiseUrn(idxUdpId, urnSecrets));
     });
 
     afterEach(() => {
@@ -277,10 +266,7 @@ describe('getDataLambda handler', () => {
       });
 
       const response = await handler(
-        createEvent(
-          { 'requesting-service-user-id': mockAppId },
-          { resourcePath: 'topics' },
-        ),
+        createEvent({ 'requesting-service-user-id': mockAppId }, { resourcePath: 'topics' }),
         mockContext,
       );
 
@@ -301,10 +287,7 @@ describe('getDataLambda handler', () => {
       idxMocks.exchange.mockResolvedValue(undefined);
 
       const response = await handler(
-        createEvent(
-          { 'requesting-service-user-id': mockAppId },
-          { resourcePath: 'topics' },
-        ),
+        createEvent({ 'requesting-service-user-id': mockAppId }, { resourcePath: 'topics' }),
         mockContext,
       );
 
@@ -321,10 +304,7 @@ describe('getDataLambda handler', () => {
       );
 
       const response = await handler(
-        createEvent(
-          { 'requesting-service-user-id': mockAppId },
-          { resourcePath: 'topics' },
-        ),
+        createEvent({ 'requesting-service-user-id': mockAppId }, { resourcePath: 'topics' }),
         mockContext,
       );
 
@@ -334,18 +314,13 @@ describe('getDataLambda handler', () => {
 
     it('returns 500 when IDX fails', async () => {
       idxMocks.exchange.mockRejectedValue(
-        new IdxRequestError(
-          'IDX exchangeIdentifier returned status 403',
-          'exchangeIdentifier',
-          { statusCode: 403 },
-        ),
+        new IdxRequestError('IDX exchangeIdentifier returned status 403', 'exchangeIdentifier', {
+          statusCode: 403,
+        }),
       );
 
       const response = await handler(
-        createEvent(
-          { 'requesting-service-user-id': mockAppId },
-          { resourcePath: 'topics' },
-        ),
+        createEvent({ 'requesting-service-user-id': mockAppId }, { resourcePath: 'topics' }),
         mockContext,
       );
 

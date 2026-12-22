@@ -17,8 +17,7 @@ const { TABLE_NAME, IDENTITY_TABLE_NAME, QUEUE_URL } = requireEnvVars(
   'QUEUE_URL',
 );
 
-const { STACK: stack, SERVICE_NAME: serviceName = 'udpDsarRequest' } =
-  process.env;
+const { STACK: stack, SERVICE_NAME: serviceName = 'udpDsarRequest' } = process.env;
 
 const tracer = getTracer({ serviceName });
 const logger = getLogger({
@@ -68,9 +67,7 @@ export const lambdaHandler = async (event: SQSEvent) => {
 
     do {
       // NOSONAR: pagination requires sequential requests (each page key depends on prior response)
-      const page = await factory
-        .getService('data')
-        .getKeyPageByUdpID(udpId, lastEvaluatedKey);
+      const page = await factory.getService('data').getKeyPageByUdpID(udpId, lastEvaluatedKey);
 
       const message = {
         dsarID,

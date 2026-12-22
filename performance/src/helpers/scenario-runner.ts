@@ -95,18 +95,10 @@ export function createScenarioRunner(config: ScenarioConfig): {
         getLinkedIdentity(SERVICE_NAME, user.headers);
         break;
       case 'postData':
-        postData(
-          user.dataPath,
-          { data: { vu: vuId, iter, ts: Date.now() } },
-          user.headers,
-        );
+        postData(user.dataPath, { data: { vu: vuId, iter, ts: Date.now() } }, user.headers);
         break;
       case 'patchData':
-        patchData(
-          user.dataPath,
-          { data: { vu: vuId, iter, patched: 'true' } },
-          user.headers,
-        );
+        patchData(user.dataPath, { data: { vu: vuId, iter, patched: 'true' } }, user.headers);
         break;
       case 'postIdentity':
         postIdentity(SERVICE_NAME, `identity-${user.appId}`, {

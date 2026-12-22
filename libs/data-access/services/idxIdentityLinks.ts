@@ -78,11 +78,7 @@ export function createIdxIdentityLinks(options: {
   const { client, logger } = options;
   const retry = { logger };
 
-  const exchange = (
-    service: string,
-    serviceId: string,
-    linkedService: string,
-  ) =>
+  const exchange = (service: string, serviceId: string, linkedService: string) =>
     withRetry(
       'idx.exchangeIdentifier',
       () => client.exchangeIdentifier({ service, serviceId, linkedService }),

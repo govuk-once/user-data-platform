@@ -88,10 +88,7 @@ export class AlarmRouting extends Construct {
 
   /** Attaches alarm + OK actions for the given severity. */
   public route(alarm: cloudwatch.AlarmBase, severity: AlarmSeverity): void {
-    const legacy =
-      severity === AlarmSeverity.Critical
-        ? this.criticalAction
-        : this.warningAction;
+    const legacy = severity === AlarmSeverity.Critical ? this.criticalAction : this.warningAction;
 
     alarm.addAlarmAction(legacy);
 

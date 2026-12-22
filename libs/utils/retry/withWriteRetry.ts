@@ -49,13 +49,8 @@ export async function withWriteRetry<T>(
  * last_updated is exactly this request's requested-at: our own earlier
  * attempt wrote it.
  */
-export const isOwnSequencedWrite = (
-  error: unknown,
-  requestedAt: string | undefined,
-): boolean =>
-  !!requestedAt &&
-  error instanceof OutOfSequenceError &&
-  error.lastUpdated === requestedAt;
+export const isOwnSequencedWrite = (error: unknown, requestedAt: string | undefined): boolean =>
+  !!requestedAt && error instanceof OutOfSequenceError && error.lastUpdated === requestedAt;
 
 /** A conditional delete found nothing: an earlier attempt deleted it. */
 export const isAlreadyDeleted = (error: unknown): boolean =>

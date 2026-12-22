@@ -1,13 +1,6 @@
 import { Context } from 'aws-lambda';
-import {
-  DynamoDBClient,
-  ScanCommand,
-  DeleteItemCommand,
-} from '@aws-sdk/client-dynamodb';
-import {
-  SecretsManagerClient,
-  GetSecretValueCommand,
-} from '@aws-sdk/client-secrets-manager';
+import { DynamoDBClient, ScanCommand, DeleteItemCommand } from '@aws-sdk/client-dynamodb';
+import { SecretsManagerClient, GetSecretValueCommand } from '@aws-sdk/client-secrets-manager';
 import { mockClient } from 'aws-sdk-client-mock';
 import { handler } from './handler';
 
@@ -25,8 +18,7 @@ const mockContext: Context = {
   callbackWaitsForEmptyEventLoop: true,
   functionName: 'dvla-pilot-purge',
   functionVersion: '1',
-  invokedFunctionArn:
-    'arn:aws:lambda:eu-west-2:123456789012:function:dvla-pilot-purge',
+  invokedFunctionArn: 'arn:aws:lambda:eu-west-2:123456789012:function:dvla-pilot-purge',
   memoryLimitInMB: '512',
   awsRequestId: 'test-request-id',
   logGroupName: '/aws/lambda/dvla-pilot-purge',
@@ -86,9 +78,7 @@ describe('dvlaPilotPurgeLambda handler', () => {
     });
 
     it('should throw when secrets manager call fails', async () => {
-      secretsMock
-        .on(GetSecretValueCommand)
-        .rejects(new Error('Secrets Manager Error'));
+      secretsMock.on(GetSecretValueCommand).rejects(new Error('Secrets Manager Error'));
 
       await expect(handler({ key: mockPurgeKey }, mockContext)).rejects.toThrow(
         'Secrets Manager Error',
@@ -132,12 +122,8 @@ describe('dvlaPilotPurgeLambda handler', () => {
     it('should paginate the scan when LastEvaluatedKey is returned', async () => {
       mockValidPurgeKey();
 
-      const page1Items = Array.from({ length: 3 }, (_, i) =>
-        makeDvlaItem(`page1-${i}`),
-      );
-      const page2Items = Array.from({ length: 2 }, (_, i) =>
-        makeDvlaItem(`page2-${i}`),
-      );
+      const page1Items = Array.from({ length: 3 }, (_, i) => makeDvlaItem(`page1-${i}`));
+      const page2Items = Array.from({ length: 2 }, (_, i) => makeDvlaItem(`page2-${i}`));
       const lastEvaluatedKey = {
         pk: { S: 'dvla#page1-2' },
         sk: { S: 'link#page1-2' },

@@ -45,9 +45,7 @@ export const options: Options = {
 export default run;
 export const teardown = scenarioTeardown;
 
-export function handleSummary(
-  data: Record<string, unknown>,
-): Record<string, string> {
+export function handleSummary(data: Record<string, unknown>): Record<string, string> {
   return {
     stdout: textSummary(data, { indent: ' ', enableColors: true }),
     '/tmp/k6-summary.json': JSON.stringify(data),

@@ -7,18 +7,13 @@ import {
   injectLambdaContext,
   requireEnvVars,
 } from '@libs/utils';
-import {
-  GetObjectCommand,
-  HeadObjectCommand,
-  S3Client,
-} from '@aws-sdk/client-s3';
+import { GetObjectCommand, HeadObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { ServiceFactory } from '@libs/data-access';
 
 const { TABLE_NAME } = requireEnvVars('TABLE_NAME');
 
-const { STACK: stack, SERVICE_NAME: serviceName = 'generateSarPresignedUrl' } =
-  process.env;
+const { STACK: stack, SERVICE_NAME: serviceName = 'generateSarPresignedUrl' } = process.env;
 
 const tracer = getTracer({ serviceName });
 const logger = getLogger({
@@ -44,9 +39,7 @@ export const lambdaHandler = async (event: S3Event) => {
   for (const record of event.Records) {
     try {
       const bucket = record.s3.bucket.name;
-      const objectKey = decodeURIComponent(
-        record.s3.object.key.replaceAll('+', ' '),
-      );
+      const objectKey = decodeURIComponent(record.s3.object.key.replaceAll('+', ' '));
 
       logger.info('Processing S3 object created event', {
         bucket,

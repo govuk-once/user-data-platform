@@ -144,8 +144,7 @@ describe('Logger', () => {
         functionName: 'my-function',
         memoryLimitInMB: '128',
         awsRequestId: 'req-id',
-        invokedFunctionArn:
-          'arn:aws:lambda:eu-west-2:123456789012:function:my-function',
+        invokedFunctionArn: 'arn:aws:lambda:eu-west-2:123456789012:function:my-function',
         logGroupName: '/aws/lambda/my-function',
         logStreamName: '2024/01/01/[$LATEST]abc',
         identity: undefined,

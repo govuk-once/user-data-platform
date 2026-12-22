@@ -36,17 +36,13 @@ export function getData(
   }
 
   check(res, {
-    ['GET /v1/${path status is 200 or 404']: (r) =>
-      r.status === 200 || r.status === 404,
+    ['GET /v1/${path status is 200 or 404']: (r) => r.status === 200 || r.status === 404,
   });
 
   return res;
 }
 
-export function getIdentity(
-  service: string,
-  id: string,
-): RefinedResponse<ResponseType> {
+export function getIdentity(service: string, id: string): RefinedResponse<ResponseType> {
   const url = buildUrl(`/v1/identity/${service}/${id}`);
   const headers = signedHeaders('GET', url);
   const res = http.get(url, { headers, responseCallback: okOrNotFound });
@@ -79,8 +75,8 @@ export function getLinkedIdentity(
   }
 
   check(res, {
-    [`GET identity v1/identity/exchange?requiredService=${service} status is 200 or 404`]:
-      (r) => r.status === 200 || r.status === 404,
+    [`GET identity v1/identity/exchange?requiredService=${service} status is 200 or 404`]: (r) =>
+      r.status === 200 || r.status === 404,
   });
 
   return res;
@@ -121,8 +117,7 @@ export function patchData(
     console.log('patchData', { status: res.status, resbody: res.body });
   }
   check(res, {
-    [`PATCH data /v1/{path} status is 200  or 404`]: (r) =>
-      r.status === 200 || r.status === 404,
+    [`PATCH data /v1/{path} status is 200  or 404`]: (r) => r.status === 200 || r.status === 404,
   });
 
   return res;
@@ -142,16 +137,13 @@ export function postIdentity(
   }
 
   check(res, {
-    [`POST identity /v1/identity/${service}/${id} status is 200 `]: (r) =>
-      r.status === 200,
+    [`POST identity /v1/identity/${service}/${id} status is 200 `]: (r) => r.status === 200,
   });
 
   return res;
 }
 
-export function postUser(
-  body: Record<string, unknown>,
-): RefinedResponse<ResponseType> {
+export function postUser(body: Record<string, unknown>): RefinedResponse<ResponseType> {
   const url = buildUrl(`/v1/user`);
   const headers = signedHeaders('POST', url, body);
   const res = http.post(url, JSON.stringify(body), {
@@ -164,8 +156,7 @@ export function postUser(
   }
 
   check(res, {
-    [`POST user /v1/user status is 200 or 204`]: (r) =>
-      r.status === 200 || r.status === 204,
+    [`POST user /v1/user status is 200 or 204`]: (r) => r.status === 200 || r.status === 204,
   });
 
   return res;
@@ -186,17 +177,13 @@ export function deleteData(
     console.log('deleteData', { status: res.status, resbody: res.body });
   }
   check(res, {
-    [`DELETE data /v1/{path} status is 200  or 404`]: (r) =>
-      r.status === 200 || r.status === 404,
+    [`DELETE data /v1/{path} status is 200  or 404`]: (r) => r.status === 200 || r.status === 404,
   });
 
   return res;
 }
 
-export function deleteIdentity(
-  service: string,
-  id: string,
-): RefinedResponse<ResponseType> {
+export function deleteIdentity(service: string, id: string): RefinedResponse<ResponseType> {
   const url = buildUrl(`/v1/identity/${service}/${id}`);
   const headers = signedHeaders('DELETE', url);
   const res = http.del(url, null, { headers, responseCallback: okOrNotFound });
@@ -206,9 +193,8 @@ export function deleteIdentity(
   }
 
   check(res, {
-    [`DELETE identity /v1/identity/${service}/${id} status is 200 or 404`]: (
-      r,
-    ) => r.status === 200 || r.status === 404,
+    [`DELETE identity /v1/identity/${service}/${id} status is 200 or 404`]: (r) =>
+      r.status === 200 || r.status === 404,
   });
 
   return res;

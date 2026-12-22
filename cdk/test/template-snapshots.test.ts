@@ -26,10 +26,7 @@ const execFileAsync = promisify(execFile);
 const CDK_DIR = path.resolve(__dirname, '..');
 const TSX = path.resolve(CDK_DIR, '../node_modules/.bin/tsx');
 const SNAPSHOT_DIR = path.resolve(__dirname, '__snapshots__');
-const INVENTORY_FIXTURE = path.resolve(
-  __dirname,
-  'fixtures/monitoring-inventory.json',
-);
+const INVENTORY_FIXTURE = path.resolve(__dirname, 'fixtures/monitoring-inventory.json');
 
 const ACCOUNT = '123456789012';
 const REGION = 'eu-west-2';
@@ -68,9 +65,7 @@ const ssmContextKey = (parameterName: string): string =>
 
 function buildContext(c: SynthCase): Record<string, unknown> {
   // The CLI merges cdk.json's context (the feature flags) into every synth.
-  const cdkJson = JSON.parse(
-    fs.readFileSync(path.join(CDK_DIR, 'cdk.json'), 'utf8'),
-  );
+  const cdkJson = JSON.parse(fs.readFileSync(path.join(CDK_DIR, 'cdk.json'), 'utf8'));
 
   const context: Record<string, unknown> = {
     ...cdkJson.context,
@@ -83,10 +78,7 @@ function buildContext(c: SynthCase): Record<string, unknown> {
 
   if (c.withSsmParameters) {
     for (const [name, value] of Object.entries(ssmParameterFixtures)) {
-      const parameterName = name.replace(
-        '{env}',
-        longEnvironmentNames[c.environment],
-      );
+      const parameterName = name.replace('{env}', longEnvironmentNames[c.environment]);
       context[ssmContextKey(parameterName)] = value;
     }
   }
@@ -141,9 +133,7 @@ async function synth(c: SynthCase): Promise<SynthResult> {
     );
   }
 
-  const manifest = JSON.parse(
-    fs.readFileSync(path.join(outdir, 'manifest.json'), 'utf8'),
-  );
+  const manifest = JSON.parse(fs.readFileSync(path.join(outdir, 'manifest.json'), 'utf8'));
 
   const templates: Record<string, string> = {};
   const stacks: Record<string, unknown> = {};
@@ -152,13 +142,8 @@ async function synth(c: SynthCase): Promise<SynthResult> {
   for (const [id, artifact] of Object.entries<any>(manifest.artifacts)) {
     if (artifact.type !== 'aws:cloudformation:stack') continue;
 
-    const template = fs.readFileSync(
-      path.join(outdir, artifact.properties.templateFile),
-      'utf8',
-    );
-    templates[id] = normalise(
-      JSON.stringify(JSON.parse(template), null, 2) + '\n',
-    );
+    const template = fs.readFileSync(path.join(outdir, artifact.properties.templateFile), 'utf8');
+    templates[id] = normalise(JSON.stringify(JSON.parse(template), null, 2) + '\n');
 
     // Stack-level settings a refactor could change without touching a
     // template: deployment order, termination protection, tags.
@@ -174,9 +159,7 @@ async function synth(c: SynthCase): Promise<SynthResult> {
   // Lookups that weren't given a value. Expected ones (VPC lookups) synth
   // with CDK's dummy values; an SSM fixture showing up here means its
   // context key is wrong.
-  const missing = (manifest.missing ?? [])
-    .map((m: { key: string }) => m.key)
-    .sort();
+  const missing = (manifest.missing ?? []).map((m: { key: string }) => m.key).sort();
 
   fs.rmSync(outdir, { recursive: true, force: true });
 
@@ -226,9 +209,7 @@ describe.each(cases)('$name', (c) => {
   });
 
   it('matches every stack template snapshot', async () => {
-    for (const [stack, template] of Object.entries(
-      results.get(c.name)!.templates,
-    )) {
+    for (const [stack, template] of Object.entries(results.get(c.name)!.templates)) {
       await expect(template, stack).toMatchFileSnapshot(
         path.join(SNAPSHOT_DIR, c.name, `${stack}.template.json`),
       );

@@ -1,9 +1,5 @@
 import { parseArgs } from 'node:util';
-import {
-  S3Client,
-  HeadBucketCommand,
-  ListObjectVersionsCommand,
-} from '@aws-sdk/client-s3';
+import { S3Client, HeadBucketCommand, ListObjectVersionsCommand } from '@aws-sdk/client-s3';
 import {
   BackupClient,
   StartRestoreJobCommand,
@@ -62,9 +58,7 @@ function parseConfig(): Config {
   }
 
   if (mode !== 'backup' && mode !== 'list-recovery-points') {
-    console.error(
-      `Error: mode must be "backup" or "list-recovery-points", got "${mode}"`,
-    );
+    console.error(`Error: mode must be "backup" or "list-recovery-points", got "${mode}"`);
     process.exit(1);
   }
 
@@ -111,17 +105,12 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-async function waitForRestoreJob(
-  backupClient: BackupClient,
-  jobId: string,
-): Promise<void> {
+async function waitForRestoreJob(backupClient: BackupClient, jobId: string): Promise<void> {
   console.log(`Waiting for restore job '${jobId}' to complete...`);
   let elapsed = 0;
 
   while (elapsed < MAX_WAIT_MS) {
-    const result = await backupClient.send(
-      new DescribeRestoreJobCommand({ RestoreJobId: jobId }),
-    );
+    const result = await backupClient.send(new DescribeRestoreJobCommand({ RestoreJobId: jobId }));
     const status = result.Status ?? 'UNKNOWN';
 
     if (status === 'COMPLETED') {
@@ -130,9 +119,7 @@ async function waitForRestoreJob(
     }
 
     if (['FAILED', 'ABORTED'].includes(status)) {
-      throw new Error(
-        `Restore job ${status}: ${result.StatusMessage ?? 'no details'}`,
-      );
+      throw new Error(`Restore job ${status}: ${result.StatusMessage ?? 'no details'}`);
     }
 
     console.log(`  Status: ${status} (${Math.round(elapsed / 1000)}s elapsed)`);
@@ -143,16 +130,11 @@ async function waitForRestoreJob(
   throw new Error('Timed out waiting for restore job');
 }
 
-async function getBackupRoleArn(
-  iamClient: IAMClient,
-  vault: string,
-): Promise<string> {
+async function getBackupRoleArn(iamClient: IAMClient, vault: string): Promise<string> {
   const envPrefix = vault.replace(/-backup-vault$/, '');
   const roleName = `${envPrefix}-infra-backup`;
 
-  const roleResult = await iamClient.send(
-    new GetRoleCommand({ RoleName: roleName }),
-  );
+  const roleResult = await iamClient.send(new GetRoleCommand({ RoleName: roleName }));
   const roleArn = roleResult.Role?.Arn;
 
   if (!roleArn) {
@@ -164,10 +146,7 @@ async function getBackupRoleArn(
 
 // ── List Recovery Points ────────────────────────────────────────────────────
 
-async function listRecoveryPoints(
-  backupClient: BackupClient,
-  config: Config,
-): Promise<void> {
+async function listRecoveryPoints(backupClient: BackupClient, config: Config): Promise<void> {
   const resourceArn = `arn:aws:s3:::${config.bucket}`;
 
   console.log(`Listing recovery points for ${resourceArn}...`);
@@ -206,9 +185,7 @@ async function listRecoveryPoints(
   }
 
   console.log('');
-  console.log(
-    'Use --recovery-point-arn with --mode backup to restore from a specific point.',
-  );
+  console.log('Use --recovery-point-arn with --mode backup to restore from a specific point.');
 }
 
 // ── S3 Backup Restore ───────────────────────────────────────────────────────
@@ -234,10 +211,7 @@ async function restoreFromBackup(
     } catch (err: unknown) {
       if (err instanceof Error && err.name === 'NotFound') {
         // Expected — bucket doesn't exist yet, restore will create it
-      } else if (
-        err instanceof Error &&
-        err.message.includes('already exists')
-      ) {
+      } else if (err instanceof Error && err.message.includes('already exists')) {
         throw err;
       }
       // Other errors (e.g. 403) are fine — bucket may exist in another account
@@ -293,15 +267,10 @@ async function restoreFromBackup(
       }),
     );
     const hasObjects =
-      (versions.Versions?.length ?? 0) > 0 ||
-      (versions.DeleteMarkers?.length ?? 0) > 0;
-    console.log(
-      `Bucket '${targetBucket}' exists: true, has objects: ${hasObjects}`,
-    );
+      (versions.Versions?.length ?? 0) > 0 || (versions.DeleteMarkers?.length ?? 0) > 0;
+    console.log(`Bucket '${targetBucket}' exists: true, has objects: ${hasObjects}`);
   } catch {
-    console.log(
-      `Warning: Could not verify bucket '${targetBucket}' — check AWS console`,
-    );
+    console.log(`Warning: Could not verify bucket '${targetBucket}' — check AWS console`);
   }
 }
 

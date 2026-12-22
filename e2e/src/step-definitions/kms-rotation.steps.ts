@@ -9,9 +9,7 @@ let rotationResponse: { KeyId?: string } | null = null;
 When('I rotate the KMS encryption key', async function (this: CustomEvent) {
   const kmsKeyArn = config.kmsKeyArn;
   if (!kmsKeyArn) {
-    throw new Error(
-      'KMS_KEY_ARN is not configured - cannot perform rotation test',
-    );
+    throw new Error('KMS_KEY_ARN is not configured - cannot perform rotation test');
   }
 
   const client = new KMSClient({ region: config.awsRegion });

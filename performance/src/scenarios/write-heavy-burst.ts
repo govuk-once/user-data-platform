@@ -35,9 +35,7 @@ export const options: Options = {
     },
   },
   thresholds: {
-    'http_req_duration{scenario:writeHeavyBurst}': [
-      `p(95)<${nfr.P95_LATENCY_MS}`,
-    ],
+    'http_req_duration{scenario:writeHeavyBurst}': [`p(95)<${nfr.P95_LATENCY_MS}`],
     'http_req_failed{scenario:writeHeavyBurst}': [
       {
         threshold: `rate<${nfr.MAX_ERROR_RATE}`,
@@ -46,9 +44,7 @@ export const options: Options = {
       },
     ],
     // Additional thresholds to detect DynamoDB throttling
-    'http_req_duration{scenario:writeHeavyBurst,op:postData}': [
-      `p(99)<${nfr.P95_LATENCY_MS * 2}`,
-    ],
+    'http_req_duration{scenario:writeHeavyBurst,op:postData}': [`p(99)<${nfr.P95_LATENCY_MS * 2}`],
     'http_req_duration{scenario:writeHeavyBurst,op:postIdentity}': [
       `p(99)<${nfr.P95_LATENCY_MS * 2}`,
     ],
@@ -58,9 +54,7 @@ export const options: Options = {
 export default run;
 export const teardown = scenarioTeardown;
 
-export function handleSummary(
-  data: Record<string, unknown>,
-): Record<string, string> {
+export function handleSummary(data: Record<string, unknown>): Record<string, string> {
   return {
     stdout: textSummary(data, { indent: ' ', enableColors: true }),
     '/tmp/k6-summary.json': JSON.stringify(data),

@@ -9,10 +9,7 @@ import {
 } from '@libs/utils';
 import type { IdentityRecordEntity } from '../types/Entity';
 import { IdxClient } from './IdxClient';
-import {
-  decryptDeterministicPairwiseUrn,
-  loadPairwiseUrnSecrets,
-} from './pairwiseUrn';
+import { decryptDeterministicPairwiseUrn, loadPairwiseUrnSecrets } from './pairwiseUrn';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -51,9 +48,7 @@ const DEFAULT_CACHE_MAX_ENTRIES = 1000;
  * map for that long. Each container has its own, so after an unlink a
  * container can keep serving the old mapping until its entry expires.
  */
-export function createIdxIdentityResolver(
-  options: IdxIdentityResolverOptions,
-): ResolveIdentity {
+export function createIdxIdentityResolver(options: IdxIdentityResolverOptions): ResolveIdentity {
   const { logger, urnSecretId } = options;
   const ttlMs = (options.cacheTtlSeconds ?? 0) * 1000;
   const maxEntries = options.cacheMaxEntries ?? DEFAULT_CACHE_MAX_ENTRIES;

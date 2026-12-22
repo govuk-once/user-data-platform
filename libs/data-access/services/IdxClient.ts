@@ -3,10 +3,7 @@ import { getSecret } from '@aws-lambda-powertools/parameters/secrets';
 import { fromTemporaryCredentials } from '@aws-sdk/credential-providers';
 import { HttpRequest } from '@smithy/protocol-http';
 import { SignatureV4 } from '@smithy/signature-v4';
-import type {
-  AwsCredentialIdentity,
-  AwsCredentialIdentityProvider,
-} from '@smithy/types';
+import type { AwsCredentialIdentity, AwsCredentialIdentityProvider } from '@smithy/types';
 import z from 'zod';
 import { IdxRequestError, Logger } from '@libs/utils';
 
@@ -102,9 +99,7 @@ export class IdxClient {
 
   constructor(private readonly options: IdxClientOptions) {}
 
-  public async linkIdentifier(
-    input: LinkIdentifierInput,
-  ): Promise<LinkIdentifierResult> {
+  public async linkIdentifier(input: LinkIdentifierInput): Promise<LinkIdentifierResult> {
     const response = await this.send('linkIdentifier', 'PUT', 'link', input);
 
     return { created: response.status === 201 };
@@ -124,9 +119,7 @@ export class IdxClient {
       path,
       undefined,
       [200],
-      input.linkedServiceId === undefined
-        ? undefined
-        : { linkedServiceId: input.linkedServiceId },
+      input.linkedServiceId === undefined ? undefined : { linkedServiceId: input.linkedServiceId },
     );
   }
 
@@ -136,29 +129,14 @@ export class IdxClient {
    * including IDX's 409 when it is linked to more than one (not retried:
    * withRetry only retries 429 and 5xx).
    */
-  public async exchangeIdentifier(
-    input: ExchangeIdentifierInput,
-  ): Promise<string | undefined> {
-    const path = [
-      'exchange',
-      input.service,
-      input.serviceId,
-      input.linkedService,
-    ]
+  public async exchangeIdentifier(input: ExchangeIdentifierInput): Promise<string | undefined> {
+    const path = ['exchange', input.service, input.serviceId, input.linkedService]
       .map(encodeURIComponent)
       .join('/');
-    const response = await this.send(
-      'exchangeIdentifier',
-      'GET',
-      path,
-      undefined,
-      [200, 404],
-    );
+    const response = await this.send('exchangeIdentifier', 'GET', path, undefined, [200, 404]);
     if (response.status === 404) return undefined;
 
-    const parsed = exchangeResponseSchema.safeParse(
-      await response.json().catch(() => undefined),
-    );
+    const parsed = exchangeResponseSchema.safeParse(await response.json().catch(() => undefined));
     if (!parsed.success) {
       this.options.logger?.error('IDX exchange response is invalid');
       throw new IdxRequestError(
@@ -186,10 +164,7 @@ export class IdxClient {
     // Percent-encoded as SigV4 does (URLSearchParams would send a space as
     // `+`, which signs differently).
     url.search = Object.entries(query ?? {})
-      .map(
-        ([key, value]) =>
-          `${encodeURIComponent(key)}=${encodeURIComponent(value)}`,
-      )
+      .map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(value)}`)
       .join('&');
     const payload = body === undefined ? undefined : JSON.stringify(body);
 
@@ -222,9 +197,7 @@ export class IdxClient {
         method,
         headers: signed.headers,
         body: payload,
-        signal: AbortSignal.timeout(
-          this.options.timeoutMs ?? DEFAULT_TIMEOUT_MS,
-        ),
+        signal: AbortSignal.timeout(this.options.timeoutMs ?? DEFAULT_TIMEOUT_MS),
       });
     } catch (error) {
       this.options.logger?.error('IDX request failed', {
@@ -249,22 +222,17 @@ export class IdxClient {
       idxRequestId: errorBody.requestId,
     });
 
-    throw new IdxRequestError(
-      `IDX ${operation} returned status ${response.status}`,
-      operation,
-      {
-        statusCode: response.status,
-        idxErrorCode: errorBody.code,
-        idxRequestId: errorBody.requestId,
-      },
-    );
+    throw new IdxRequestError(`IDX ${operation} returned status ${response.status}`, operation, {
+      statusCode: response.status,
+      idxErrorCode: errorBody.code,
+      idxRequestId: errorBody.requestId,
+    });
   }
 
   private async loadConfig(): Promise<IdxConsumerConfig> {
     const raw = await getSecret(this.options.configSecretArn, {
       transform: 'json',
-      maxAge:
-        this.options.configMaxAgeSeconds ?? DEFAULT_CONFIG_MAX_AGE_SECONDS,
+      maxAge: this.options.configMaxAgeSeconds ?? DEFAULT_CONFIG_MAX_AGE_SECONDS,
     });
 
     const parsed = idxConsumerConfigSchema.safeParse(raw);
@@ -275,10 +243,7 @@ export class IdxClient {
           (issue) => `${issue.path.join('.') || '(root)'}: ${issue.message}`,
         ),
       });
-      throw new IdxRequestError(
-        'IDX consumer config secret is missing or invalid',
-        'loadConfig',
-      );
+      throw new IdxRequestError('IDX consumer config secret is missing or invalid', 'loadConfig');
     }
 
     const { region, apiUrl, externalId, principals } = parsed.data;
@@ -301,9 +266,7 @@ export class IdxClient {
    * Assumed-role credentials are cached per container and refreshed shortly
    * before they expire, so STS is not called on every request.
    */
-  private async getCredentials(
-    config: IdxConsumerConfig,
-  ): Promise<AwsCredentialIdentity> {
+  private async getCredentials(config: IdxConsumerConfig): Promise<AwsCredentialIdentity> {
     if (this.credentials?.roleArn !== config.roleArn) {
       this.credentials = {
         roleArn: config.roleArn,
@@ -322,8 +285,7 @@ export class IdxClient {
     const stillValid =
       current &&
       (!current.expiration ||
-        current.expiration.getTime() - Date.now() >
-          CREDENTIAL_REFRESH_WINDOW_MS);
+        current.expiration.getTime() - Date.now() > CREDENTIAL_REFRESH_WINDOW_MS);
 
     if (!stillValid) {
       this.credentials.current = await this.credentials.provider();
@@ -332,9 +294,7 @@ export class IdxClient {
     return this.credentials.current as AwsCredentialIdentity;
   }
 
-  private async readErrorBody(
-    response: Response,
-  ): Promise<{ code?: string; requestId?: string }> {
+  private async readErrorBody(response: Response): Promise<{ code?: string; requestId?: string }> {
     try {
       const body = (await response.json()) as {
         code?: unknown;
@@ -342,8 +302,7 @@ export class IdxClient {
       };
       return {
         code: typeof body.code === 'string' ? body.code : undefined,
-        requestId:
-          typeof body.requestId === 'string' ? body.requestId : undefined,
+        requestId: typeof body.requestId === 'string' ? body.requestId : undefined,
       };
     } catch {
       return {};

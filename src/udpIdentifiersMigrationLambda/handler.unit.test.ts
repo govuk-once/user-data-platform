@@ -5,8 +5,7 @@ const ROLE_ARN = 'arn:aws:iam::123456789012:role/createUser-lambda-dev';
 const { query } = vi.hoisted(() => {
   process.env['DSQL_ENDPOINT'] = 'abc.dsql.eu-west-2.on.aws';
   process.env['AWS_REGION'] = 'eu-west-2';
-  process.env['CREATE_USER_ROLE_ARN'] =
-    'arn:aws:iam::123456789012:role/createUser-lambda-dev';
+  process.env['CREATE_USER_ROLE_ARN'] = 'arn:aws:iam::123456789012:role/createUser-lambda-dev';
   return { query: vi.fn() };
 });
 
@@ -48,9 +47,7 @@ describe('udpIdentifiersMigrationLambda', () => {
     expect(sql()[0]).toContain('CREATE TABLE IF NOT EXISTS udp_identifiers');
     expect(sql()[0]).toContain('event_source text PRIMARY KEY');
     expect(sql()).toContain('CREATE ROLE udp_create_user WITH LOGIN');
-    expect(sql()).toContain(
-      'GRANT SELECT, INSERT ON udp_identifiers TO udp_create_user',
-    );
+    expect(sql()).toContain('GRANT SELECT, INSERT ON udp_identifiers TO udp_create_user');
     expect(sql()).toContain(`AWS IAM GRANT udp_create_user TO '${ROLE_ARN}'`);
   });
 

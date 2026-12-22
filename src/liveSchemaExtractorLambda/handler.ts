@@ -30,13 +30,12 @@ import {
 } from '@libs/live-schema';
 import { EncryptionService } from '@libs/data-access';
 
-const { DSQL_ENDPOINT, AWS_REGION, DATA_TABLE_NAME, USER_ID_HMAC_KEY_ID } =
-  requireEnvVars(
-    'DSQL_ENDPOINT',
-    'AWS_REGION',
-    'DATA_TABLE_NAME',
-    'USER_ID_HMAC_KEY_ID',
-  );
+const { DSQL_ENDPOINT, AWS_REGION, DATA_TABLE_NAME, USER_ID_HMAC_KEY_ID } = requireEnvVars(
+  'DSQL_ENDPOINT',
+  'AWS_REGION',
+  'DATA_TABLE_NAME',
+  'USER_ID_HMAC_KEY_ID',
+);
 
 const {
   STACK: stack,
@@ -59,14 +58,9 @@ const dsql = new DsqlConnection({
 const repository = new LiveSchemaRepository(dsql);
 const userRepository = new LiveUserSchemaRepository(dsql);
 
-const hasher = new UserIdHasher(
-  USER_ID_HMAC_KEY_ID,
-  tracer.captureAWSv3Client(new KMSClient({})),
-);
+const hasher = new UserIdHasher(USER_ID_HMAC_KEY_ID, tracer.captureAWSv3Client(new KMSClient({})));
 
-const encryption = kmsKeyId
-  ? new EncryptionService({ kmsKeyId, tracer })
-  : undefined;
+const encryption = kmsKeyId ? new EncryptionService({ kmsKeyId, tracer }) : undefined;
 
 const dynamo = DynamoDBDocumentClient.from(
   tracer.captureAWSv3Client(
@@ -85,8 +79,7 @@ interface StreamItem {
 }
 
 /** The resource path is the UDP topic; normalise to a single leading slash. */
-const toUdpKey = (resourcePath: string) =>
-  `/${resourcePath.replace(/^\/+/, '')}`;
+const toUdpKey = (resourcePath: string) => `/${resourcePath.replace(/^\/+/, '')}`;
 
 const readRecord = async (record: DynamoDBRecord): Promise<StreamItem> => {
   const image = unmarshall(
@@ -143,9 +136,7 @@ const stamp = async (item: StreamItem, version: string) => {
         ExpressionAttributeValues: {
           ':version': version,
           ':evaluated': false,
-          ...(item.storedData === undefined
-            ? {}
-            : { ':data': item.storedData }),
+          ...(item.storedData === undefined ? {} : { ':data': item.storedData }),
         },
       }),
     );
@@ -200,9 +191,7 @@ const groupBy = (items: StreamItem[], keyOf: (item: StreamItem) => string) => {
   return groups;
 };
 
-export const lambdaHandler = async (
-  event: DynamoDBStreamEvent,
-): Promise<DynamoDBBatchResponse> => {
+export const lambdaHandler = async (event: DynamoDBStreamEvent): Promise<DynamoDBBatchResponse> => {
   const failed = new Set<string>();
   const items: StreamItem[] = [];
 

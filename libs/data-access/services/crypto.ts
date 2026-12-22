@@ -18,9 +18,7 @@ export const encryptItem = async <T extends object>(
   encryption?: EncryptionConfig,
 ): Promise<Record<string, unknown>> => {
   const record = item as Record<string, unknown>;
-  return encryption
-    ? encryption.service.encryptFields(record, encryption.dataFields)
-    : record;
+  return encryption ? encryption.service.encryptFields(record, encryption.dataFields) : record;
 };
 
 /**
