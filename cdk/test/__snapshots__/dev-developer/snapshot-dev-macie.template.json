@@ -115,7 +115,10 @@
       "Type": "Custom::AWS",
       "Properties": {
         "ServiceToken": {
-          "Fn::GetAtt": ["AWS679f53fac002430cb0da5b7982bd22872D164C4C", "Arn"]
+          "Fn::GetAtt": [
+            "AWS679f53fac002430cb0da5b7982bd22872D164C4C",
+            "Arn"
+          ]
         },
         "Create": "{\"service\":\"macie2\",\"action\":\"enableMacie\",\"parameters\":{\"status\":\"ENABLED\",\"findingPublishingFrequency\":\"FIFTEEN_MINUTES\"},\"physicalResourceId\":{\"id\":\"macie-123456789012-eu-west-2\"},\"ignoreErrorCodesMatching\":\"ConflictException\"}",
         "Update": "{\"service\":\"macie2\",\"action\":\"updateMacieSession\",\"parameters\":{\"status\":\"ENABLED\",\"findingPublishingFrequency\":\"FIFTEEN_MINUTES\"},\"physicalResourceId\":{\"id\":\"macie-123456789012-eu-west-2\"},\"ignoreErrorCodesMatching\":\"ResourceNotFoundException\"}",
@@ -133,7 +136,10 @@
         },
         "Handler": "index.handler",
         "Role": {
-          "Fn::GetAtt": ["MacieCrRole3D3C47F8", "Arn"]
+          "Fn::GetAtt": [
+            "MacieCrRole3D3C47F8",
+            "Arn"
+          ]
         },
         "Runtime": "nodejs24.x",
         "Tags": [
@@ -184,7 +190,10 @@
         ],
         "Timeout": 120
       },
-      "DependsOn": ["MacieCrRoleDefaultPolicyE8A5F6DC", "MacieCrRole3D3C47F8"],
+      "DependsOn": [
+        "MacieCrRoleDefaultPolicyE8A5F6DC",
+        "MacieCrRole3D3C47F8"
+      ],
       "Metadata": {
         "checkov": {
           "skip": [
@@ -295,7 +304,10 @@
               "Resource": "*"
             },
             {
-              "Action": ["kms:Encrypt", "kms:GenerateDataKey"],
+              "Action": [
+                "kms:Encrypt",
+                "kms:GenerateDataKey"
+              ],
               "Condition": {
                 "StringEquals": {
                   "aws:SourceAccount": "123456789012"
@@ -368,7 +380,10 @@
               "BucketKeyEnabled": true,
               "ServerSideEncryptionByDefault": {
                 "KMSMasterKeyID": {
-                  "Fn::GetAtt": ["ResultsKey8224AFE5", "Arn"]
+                  "Fn::GetAtt": [
+                    "ResultsKey8224AFE5",
+                    "Arn"
+                  ]
                 },
                 "SSEAlgorithm": "aws:kms"
               }
@@ -430,7 +445,9 @@
           "Status": "Enabled"
         }
       },
-      "DependsOn": ["ResultsAccessLogsBucketPolicy9106C561"],
+      "DependsOn": [
+        "ResultsAccessLogsBucketPolicy9106C561"
+      ],
       "UpdateReplacePolicy": "Retain",
       "DeletionPolicy": "Retain"
     },
@@ -455,14 +472,20 @@
               },
               "Resource": [
                 {
-                  "Fn::GetAtt": ["ResultsBucketA95A2103", "Arn"]
+                  "Fn::GetAtt": [
+                    "ResultsBucketA95A2103",
+                    "Arn"
+                  ]
                 },
                 {
                   "Fn::Join": [
                     "",
                     [
                       {
-                        "Fn::GetAtt": ["ResultsBucketA95A2103", "Arn"]
+                        "Fn::GetAtt": [
+                          "ResultsBucketA95A2103",
+                          "Arn"
+                        ]
                       },
                       "/*"
                     ]
@@ -514,7 +537,9 @@
           "Version": "2012-10-17"
         }
       },
-      "DependsOn": ["ResultsAccessLogsBucketPolicy9106C561"],
+      "DependsOn": [
+        "ResultsAccessLogsBucketPolicy9106C561"
+      ],
       "UpdateReplacePolicy": "Retain",
       "DeletionPolicy": "Retain"
     },
@@ -632,14 +657,20 @@
               },
               "Resource": [
                 {
-                  "Fn::GetAtt": ["ResultsAccessLogsBucket75BD40F1", "Arn"]
+                  "Fn::GetAtt": [
+                    "ResultsAccessLogsBucket75BD40F1",
+                    "Arn"
+                  ]
                 },
                 {
                   "Fn::Join": [
                     "",
                     [
                       {
-                        "Fn::GetAtt": ["ResultsAccessLogsBucket75BD40F1", "Arn"]
+                        "Fn::GetAtt": [
+                          "ResultsAccessLogsBucket75BD40F1",
+                          "Arn"
+                        ]
                       },
                       "/*"
                     ]
@@ -675,7 +706,10 @@
       "Type": "Custom::AWS",
       "Properties": {
         "ServiceToken": {
-          "Fn::GetAtt": ["AWS679f53fac002430cb0da5b7982bd22872D164C4C", "Arn"]
+          "Fn::GetAtt": [
+            "AWS679f53fac002430cb0da5b7982bd22872D164C4C",
+            "Arn"
+          ]
         },
         "Create": "{\"service\":\"s3\",\"action\":\"putBucketLogging\",\"parameters\":{\"Bucket\":\"macie-results-123456789012-eu-west-2\",\"BucketLoggingStatus\":{\"LoggingEnabled\":{\"TargetBucket\":\"macie-results-access-logs-123456789012-eu-west-2\",\"TargetPrefix\":\"access-logs/\"}}},\"physicalResourceId\":{\"id\":\"macie-results-logging-123456789012-eu-west-2\"}}",
         "Update": "{\"service\":\"s3\",\"action\":\"putBucketLogging\",\"parameters\":{\"Bucket\":\"macie-results-123456789012-eu-west-2\",\"BucketLoggingStatus\":{\"LoggingEnabled\":{\"TargetBucket\":\"macie-results-access-logs-123456789012-eu-west-2\",\"TargetPrefix\":\"access-logs/\"}}},\"physicalResourceId\":{\"id\":\"macie-results-logging-123456789012-eu-west-2\"}}",
@@ -693,7 +727,10 @@
       "Type": "Custom::AWS",
       "Properties": {
         "ServiceToken": {
-          "Fn::GetAtt": ["AWS679f53fac002430cb0da5b7982bd22872D164C4C", "Arn"]
+          "Fn::GetAtt": [
+            "AWS679f53fac002430cb0da5b7982bd22872D164C4C",
+            "Arn"
+          ]
         },
         "Create": {
           "Fn::Join": [
@@ -701,7 +738,10 @@
             [
               "{\"service\":\"macie2\",\"action\":\"putClassificationExportConfiguration\",\"parameters\":{\"configuration\":{\"s3Destination\":{\"bucketName\":\"macie-results-123456789012-eu-west-2\",\"keyPrefix\":\"macie-results/\",\"kmsKeyArn\":\"",
               {
-                "Fn::GetAtt": ["ResultsKey8224AFE5", "Arn"]
+                "Fn::GetAtt": [
+                  "ResultsKey8224AFE5",
+                  "Arn"
+                ]
               },
               "\"}}},\"physicalResourceId\":{\"id\":\"macie-export-123456789012-eu-west-2\"}}"
             ]
@@ -713,7 +753,10 @@
             [
               "{\"service\":\"macie2\",\"action\":\"putClassificationExportConfiguration\",\"parameters\":{\"configuration\":{\"s3Destination\":{\"bucketName\":\"macie-results-123456789012-eu-west-2\",\"keyPrefix\":\"macie-results/\",\"kmsKeyArn\":\"",
               {
-                "Fn::GetAtt": ["ResultsKey8224AFE5", "Arn"]
+                "Fn::GetAtt": [
+                  "ResultsKey8224AFE5",
+                  "Arn"
+                ]
               },
               "\"}}},\"physicalResourceId\":{\"id\":\"macie-export-123456789012-eu-west-2\"}}"
             ]
@@ -746,7 +789,13 @@
             "Fn::Not": [
               {
                 "Fn::Contains": [
-                  ["1", "2", "3", "4", "5"],
+                  [
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5"
+                  ],
                   {
                     "Ref": "BootstrapVersion"
                   }

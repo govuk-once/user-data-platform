@@ -279,7 +279,10 @@
       "Properties": {
         "AliasName": "alias/snapshot-live-user-id-hmac-dev",
         "TargetKeyId": {
-          "Fn::GetAtt": ["UserIdHmacKey623BB180", "Arn"]
+          "Fn::GetAtt": [
+            "UserIdHmacKey623BB180",
+            "Arn"
+          ]
         }
       }
     },
@@ -482,14 +485,20 @@
               "Action": "dsql:DbConnect",
               "Effect": "Allow",
               "Resource": {
-                "Fn::GetAtt": ["Cluster", "ResourceArn"]
+                "Fn::GetAtt": [
+                  "Cluster",
+                  "ResourceArn"
+                ]
               }
             },
             {
               "Action": "kms:GenerateMac",
               "Effect": "Allow",
               "Resource": {
-                "Fn::GetAtt": ["UserIdHmacKey623BB180", "Arn"]
+                "Fn::GetAtt": [
+                  "UserIdHmacKey623BB180",
+                  "Arn"
+                ]
               }
             },
             {
@@ -516,7 +525,10 @@
               ],
               "Effect": "Allow",
               "Resource": {
-                "Fn::GetAtt": ["StreamFailurQueueD20551A2", "Arn"]
+                "Fn::GetAtt": [
+                  "StreamFailurQueueD20551A2",
+                  "Arn"
+                ]
               }
             }
           ],
@@ -538,7 +550,10 @@
           "S3Key": "<asset-hash>.zip"
         },
         "CodeSigningConfigArn": {
-          "Fn::GetAtt": ["CodeSigningConfigD8D41C10", "CodeSigningConfigArn"]
+          "Fn::GetAtt": [
+            "CodeSigningConfigD8D41C10",
+            "CodeSigningConfigArn"
+          ]
         },
         "Environment": {
           "Variables": {
@@ -551,7 +566,10 @@
                 "",
                 [
                   {
-                    "Fn::GetAtt": ["Cluster", "Identifier"]
+                    "Fn::GetAtt": [
+                      "Cluster",
+                      "Identifier"
+                    ]
                   },
                   ".",
                   {
@@ -561,7 +579,10 @@
                         "Fn::Split": [
                           ".",
                           {
-                            "Fn::GetAtt": ["Cluster", "VpcEndpointServiceName"]
+                            "Fn::GetAtt": [
+                              "Cluster",
+                              "VpcEndpointServiceName"
+                            ]
                           }
                         ]
                       }
@@ -580,7 +601,10 @@
               "Ref": "SsmParameterValueudpsnapshotdevmaindynamodbendpointurlC96584B6F00A464EAD1953AFF4B05118Parameter"
             },
             "USER_ID_HMAC_KEY_ID": {
-              "Fn::GetAtt": ["UserIdHmacKey623BB180", "Arn"]
+              "Fn::GetAtt": [
+                "UserIdHmacKey623BB180",
+                "Arn"
+              ]
             },
             "KMS_KEY_ID": {
               "Fn::Select": [
@@ -683,10 +707,16 @@
         "VpcConfig": {
           "SecurityGroupIds": [
             {
-              "Fn::GetAtt": ["LambdaSg30A6108C", "GroupId"]
+              "Fn::GetAtt": [
+                "LambdaSg30A6108C",
+                "GroupId"
+              ]
             }
           ],
-          "SubnetIds": ["p-12345", "p-67890"]
+          "SubnetIds": [
+            "p-12345",
+            "p-67890"
+          ]
         }
       },
       "DependsOn": [
@@ -712,7 +742,10 @@
         "DestinationConfig": {
           "OnFailure": {
             "Destination": {
-              "Fn::GetAtt": ["StreamFailurQueueD20551A2", "Arn"]
+              "Fn::GetAtt": [
+                "StreamFailurQueueD20551A2",
+                "Arn"
+              ]
             }
           }
         },
@@ -729,7 +762,9 @@
         "FunctionName": {
           "Ref": "LiveSchemaExtractorFunctionE59602C1"
         },
-        "FunctionResponseTypes": ["ReportBatchItemFailures"],
+        "FunctionResponseTypes": [
+          "ReportBatchItemFailures"
+        ],
         "MaximumBatchingWindowInSeconds": 5,
         "MaximumRecordAgeInSeconds": 86400,
         "MaximumRetryAttempts": 5,
@@ -947,7 +982,10 @@
         "PolicyDocument": {
           "Statement": [
             {
-              "Action": ["xray:PutTelemetryRecords", "xray:PutTraceSegments"],
+              "Action": [
+                "xray:PutTelemetryRecords",
+                "xray:PutTraceSegments"
+              ],
               "Effect": "Allow",
               "Resource": "*"
             },
@@ -967,7 +1005,10 @@
               "Action": "dsql:DbConnectAdmin",
               "Effect": "Allow",
               "Resource": {
-                "Fn::GetAtt": ["Cluster", "ResourceArn"]
+                "Fn::GetAtt": [
+                  "Cluster",
+                  "ResourceArn"
+                ]
               }
             }
           ],
@@ -989,7 +1030,10 @@
           "S3Key": "<asset-hash>.zip"
         },
         "CodeSigningConfigArn": {
-          "Fn::GetAtt": ["CodeSigningConfigD8D41C10", "CodeSigningConfigArn"]
+          "Fn::GetAtt": [
+            "CodeSigningConfigD8D41C10",
+            "CodeSigningConfigArn"
+          ]
         },
         "Environment": {
           "Variables": {
@@ -998,7 +1042,10 @@
                 "",
                 [
                   {
-                    "Fn::GetAtt": ["Cluster", "Identifier"]
+                    "Fn::GetAtt": [
+                      "Cluster",
+                      "Identifier"
+                    ]
                   },
                   ".",
                   {
@@ -1008,7 +1055,10 @@
                         "Fn::Split": [
                           ".",
                           {
-                            "Fn::GetAtt": ["Cluster", "VpcEndpointServiceName"]
+                            "Fn::GetAtt": [
+                              "Cluster",
+                              "VpcEndpointServiceName"
+                            ]
                           }
                         ]
                       }
@@ -1110,10 +1160,16 @@
         "VpcConfig": {
           "SecurityGroupIds": [
             {
-              "Fn::GetAtt": ["LambdaSg30A6108C", "GroupId"]
+              "Fn::GetAtt": [
+                "LambdaSg30A6108C",
+                "GroupId"
+              ]
             }
           ],
-          "SubnetIds": ["p-12345", "p-67890"]
+          "SubnetIds": [
+            "p-12345",
+            "p-67890"
+          ]
         }
       },
       "DependsOn": [
@@ -1158,7 +1214,9 @@
         "Timeout": "300000",
         "ExecuteOnHandlerChange": true
       },
-      "DependsOn": ["Cluster"],
+      "DependsOn": [
+        "Cluster"
+      ],
       "UpdateReplacePolicy": "Delete",
       "DeletionPolicy": "Delete"
     },
@@ -1190,7 +1248,9 @@
               "Statement": [
                 {
                   "Effect": "Allow",
-                  "Action": ["lambda:InvokeFunction"],
+                  "Action": [
+                    "lambda:InvokeFunction"
+                  ],
                   "Resource": [
                     {
                       "Fn::Join": [
@@ -1325,13 +1385,19 @@
     "DsqlClusterEndpoint": {
       "Description": "Aurora DSQL cluster endpoint for live schmeas",
       "Value": {
-        "Fn::GetAtt": ["Cluster", "Endpoint"]
+        "Fn::GetAtt": [
+          "Cluster",
+          "Endpoint"
+        ]
       }
     },
     "DsqlClusterArn": {
       "Description": "Aurora DSQL cluster Arn for live schmeas",
       "Value": {
-        "Fn::GetAtt": ["Cluster", "ResourceArn"]
+        "Fn::GetAtt": [
+          "Cluster",
+          "ResourceArn"
+        ]
       }
     }
   },
@@ -1343,7 +1409,13 @@
             "Fn::Not": [
               {
                 "Fn::Contains": [
-                  ["1", "2", "3", "4", "5"],
+                  [
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5"
+                  ],
                   {
                     "Ref": "BootstrapVersion"
                   }

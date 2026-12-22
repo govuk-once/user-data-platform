@@ -116,7 +116,10 @@
         "QueueName": "snapshot-sar-dev-delete-queue",
         "RedrivePolicy": {
           "deadLetterTargetArn": {
-            "Fn::GetAtt": ["dsarDeleteDLQueue590F1516", "Arn"]
+            "Fn::GetAtt": [
+              "dsarDeleteDLQueue590F1516",
+              "Arn"
+            ]
           },
           "maxReceiveCount": 3
         },
@@ -327,12 +330,18 @@
         "PolicyDocument": {
           "Statement": [
             {
-              "Action": ["xray:PutTelemetryRecords", "xray:PutTraceSegments"],
+              "Action": [
+                "xray:PutTelemetryRecords",
+                "xray:PutTraceSegments"
+              ],
               "Effect": "Allow",
               "Resource": "*"
             },
             {
-              "Action": ["dynamodb:GetItem", "dynamodb:Query"],
+              "Action": [
+                "dynamodb:GetItem",
+                "dynamodb:Query"
+              ],
               "Effect": "Allow",
               "Resource": [
                 {
@@ -369,7 +378,10 @@
               "Action": "sqs:SendMessage",
               "Effect": "Allow",
               "Resource": {
-                "Fn::GetAtt": ["dsarDeleteQueue6B798D13", "Arn"]
+                "Fn::GetAtt": [
+                  "dsarDeleteQueue6B798D13",
+                  "Arn"
+                ]
               }
             },
             {
@@ -421,7 +433,10 @@
           "S3Key": "<asset-hash>.zip"
         },
         "CodeSigningConfigArn": {
-          "Fn::GetAtt": ["CodeSigningConfigD8D41C10", "CodeSigningConfigArn"]
+          "Fn::GetAtt": [
+            "CodeSigningConfigD8D41C10",
+            "CodeSigningConfigArn"
+          ]
         },
         "Environment": {
           "Variables": {
@@ -486,7 +501,10 @@
         "MemorySize": 512,
         "ReservedConcurrentExecutions": 2,
         "Role": {
-          "Fn::GetAtt": ["dsarRequestFunctionServiceRoleB369155F", "Arn"]
+          "Fn::GetAtt": [
+            "dsarRequestFunctionServiceRoleB369155F",
+            "Arn"
+          ]
         },
         "Runtime": "nodejs24.x",
         "Tags": [
@@ -793,7 +811,10 @@
         "PolicyDocument": {
           "Statement": [
             {
-              "Action": ["xray:PutTelemetryRecords", "xray:PutTraceSegments"],
+              "Action": [
+                "xray:PutTelemetryRecords",
+                "xray:PutTraceSegments"
+              ],
               "Effect": "Allow",
               "Resource": "*"
             },
@@ -868,7 +889,10 @@
               ],
               "Effect": "Allow",
               "Resource": {
-                "Fn::GetAtt": ["dsarDeleteQueue6B798D13", "Arn"]
+                "Fn::GetAtt": [
+                  "dsarDeleteQueue6B798D13",
+                  "Arn"
+                ]
               }
             }
           ],
@@ -890,7 +914,10 @@
           "S3Key": "<asset-hash>.zip"
         },
         "CodeSigningConfigArn": {
-          "Fn::GetAtt": ["CodeSigningConfigD8D41C10", "CodeSigningConfigArn"]
+          "Fn::GetAtt": [
+            "CodeSigningConfigD8D41C10",
+            "CodeSigningConfigArn"
+          ]
         },
         "Environment": {
           "Variables": {
@@ -952,7 +979,10 @@
         "MemorySize": 512,
         "ReservedConcurrentExecutions": 2,
         "Role": {
-          "Fn::GetAtt": ["dsarDeleteFunctionServiceRole02A546B6", "Arn"]
+          "Fn::GetAtt": [
+            "dsarDeleteFunctionServiceRole02A546B6",
+            "Arn"
+          ]
         },
         "Runtime": "nodejs24.x",
         "Tags": [
@@ -1045,7 +1075,10 @@
       "Properties": {
         "BatchSize": 1,
         "EventSourceArn": {
-          "Fn::GetAtt": ["dsarDeleteQueue6B798D13", "Arn"]
+          "Fn::GetAtt": [
+            "dsarDeleteQueue6B798D13",
+            "Arn"
+          ]
         },
         "FunctionName": {
           "Ref": "dsarDeleteFunction58F5C43B"
@@ -1275,7 +1308,10 @@
               },
               "Resource": [
                 {
-                  "Fn::GetAtt": ["sarBucketAccessLogsBucket41411739", "Arn"]
+                  "Fn::GetAtt": [
+                    "sarBucketAccessLogsBucket41411739",
+                    "Arn"
+                  ]
                 },
                 {
                   "Fn::Join": [
@@ -1311,7 +1347,10 @@
               },
               "Resource": [
                 {
-                  "Fn::GetAtt": ["sarBucketAccessLogsBucket41411739", "Arn"]
+                  "Fn::GetAtt": [
+                    "sarBucketAccessLogsBucket41411739",
+                    "Arn"
+                  ]
                 },
                 {
                   "Fn::Join": [
@@ -1334,7 +1373,10 @@
               "Condition": {
                 "ArnLike": {
                   "aws:SourceArn": {
-                    "Fn::GetAtt": ["sarBucketBBC15E7D", "Arn"]
+                    "Fn::GetAtt": [
+                      "sarBucketBBC15E7D",
+                      "Arn"
+                    ]
                   }
                 },
                 "StringEquals": {
@@ -1350,7 +1392,10 @@
                   "",
                   [
                     {
-                      "Fn::GetAtt": ["sarBucketAccessLogsBucket41411739", "Arn"]
+                      "Fn::GetAtt": [
+                        "sarBucketAccessLogsBucket41411739",
+                        "Arn"
+                      ]
                     },
                     "/access-logs/*"
                   ]
@@ -1375,7 +1420,9 @@
           "Ref": "sarBucketAccessLogsBucket41411739"
         }
       },
-      "DependsOn": ["sarBucketAccessLogsBucketPolicyBC20AA89"],
+      "DependsOn": [
+        "sarBucketAccessLogsBucketPolicyBC20AA89"
+      ],
       "UpdateReplacePolicy": "Delete",
       "DeletionPolicy": "Delete"
     },
@@ -1494,14 +1541,20 @@
               },
               "Resource": [
                 {
-                  "Fn::GetAtt": ["sarBucketBBC15E7D", "Arn"]
+                  "Fn::GetAtt": [
+                    "sarBucketBBC15E7D",
+                    "Arn"
+                  ]
                 },
                 {
                   "Fn::Join": [
                     "",
                     [
                       {
-                        "Fn::GetAtt": ["sarBucketBBC15E7D", "Arn"]
+                        "Fn::GetAtt": [
+                          "sarBucketBBC15E7D",
+                          "Arn"
+                        ]
                       },
                       "/*"
                     ]
@@ -1527,14 +1580,20 @@
               },
               "Resource": [
                 {
-                  "Fn::GetAtt": ["sarBucketBBC15E7D", "Arn"]
+                  "Fn::GetAtt": [
+                    "sarBucketBBC15E7D",
+                    "Arn"
+                  ]
                 },
                 {
                   "Fn::Join": [
                     "",
                     [
                       {
-                        "Fn::GetAtt": ["sarBucketBBC15E7D", "Arn"]
+                        "Fn::GetAtt": [
+                          "sarBucketBBC15E7D",
+                          "Arn"
+                        ]
                       },
                       "/*"
                     ]
@@ -1560,7 +1619,9 @@
           "Ref": "sarBucketBBC15E7D"
         }
       },
-      "DependsOn": ["sarBucketPolicy77C86C97"],
+      "DependsOn": [
+        "sarBucketPolicy77C86C97"
+      ],
       "UpdateReplacePolicy": "Delete",
       "DeletionPolicy": "Delete"
     },
@@ -1573,7 +1634,10 @@
               "Action": "s3:PutBucketNotification",
               "Effect": "Allow",
               "Resource": {
-                "Fn::GetAtt": ["sarBucketBBC15E7D", "Arn"]
+                "Fn::GetAtt": [
+                  "sarBucketBBC15E7D",
+                  "Arn"
+                ]
               }
             }
           ],
@@ -1602,9 +1666,14 @@
         "NotificationConfiguration": {
           "LambdaFunctionConfigurations": [
             {
-              "Events": ["s3:ObjectCreated:*"],
+              "Events": [
+                "s3:ObjectCreated:*"
+              ],
               "LambdaFunctionArn": {
-                "Fn::GetAtt": ["generateSarPresignedUrlFunction6DC06C48", "Arn"]
+                "Fn::GetAtt": [
+                  "generateSarPresignedUrlFunction6DC06C48",
+                  "Arn"
+                ]
               }
             }
           ]
@@ -1623,12 +1692,18 @@
       "Properties": {
         "Action": "lambda:InvokeFunction",
         "FunctionName": {
-          "Fn::GetAtt": ["generateSarPresignedUrlFunction6DC06C48", "Arn"]
+          "Fn::GetAtt": [
+            "generateSarPresignedUrlFunction6DC06C48",
+            "Arn"
+          ]
         },
         "Principal": "s3.amazonaws.com",
         "SourceAccount": "123456789012",
         "SourceArn": {
-          "Fn::GetAtt": ["sarBucketBBC15E7D", "Arn"]
+          "Fn::GetAtt": [
+            "sarBucketBBC15E7D",
+            "Arn"
+          ]
         }
       }
     },
@@ -1863,12 +1938,18 @@
         "PolicyDocument": {
           "Statement": [
             {
-              "Action": ["xray:PutTelemetryRecords", "xray:PutTraceSegments"],
+              "Action": [
+                "xray:PutTelemetryRecords",
+                "xray:PutTraceSegments"
+              ],
               "Effect": "Allow",
               "Resource": "*"
             },
             {
-              "Action": ["dynamodb:GetItem", "dynamodb:Query"],
+              "Action": [
+                "dynamodb:GetItem",
+                "dynamodb:Query"
+              ],
               "Effect": "Allow",
               "Resource": [
                 {
@@ -1909,7 +1990,10 @@
               ],
               "Effect": "Allow",
               "Resource": {
-                "Fn::GetAtt": ["sarDLQueue923D8A7C", "Arn"]
+                "Fn::GetAtt": [
+                  "sarDLQueue923D8A7C",
+                  "Arn"
+                ]
               }
             },
             {
@@ -1955,14 +2039,20 @@
               "Effect": "Allow",
               "Resource": [
                 {
-                  "Fn::GetAtt": ["sarBucketBBC15E7D", "Arn"]
+                  "Fn::GetAtt": [
+                    "sarBucketBBC15E7D",
+                    "Arn"
+                  ]
                 },
                 {
                   "Fn::Join": [
                     "",
                     [
                       {
-                        "Fn::GetAtt": ["sarBucketBBC15E7D", "Arn"]
+                        "Fn::GetAtt": [
+                          "sarBucketBBC15E7D",
+                          "Arn"
+                        ]
                       },
                       "/*"
                     ]
@@ -1989,7 +2079,10 @@
           "S3Key": "<asset-hash>.zip"
         },
         "CodeSigningConfigArn": {
-          "Fn::GetAtt": ["CodeSigningConfigD8D41C10", "CodeSigningConfigArn"]
+          "Fn::GetAtt": [
+            "CodeSigningConfigD8D41C10",
+            "CodeSigningConfigArn"
+          ]
         },
         "Environment": {
           "Variables": {
@@ -2060,7 +2153,10 @@
         "MemorySize": 512,
         "ReservedConcurrentExecutions": 2,
         "Role": {
-          "Fn::GetAtt": ["createSarFileFunctionServiceRole65FCE1E2", "Arn"]
+          "Fn::GetAtt": [
+            "createSarFileFunctionServiceRole65FCE1E2",
+            "Arn"
+          ]
         },
         "Runtime": "nodejs24.x",
         "Tags": [
@@ -2367,7 +2463,10 @@
         "PolicyDocument": {
           "Statement": [
             {
-              "Action": ["xray:PutTelemetryRecords", "xray:PutTraceSegments"],
+              "Action": [
+                "xray:PutTelemetryRecords",
+                "xray:PutTraceSegments"
+              ],
               "Effect": "Allow",
               "Resource": "*"
             },
@@ -2417,18 +2516,28 @@
               }
             },
             {
-              "Action": ["s3:GetBucket*", "s3:GetObject*", "s3:List*"],
+              "Action": [
+                "s3:GetBucket*",
+                "s3:GetObject*",
+                "s3:List*"
+              ],
               "Effect": "Allow",
               "Resource": [
                 {
-                  "Fn::GetAtt": ["sarBucketBBC15E7D", "Arn"]
+                  "Fn::GetAtt": [
+                    "sarBucketBBC15E7D",
+                    "Arn"
+                  ]
                 },
                 {
                   "Fn::Join": [
                     "",
                     [
                       {
-                        "Fn::GetAtt": ["sarBucketBBC15E7D", "Arn"]
+                        "Fn::GetAtt": [
+                          "sarBucketBBC15E7D",
+                          "Arn"
+                        ]
                       },
                       "/*"
                     ]
@@ -2455,7 +2564,10 @@
           "S3Key": "<asset-hash>.zip"
         },
         "CodeSigningConfigArn": {
-          "Fn::GetAtt": ["CodeSigningConfigD8D41C10", "CodeSigningConfigArn"]
+          "Fn::GetAtt": [
+            "CodeSigningConfigD8D41C10",
+            "CodeSigningConfigArn"
+          ]
         },
         "Environment": {
           "Variables": {
@@ -2817,7 +2929,13 @@
             "Fn::Not": [
               {
                 "Fn::Contains": [
-                  ["1", "2", "3", "4", "5"],
+                  [
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5"
+                  ],
                   {
                     "Ref": "BootstrapVersion"
                   }

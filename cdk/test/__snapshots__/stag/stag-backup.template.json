@@ -148,7 +148,10 @@
               "Sid": "AllowBackupService"
             },
             {
-              "Action": ["kms:Decrypt", "kms:GenerateDataKey*"],
+              "Action": [
+                "kms:Decrypt",
+                "kms:GenerateDataKey*"
+              ],
               "Effect": "Allow",
               "Principal": {
                 "Service": "sns.amazonaws.com"
@@ -157,7 +160,10 @@
               "Sid": "AllowSNSService"
             },
             {
-              "Action": ["kms:Decrypt", "kms:GenerateDataKey*"],
+              "Action": [
+                "kms:Decrypt",
+                "kms:GenerateDataKey*"
+              ],
               "Effect": "Allow",
               "Principal": {
                 "Service": "backup.amazonaws.com"
@@ -216,7 +222,10 @@
       "Properties": {
         "AliasName": "alias/stag-backup",
         "TargetKeyId": {
-          "Fn::GetAtt": ["BackupKmsKeyE27B870D", "Arn"]
+          "Fn::GetAtt": [
+            "BackupKmsKeyE27B870D",
+            "Arn"
+          ]
         }
       }
     },
@@ -224,7 +233,10 @@
       "Type": "AWS::SNS::Topic",
       "Properties": {
         "KmsMasterKeyId": {
-          "Fn::GetAtt": ["BackupKmsKeyE27B870D", "Arn"]
+          "Fn::GetAtt": [
+            "BackupKmsKeyE27B870D",
+            "Arn"
+          ]
         },
         "Tags": [
           {
@@ -325,7 +337,10 @@
               "Effect": "Allow",
               "Principal": {
                 "AWS": {
-                  "Fn::GetAtt": ["BackupRoleF43CFD90", "Arn"]
+                  "Fn::GetAtt": [
+                    "BackupRoleF43CFD90",
+                    "Arn"
+                  ]
                 }
               },
               "Resource": "*",
@@ -346,7 +361,10 @@
           "Source": "udp"
         },
         "EncryptionKeyArn": {
-          "Fn::GetAtt": ["BackupKmsKeyE27B870D", "Arn"]
+          "Fn::GetAtt": [
+            "BackupKmsKeyE27B870D",
+            "Arn"
+          ]
         },
         "Notifications": {
           "BackupVaultEvents": [
@@ -375,7 +393,10 @@
               "RuleName": "Daily",
               "ScheduleExpression": "cron(0 5 * * ? *)",
               "TargetBackupVault": {
-                "Fn::GetAtt": ["BackupVault3A9C5852", "BackupVaultName"]
+                "Fn::GetAtt": [
+                  "BackupVault3A9C5852",
+                  "BackupVaultName"
+                ]
               }
             }
           ]
@@ -396,11 +417,17 @@
       "Type": "AWS::Backup::BackupSelection",
       "Properties": {
         "BackupPlanId": {
-          "Fn::GetAtt": ["ShortBackupPlan78E42255", "BackupPlanId"]
+          "Fn::GetAtt": [
+            "ShortBackupPlan78E42255",
+            "BackupPlanId"
+          ]
         },
         "BackupSelection": {
           "IamRoleArn": {
-            "Fn::GetAtt": ["BackupRoleF43CFD90", "Arn"]
+            "Fn::GetAtt": [
+              "BackupRoleF43CFD90",
+              "Arn"
+            ]
           },
           "ListOfTags": [
             {
@@ -426,7 +453,10 @@
               "RuleName": "Daily",
               "ScheduleExpression": "cron(0 5 * * ? *)",
               "TargetBackupVault": {
-                "Fn::GetAtt": ["BackupVault3A9C5852", "BackupVaultName"]
+                "Fn::GetAtt": [
+                  "BackupVault3A9C5852",
+                  "BackupVaultName"
+                ]
               }
             },
             {
@@ -437,7 +467,10 @@
               "RuleName": "Monthly1Year",
               "ScheduleExpression": "cron(0 5 1 * ? *)",
               "TargetBackupVault": {
-                "Fn::GetAtt": ["BackupVault3A9C5852", "BackupVaultName"]
+                "Fn::GetAtt": [
+                  "BackupVault3A9C5852",
+                  "BackupVaultName"
+                ]
               }
             }
           ]
@@ -458,13 +491,22 @@
       "Type": "AWS::Backup::BackupSelection",
       "Properties": {
         "BackupPlanId": {
-          "Fn::GetAtt": ["MediumBackupPlan9E738B30", "BackupPlanId"]
+          "Fn::GetAtt": [
+            "MediumBackupPlan9E738B30",
+            "BackupPlanId"
+          ]
         },
         "BackupSelection": {
           "IamRoleArn": {
-            "Fn::GetAtt": ["BackupRoleF43CFD90", "Arn"]
+            "Fn::GetAtt": [
+              "BackupRoleF43CFD90",
+              "Arn"
+            ]
           },
-          "Resources": ["arn:aws:dynamodb:*:*:table/*", "arn:aws:rds:*:*:db:*"],
+          "Resources": [
+            "arn:aws:dynamodb:*:*:table/*",
+            "arn:aws:rds:*:*:db:*"
+          ],
           "SelectionName": "stag-backup-default"
         }
       }
@@ -473,11 +515,17 @@
       "Type": "AWS::Backup::BackupSelection",
       "Properties": {
         "BackupPlanId": {
-          "Fn::GetAtt": ["MediumBackupPlan9E738B30", "BackupPlanId"]
+          "Fn::GetAtt": [
+            "MediumBackupPlan9E738B30",
+            "BackupPlanId"
+          ]
         },
         "BackupSelection": {
           "IamRoleArn": {
-            "Fn::GetAtt": ["BackupRoleF43CFD90", "Arn"]
+            "Fn::GetAtt": [
+              "BackupRoleF43CFD90",
+              "Arn"
+            ]
           },
           "ListOfTags": [
             {
@@ -503,7 +551,10 @@
               "RuleName": "Daily",
               "ScheduleExpression": "cron(0 5 * * ? *)",
               "TargetBackupVault": {
-                "Fn::GetAtt": ["BackupVault3A9C5852", "BackupVaultName"]
+                "Fn::GetAtt": [
+                  "BackupVault3A9C5852",
+                  "BackupVaultName"
+                ]
               }
             },
             {
@@ -514,7 +565,10 @@
               "RuleName": "Monthly1Year",
               "ScheduleExpression": "cron(0 5 1 * ? *)",
               "TargetBackupVault": {
-                "Fn::GetAtt": ["BackupVault3A9C5852", "BackupVaultName"]
+                "Fn::GetAtt": [
+                  "BackupVault3A9C5852",
+                  "BackupVaultName"
+                ]
               }
             },
             {
@@ -525,7 +579,10 @@
               "RuleName": "Monthly5Year",
               "ScheduleExpression": "cron(0 5 1 * ? *)",
               "TargetBackupVault": {
-                "Fn::GetAtt": ["BackupVault3A9C5852", "BackupVaultName"]
+                "Fn::GetAtt": [
+                  "BackupVault3A9C5852",
+                  "BackupVaultName"
+                ]
               }
             }
           ]
@@ -546,11 +603,17 @@
       "Type": "AWS::Backup::BackupSelection",
       "Properties": {
         "BackupPlanId": {
-          "Fn::GetAtt": ["LongBackupPlanB577D676", "BackupPlanId"]
+          "Fn::GetAtt": [
+            "LongBackupPlanB577D676",
+            "BackupPlanId"
+          ]
         },
         "BackupSelection": {
           "IamRoleArn": {
-            "Fn::GetAtt": ["BackupRoleF43CFD90", "Arn"]
+            "Fn::GetAtt": [
+              "BackupRoleF43CFD90",
+              "Arn"
+            ]
           },
           "ListOfTags": [
             {
@@ -579,7 +642,13 @@
             "Fn::Not": [
               {
                 "Fn::Contains": [
-                  ["1", "2", "3", "4", "5"],
+                  [
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5"
+                  ],
                   {
                     "Ref": "BootstrapVersion"
                   }

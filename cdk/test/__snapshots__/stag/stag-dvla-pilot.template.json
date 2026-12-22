@@ -203,12 +203,18 @@
         "PolicyDocument": {
           "Statement": [
             {
-              "Action": ["xray:PutTelemetryRecords", "xray:PutTraceSegments"],
+              "Action": [
+                "xray:PutTelemetryRecords",
+                "xray:PutTraceSegments"
+              ],
               "Effect": "Allow",
               "Resource": "*"
             },
             {
-              "Action": ["dynamodb:DeleteItem", "dynamodb:Scan"],
+              "Action": [
+                "dynamodb:DeleteItem",
+                "dynamodb:Scan"
+              ],
               "Effect": "Allow",
               "Resource": [
                 {
@@ -281,7 +287,10 @@
           "S3Key": "<asset-hash>.zip"
         },
         "CodeSigningConfigArn": {
-          "Fn::GetAtt": ["CodeSigningConfigD8D41C10", "CodeSigningConfigArn"]
+          "Fn::GetAtt": [
+            "CodeSigningConfigD8D41C10",
+            "CodeSigningConfigArn"
+          ]
         },
         "Environment": {
           "Variables": {
@@ -341,7 +350,10 @@
         "MemorySize": 512,
         "ReservedConcurrentExecutions": 50,
         "Role": {
-          "Fn::GetAtt": ["dvlaPilotPurgeFunctionServiceRole5E48D2F0", "Arn"]
+          "Fn::GetAtt": [
+            "dvlaPilotPurgeFunctionServiceRole5E48D2F0",
+            "Arn"
+          ]
         },
         "Runtime": "nodejs24.x",
         "Tags": [
@@ -441,7 +453,13 @@
             "Fn::Not": [
               {
                 "Fn::Contains": [
-                  ["1", "2", "3", "4", "5"],
+                  [
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5"
+                  ],
                   {
                     "Ref": "BootstrapVersion"
                   }

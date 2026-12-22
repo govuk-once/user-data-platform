@@ -33,7 +33,10 @@
               "Sid": "AllowIAMPolicies"
             },
             {
-              "Action": ["kms:Decrypt", "kms:GenerateDataKey*"],
+              "Action": [
+                "kms:Decrypt",
+                "kms:GenerateDataKey*"
+              ],
               "Effect": "Allow",
               "Principal": {
                 "Service": "lambda.amazonaws.com"
@@ -62,7 +65,10 @@
               "Sid": "AllowCloudwatchLogs"
             },
             {
-              "Action": ["kms:Decrypt", "kms:GenerateDataKey*"],
+              "Action": [
+                "kms:Decrypt",
+                "kms:GenerateDataKey*"
+              ],
               "Effect": "Allow",
               "Principal": {
                 "Service": "cloudwatch.amazonaws.com"
@@ -71,7 +77,10 @@
               "Sid": "AllowCloudwatchAlarms"
             },
             {
-              "Action": ["kms:Decrypt", "kms:GenerateDataKey*"],
+              "Action": [
+                "kms:Decrypt",
+                "kms:GenerateDataKey*"
+              ],
               "Effect": "Allow",
               "Principal": {
                 "Service": "sns.amazonaws.com"
@@ -100,7 +109,10 @@
               "Sid": "AllowCloudwatchLogs"
             },
             {
-              "Action": ["kms:Decrypt", "kms:GenerateDataKey*"],
+              "Action": [
+                "kms:Decrypt",
+                "kms:GenerateDataKey*"
+              ],
               "Effect": "Allow",
               "Principal": {
                 "Service": "events.amazonaws.com"
@@ -108,7 +120,10 @@
               "Resource": "*"
             },
             {
-              "Action": ["kms:Decrypt", "kms:DescribeKey"],
+              "Action": [
+                "kms:Decrypt",
+                "kms:DescribeKey"
+              ],
               "Effect": "Allow",
               "Principal": {
                 "AWS": "arn:aws:iam::123456789012:role/aws-service-role/macie.amazonaws.com/AWSServiceRoleForAmazonMacie"
@@ -180,7 +195,10 @@
       "Properties": {
         "AliasName": "alias/encryption-stag",
         "TargetKeyId": {
-          "Fn::GetAtt": ["KmsKeyF138A6A4", "Arn"]
+          "Fn::GetAtt": [
+            "KmsKeyF138A6A4",
+            "Arn"
+          ]
         }
       }
     },
@@ -216,7 +234,10 @@
               "Sid": "AllowIAMPolicies"
             },
             {
-              "Action": ["kms:Decrypt", "kms:GenerateDataKey*"],
+              "Action": [
+                "kms:Decrypt",
+                "kms:GenerateDataKey*"
+              ],
               "Effect": "Allow",
               "Principal": {
                 "Service": "lambda.amazonaws.com"
@@ -245,7 +266,10 @@
               "Sid": "AllowCloudwatchLogs"
             },
             {
-              "Action": ["kms:Decrypt", "kms:GenerateDataKey*"],
+              "Action": [
+                "kms:Decrypt",
+                "kms:GenerateDataKey*"
+              ],
               "Effect": "Allow",
               "Principal": {
                 "Service": "cloudwatch.amazonaws.com"
@@ -254,7 +278,10 @@
               "Sid": "AllowCloudwatchAlarms"
             },
             {
-              "Action": ["kms:Decrypt", "kms:GenerateDataKey*"],
+              "Action": [
+                "kms:Decrypt",
+                "kms:GenerateDataKey*"
+              ],
               "Effect": "Allow",
               "Principal": {
                 "Service": "sns.amazonaws.com"
@@ -346,7 +373,10 @@
       "Properties": {
         "AliasName": "alias/db-kms-encryption-stag",
         "TargetKeyId": {
-          "Fn::GetAtt": ["dbKmsKeyB4517D84", "Arn"]
+          "Fn::GetAtt": [
+            "dbKmsKeyB4517D84",
+            "Arn"
+          ]
         }
       }
     },
@@ -380,7 +410,10 @@
         },
         "SSESpecification": {
           "KMSMasterKeyId": {
-            "Fn::GetAtt": ["KmsKeyF138A6A4", "Arn"]
+            "Fn::GetAtt": [
+              "KmsKeyF138A6A4",
+              "Arn"
+            ]
           },
           "SSEEnabled": true,
           "SSEType": "KMS"
@@ -507,7 +540,10 @@
         },
         "SSESpecification": {
           "KMSMasterKeyId": {
-            "Fn::GetAtt": ["KmsKeyF138A6A4", "Arn"]
+            "Fn::GetAtt": [
+              "KmsKeyF138A6A4",
+              "Arn"
+            ]
           },
           "SSEEnabled": true,
           "SSEType": "KMS"
@@ -943,7 +979,9 @@
           }
         ]
       },
-      "DependsOn": ["AppConfigFeatureFlagsVersionD5C26080"]
+      "DependsOn": [
+        "AppConfigFeatureFlagsVersionD5C26080"
+      ]
     },
     "ApiCloudwatchRoleFAD9659C": {
       "Type": "AWS::IAM::Role",
@@ -1030,7 +1068,10 @@
       "Type": "AWS::ApiGateway::Account",
       "Properties": {
         "CloudWatchRoleArn": {
-          "Fn::GetAtt": ["ApiCloudwatchRoleFAD9659C", "Arn"]
+          "Fn::GetAtt": [
+            "ApiCloudwatchRoleFAD9659C",
+            "Arn"
+          ]
         }
       }
     },
@@ -1038,7 +1079,10 @@
       "Type": "AWS::Logs::LogGroup",
       "Properties": {
         "KmsKeyId": {
-          "Fn::GetAtt": ["KmsKeyF138A6A4", "Arn"]
+          "Fn::GetAtt": [
+            "KmsKeyF138A6A4",
+            "Arn"
+          ]
         },
         "LogGroupName": "/aws/apigateway/api-stag",
         "RetentionInDays": 365,
@@ -1106,7 +1150,9 @@
         "Description": "Http api for api-stag",
         "DisableExecuteApiEndpoint": false,
         "EndpointConfiguration": {
-          "Types": ["PRIVATE"],
+          "Types": [
+            "PRIVATE"
+          ],
           "VpcEndpointIds": [
             {
               "Fn::ImportValue": "stag-vpc:ExportsOutputRefvpcExcecuteApiEndpointB5CFDABA91C4EF52"
@@ -1214,7 +1260,9 @@
           }
         ]
       },
-      "DependsOn": ["ApiApiGatewayAccount399AEF68"]
+      "DependsOn": [
+        "ApiApiGatewayAccount399AEF68"
+      ]
     },
     "ApiHttpApiDeployment3207A1BD013ad06be79e01986a8d7c9c6d1f17ac": {
       "Type": "AWS::ApiGateway::Deployment",
@@ -1256,7 +1304,10 @@
       "Properties": {
         "AccessLogSetting": {
           "DestinationArn": {
-            "Fn::GetAtt": ["ApiAccessLogs50B185DB", "Arn"]
+            "Fn::GetAtt": [
+              "ApiAccessLogs50B185DB",
+              "Arn"
+            ]
           },
           "Format": "{\"requestId\":\"$context.requestId\",\"ip\":\"$context.identity.sourceIp\",\"user\":\"$context.identity.user\",\"caller\":\"$context.identity.caller\",\"requestTime\":\"$context.requestTime\",\"httpMethod\":\"$context.httpMethod\",\"resourcePath\":\"$context.resourcePath\",\"status\":\"$context.status\",\"protocol\":\"$context.protocol\",\"responseLength\":\"$context.responseLength\"}"
         },
@@ -1340,7 +1391,9 @@
         ],
         "TracingEnabled": true
       },
-      "DependsOn": ["ApiApiGatewayAccount399AEF68"],
+      "DependsOn": [
+        "ApiApiGatewayAccount399AEF68"
+      ],
       "Metadata": {
         "checkov": {
           "skip": [
@@ -1356,14 +1409,19 @@
       "Type": "AWS::ApiGateway::Resource",
       "Properties": {
         "ParentId": {
-          "Fn::GetAtt": ["ApiHttpApi4C294DC0", "RootResourceId"]
+          "Fn::GetAtt": [
+            "ApiHttpApi4C294DC0",
+            "RootResourceId"
+          ]
         },
         "PathPart": "v1",
         "RestApiId": {
           "Ref": "ApiHttpApi4C294DC0"
         }
       },
-      "DependsOn": ["ApiApiGatewayAccount399AEF68"]
+      "DependsOn": [
+        "ApiApiGatewayAccount399AEF68"
+      ]
     },
     "ApiHttpApiv1healthE436A94A": {
       "Type": "AWS::ApiGateway::Resource",
@@ -1376,14 +1434,19 @@
           "Ref": "ApiHttpApi4C294DC0"
         }
       },
-      "DependsOn": ["ApiApiGatewayAccount399AEF68"]
+      "DependsOn": [
+        "ApiApiGatewayAccount399AEF68"
+      ]
     },
     "ApiHttpApiv1healthGETApiPermissionstagmainApiHttpApi95BC74E2GETv1healthEE46541E": {
       "Type": "AWS::Lambda::Permission",
       "Properties": {
         "Action": "lambda:InvokeFunction",
         "FunctionName": {
-          "Fn::GetAtt": ["healthCheckFunctionD10FB215", "Arn"]
+          "Fn::GetAtt": [
+            "healthCheckFunctionD10FB215",
+            "Arn"
+          ]
         },
         "Principal": "apigateway.amazonaws.com",
         "SourceArn": {
@@ -1403,14 +1466,19 @@
           ]
         }
       },
-      "DependsOn": ["ApiApiGatewayAccount399AEF68"]
+      "DependsOn": [
+        "ApiApiGatewayAccount399AEF68"
+      ]
     },
     "ApiHttpApiv1healthGETApiPermissionTeststagmainApiHttpApi95BC74E2GETv1health5042F22F": {
       "Type": "AWS::Lambda::Permission",
       "Properties": {
         "Action": "lambda:InvokeFunction",
         "FunctionName": {
-          "Fn::GetAtt": ["healthCheckFunctionD10FB215", "Arn"]
+          "Fn::GetAtt": [
+            "healthCheckFunctionD10FB215",
+            "Arn"
+          ]
         },
         "Principal": "apigateway.amazonaws.com",
         "SourceArn": {
@@ -1426,7 +1494,9 @@
           ]
         }
       },
-      "DependsOn": ["ApiApiGatewayAccount399AEF68"]
+      "DependsOn": [
+        "ApiApiGatewayAccount399AEF68"
+      ]
     },
     "ApiHttpApiv1healthGET1861D060": {
       "Type": "AWS::ApiGateway::Method",
@@ -1442,7 +1512,10 @@
               [
                 "arn:aws:apigateway:eu-west-2:lambda:path/2015-03-31/functions/",
                 {
-                  "Fn::GetAtt": ["healthCheckFunctionD10FB215", "Arn"]
+                  "Fn::GetAtt": [
+                    "healthCheckFunctionD10FB215",
+                    "Arn"
+                  ]
                 },
                 "/invocations"
               ]
@@ -1456,7 +1529,9 @@
           "Ref": "ApiHttpApi4C294DC0"
         }
       },
-      "DependsOn": ["ApiApiGatewayAccount399AEF68"]
+      "DependsOn": [
+        "ApiApiGatewayAccount399AEF68"
+      ]
     },
     "ApiHttpApiv1user112C1EB8": {
       "Type": "AWS::ApiGateway::Resource",
@@ -1469,14 +1544,19 @@
           "Ref": "ApiHttpApi4C294DC0"
         }
       },
-      "DependsOn": ["ApiApiGatewayAccount399AEF68"]
+      "DependsOn": [
+        "ApiApiGatewayAccount399AEF68"
+      ]
     },
     "ApiHttpApiv1userPOSTApiPermissionstagmainApiHttpApi95BC74E2POSTv1user391D9F7A": {
       "Type": "AWS::Lambda::Permission",
       "Properties": {
         "Action": "lambda:InvokeFunction",
         "FunctionName": {
-          "Fn::GetAtt": ["createUserFunction328D0292", "Arn"]
+          "Fn::GetAtt": [
+            "createUserFunction328D0292",
+            "Arn"
+          ]
         },
         "Principal": "apigateway.amazonaws.com",
         "SourceArn": {
@@ -1496,14 +1576,19 @@
           ]
         }
       },
-      "DependsOn": ["ApiApiGatewayAccount399AEF68"]
+      "DependsOn": [
+        "ApiApiGatewayAccount399AEF68"
+      ]
     },
     "ApiHttpApiv1userPOSTApiPermissionTeststagmainApiHttpApi95BC74E2POSTv1user591D23FD": {
       "Type": "AWS::Lambda::Permission",
       "Properties": {
         "Action": "lambda:InvokeFunction",
         "FunctionName": {
-          "Fn::GetAtt": ["createUserFunction328D0292", "Arn"]
+          "Fn::GetAtt": [
+            "createUserFunction328D0292",
+            "Arn"
+          ]
         },
         "Principal": "apigateway.amazonaws.com",
         "SourceArn": {
@@ -1519,7 +1604,9 @@
           ]
         }
       },
-      "DependsOn": ["ApiApiGatewayAccount399AEF68"]
+      "DependsOn": [
+        "ApiApiGatewayAccount399AEF68"
+      ]
     },
     "ApiHttpApiv1userPOST7DE02D5F": {
       "Type": "AWS::ApiGateway::Method",
@@ -1535,7 +1622,10 @@
               [
                 "arn:aws:apigateway:eu-west-2:lambda:path/2015-03-31/functions/",
                 {
-                  "Fn::GetAtt": ["createUserFunction328D0292", "Arn"]
+                  "Fn::GetAtt": [
+                    "createUserFunction328D0292",
+                    "Arn"
+                  ]
                 },
                 "/invocations"
               ]
@@ -1549,7 +1639,9 @@
           "Ref": "ApiHttpApi4C294DC0"
         }
       },
-      "DependsOn": ["ApiApiGatewayAccount399AEF68"]
+      "DependsOn": [
+        "ApiApiGatewayAccount399AEF68"
+      ]
     },
     "ApiHttpApiv1identityC1BC4D68": {
       "Type": "AWS::ApiGateway::Resource",
@@ -1562,7 +1654,9 @@
           "Ref": "ApiHttpApi4C294DC0"
         }
       },
-      "DependsOn": ["ApiApiGatewayAccount399AEF68"]
+      "DependsOn": [
+        "ApiApiGatewayAccount399AEF68"
+      ]
     },
     "ApiHttpApiv1identityexchange86B98508": {
       "Type": "AWS::ApiGateway::Resource",
@@ -1575,14 +1669,19 @@
           "Ref": "ApiHttpApi4C294DC0"
         }
       },
-      "DependsOn": ["ApiApiGatewayAccount399AEF68"]
+      "DependsOn": [
+        "ApiApiGatewayAccount399AEF68"
+      ]
     },
     "ApiHttpApiv1identityexchangeGETApiPermissionstagmainApiHttpApi95BC74E2GETv1identityexchange4FE3E417": {
       "Type": "AWS::Lambda::Permission",
       "Properties": {
         "Action": "lambda:InvokeFunction",
         "FunctionName": {
-          "Fn::GetAtt": ["exchangeIdentityFunction5A3EE59B", "Arn"]
+          "Fn::GetAtt": [
+            "exchangeIdentityFunction5A3EE59B",
+            "Arn"
+          ]
         },
         "Principal": "apigateway.amazonaws.com",
         "SourceArn": {
@@ -1602,14 +1701,19 @@
           ]
         }
       },
-      "DependsOn": ["ApiApiGatewayAccount399AEF68"]
+      "DependsOn": [
+        "ApiApiGatewayAccount399AEF68"
+      ]
     },
     "ApiHttpApiv1identityexchangeGETApiPermissionTeststagmainApiHttpApi95BC74E2GETv1identityexchange07EE02E6": {
       "Type": "AWS::Lambda::Permission",
       "Properties": {
         "Action": "lambda:InvokeFunction",
         "FunctionName": {
-          "Fn::GetAtt": ["exchangeIdentityFunction5A3EE59B", "Arn"]
+          "Fn::GetAtt": [
+            "exchangeIdentityFunction5A3EE59B",
+            "Arn"
+          ]
         },
         "Principal": "apigateway.amazonaws.com",
         "SourceArn": {
@@ -1625,7 +1729,9 @@
           ]
         }
       },
-      "DependsOn": ["ApiApiGatewayAccount399AEF68"]
+      "DependsOn": [
+        "ApiApiGatewayAccount399AEF68"
+      ]
     },
     "ApiHttpApiv1identityexchangeGET0495D183": {
       "Type": "AWS::ApiGateway::Method",
@@ -1641,7 +1747,10 @@
               [
                 "arn:aws:apigateway:eu-west-2:lambda:path/2015-03-31/functions/",
                 {
-                  "Fn::GetAtt": ["exchangeIdentityFunction5A3EE59B", "Arn"]
+                  "Fn::GetAtt": [
+                    "exchangeIdentityFunction5A3EE59B",
+                    "Arn"
+                  ]
                 },
                 "/invocations"
               ]
@@ -1655,7 +1764,9 @@
           "Ref": "ApiHttpApi4C294DC0"
         }
       },
-      "DependsOn": ["ApiApiGatewayAccount399AEF68"]
+      "DependsOn": [
+        "ApiApiGatewayAccount399AEF68"
+      ]
     },
     "ApiHttpApiv1identityserviceName6B7802ED": {
       "Type": "AWS::ApiGateway::Resource",
@@ -1668,7 +1779,9 @@
           "Ref": "ApiHttpApi4C294DC0"
         }
       },
-      "DependsOn": ["ApiApiGatewayAccount399AEF68"]
+      "DependsOn": [
+        "ApiApiGatewayAccount399AEF68"
+      ]
     },
     "ApiHttpApiv1identityserviceNameidentifier7533B059": {
       "Type": "AWS::ApiGateway::Resource",
@@ -1681,14 +1794,19 @@
           "Ref": "ApiHttpApi4C294DC0"
         }
       },
-      "DependsOn": ["ApiApiGatewayAccount399AEF68"]
+      "DependsOn": [
+        "ApiApiGatewayAccount399AEF68"
+      ]
     },
     "ApiHttpApiv1identityserviceNameidentifierPOSTApiPermissionstagmainApiHttpApi95BC74E2POSTv1identityserviceNameidentifierBF9EEE87": {
       "Type": "AWS::Lambda::Permission",
       "Properties": {
         "Action": "lambda:InvokeFunction",
         "FunctionName": {
-          "Fn::GetAtt": ["createIdentityFunction7ECED57C", "Arn"]
+          "Fn::GetAtt": [
+            "createIdentityFunction7ECED57C",
+            "Arn"
+          ]
         },
         "Principal": "apigateway.amazonaws.com",
         "SourceArn": {
@@ -1708,14 +1826,19 @@
           ]
         }
       },
-      "DependsOn": ["ApiApiGatewayAccount399AEF68"]
+      "DependsOn": [
+        "ApiApiGatewayAccount399AEF68"
+      ]
     },
     "ApiHttpApiv1identityserviceNameidentifierPOSTApiPermissionTeststagmainApiHttpApi95BC74E2POSTv1identityserviceNameidentifier15F63330": {
       "Type": "AWS::Lambda::Permission",
       "Properties": {
         "Action": "lambda:InvokeFunction",
         "FunctionName": {
-          "Fn::GetAtt": ["createIdentityFunction7ECED57C", "Arn"]
+          "Fn::GetAtt": [
+            "createIdentityFunction7ECED57C",
+            "Arn"
+          ]
         },
         "Principal": "apigateway.amazonaws.com",
         "SourceArn": {
@@ -1731,7 +1854,9 @@
           ]
         }
       },
-      "DependsOn": ["ApiApiGatewayAccount399AEF68"]
+      "DependsOn": [
+        "ApiApiGatewayAccount399AEF68"
+      ]
     },
     "ApiHttpApiv1identityserviceNameidentifierPOST66BDE8C3": {
       "Type": "AWS::ApiGateway::Method",
@@ -1747,7 +1872,10 @@
               [
                 "arn:aws:apigateway:eu-west-2:lambda:path/2015-03-31/functions/",
                 {
-                  "Fn::GetAtt": ["createIdentityFunction7ECED57C", "Arn"]
+                  "Fn::GetAtt": [
+                    "createIdentityFunction7ECED57C",
+                    "Arn"
+                  ]
                 },
                 "/invocations"
               ]
@@ -1761,14 +1889,19 @@
           "Ref": "ApiHttpApi4C294DC0"
         }
       },
-      "DependsOn": ["ApiApiGatewayAccount399AEF68"]
+      "DependsOn": [
+        "ApiApiGatewayAccount399AEF68"
+      ]
     },
     "ApiHttpApiv1identityserviceNameidentifierGETApiPermissionstagmainApiHttpApi95BC74E2GETv1identityserviceNameidentifier13C4F489": {
       "Type": "AWS::Lambda::Permission",
       "Properties": {
         "Action": "lambda:InvokeFunction",
         "FunctionName": {
-          "Fn::GetAtt": ["readIdentityFunction9C4714E0", "Arn"]
+          "Fn::GetAtt": [
+            "readIdentityFunction9C4714E0",
+            "Arn"
+          ]
         },
         "Principal": "apigateway.amazonaws.com",
         "SourceArn": {
@@ -1788,14 +1921,19 @@
           ]
         }
       },
-      "DependsOn": ["ApiApiGatewayAccount399AEF68"]
+      "DependsOn": [
+        "ApiApiGatewayAccount399AEF68"
+      ]
     },
     "ApiHttpApiv1identityserviceNameidentifierGETApiPermissionTeststagmainApiHttpApi95BC74E2GETv1identityserviceNameidentifierAE519B01": {
       "Type": "AWS::Lambda::Permission",
       "Properties": {
         "Action": "lambda:InvokeFunction",
         "FunctionName": {
-          "Fn::GetAtt": ["readIdentityFunction9C4714E0", "Arn"]
+          "Fn::GetAtt": [
+            "readIdentityFunction9C4714E0",
+            "Arn"
+          ]
         },
         "Principal": "apigateway.amazonaws.com",
         "SourceArn": {
@@ -1811,7 +1949,9 @@
           ]
         }
       },
-      "DependsOn": ["ApiApiGatewayAccount399AEF68"]
+      "DependsOn": [
+        "ApiApiGatewayAccount399AEF68"
+      ]
     },
     "ApiHttpApiv1identityserviceNameidentifierGET143B7183": {
       "Type": "AWS::ApiGateway::Method",
@@ -1827,7 +1967,10 @@
               [
                 "arn:aws:apigateway:eu-west-2:lambda:path/2015-03-31/functions/",
                 {
-                  "Fn::GetAtt": ["readIdentityFunction9C4714E0", "Arn"]
+                  "Fn::GetAtt": [
+                    "readIdentityFunction9C4714E0",
+                    "Arn"
+                  ]
                 },
                 "/invocations"
               ]
@@ -1841,14 +1984,19 @@
           "Ref": "ApiHttpApi4C294DC0"
         }
       },
-      "DependsOn": ["ApiApiGatewayAccount399AEF68"]
+      "DependsOn": [
+        "ApiApiGatewayAccount399AEF68"
+      ]
     },
     "ApiHttpApiv1identityserviceNameidentifierDELETEApiPermissionstagmainApiHttpApi95BC74E2DELETEv1identityserviceNameidentifier6392472B": {
       "Type": "AWS::Lambda::Permission",
       "Properties": {
         "Action": "lambda:InvokeFunction",
         "FunctionName": {
-          "Fn::GetAtt": ["deleteIdentityFunction9AAE0A72", "Arn"]
+          "Fn::GetAtt": [
+            "deleteIdentityFunction9AAE0A72",
+            "Arn"
+          ]
         },
         "Principal": "apigateway.amazonaws.com",
         "SourceArn": {
@@ -1868,14 +2016,19 @@
           ]
         }
       },
-      "DependsOn": ["ApiApiGatewayAccount399AEF68"]
+      "DependsOn": [
+        "ApiApiGatewayAccount399AEF68"
+      ]
     },
     "ApiHttpApiv1identityserviceNameidentifierDELETEApiPermissionTeststagmainApiHttpApi95BC74E2DELETEv1identityserviceNameidentifier83B5818D": {
       "Type": "AWS::Lambda::Permission",
       "Properties": {
         "Action": "lambda:InvokeFunction",
         "FunctionName": {
-          "Fn::GetAtt": ["deleteIdentityFunction9AAE0A72", "Arn"]
+          "Fn::GetAtt": [
+            "deleteIdentityFunction9AAE0A72",
+            "Arn"
+          ]
         },
         "Principal": "apigateway.amazonaws.com",
         "SourceArn": {
@@ -1891,7 +2044,9 @@
           ]
         }
       },
-      "DependsOn": ["ApiApiGatewayAccount399AEF68"]
+      "DependsOn": [
+        "ApiApiGatewayAccount399AEF68"
+      ]
     },
     "ApiHttpApiv1identityserviceNameidentifierDELETEC3DAECAD": {
       "Type": "AWS::ApiGateway::Method",
@@ -1907,7 +2062,10 @@
               [
                 "arn:aws:apigateway:eu-west-2:lambda:path/2015-03-31/functions/",
                 {
-                  "Fn::GetAtt": ["deleteIdentityFunction9AAE0A72", "Arn"]
+                  "Fn::GetAtt": [
+                    "deleteIdentityFunction9AAE0A72",
+                    "Arn"
+                  ]
                 },
                 "/invocations"
               ]
@@ -1921,7 +2079,9 @@
           "Ref": "ApiHttpApi4C294DC0"
         }
       },
-      "DependsOn": ["ApiApiGatewayAccount399AEF68"]
+      "DependsOn": [
+        "ApiApiGatewayAccount399AEF68"
+      ]
     },
     "ApiHttpApiv1identityserviceNameidentifierlinkedservices7A46ECAF": {
       "Type": "AWS::ApiGateway::Resource",
@@ -1934,14 +2094,19 @@
           "Ref": "ApiHttpApi4C294DC0"
         }
       },
-      "DependsOn": ["ApiApiGatewayAccount399AEF68"]
+      "DependsOn": [
+        "ApiApiGatewayAccount399AEF68"
+      ]
     },
     "ApiHttpApiv1identityserviceNameidentifierlinkedservicesGETApiPermissionstagmainApiHttpApi95BC74E2GETv1identityserviceNameidentifierlinkedservices0CEDB1B0": {
       "Type": "AWS::Lambda::Permission",
       "Properties": {
         "Action": "lambda:InvokeFunction",
         "FunctionName": {
-          "Fn::GetAtt": ["getAllLinkedServiceFunction35A740C1", "Arn"]
+          "Fn::GetAtt": [
+            "getAllLinkedServiceFunction35A740C1",
+            "Arn"
+          ]
         },
         "Principal": "apigateway.amazonaws.com",
         "SourceArn": {
@@ -1961,14 +2126,19 @@
           ]
         }
       },
-      "DependsOn": ["ApiApiGatewayAccount399AEF68"]
+      "DependsOn": [
+        "ApiApiGatewayAccount399AEF68"
+      ]
     },
     "ApiHttpApiv1identityserviceNameidentifierlinkedservicesGETApiPermissionTeststagmainApiHttpApi95BC74E2GETv1identityserviceNameidentifierlinkedservices9A86D193": {
       "Type": "AWS::Lambda::Permission",
       "Properties": {
         "Action": "lambda:InvokeFunction",
         "FunctionName": {
-          "Fn::GetAtt": ["getAllLinkedServiceFunction35A740C1", "Arn"]
+          "Fn::GetAtt": [
+            "getAllLinkedServiceFunction35A740C1",
+            "Arn"
+          ]
         },
         "Principal": "apigateway.amazonaws.com",
         "SourceArn": {
@@ -1984,7 +2154,9 @@
           ]
         }
       },
-      "DependsOn": ["ApiApiGatewayAccount399AEF68"]
+      "DependsOn": [
+        "ApiApiGatewayAccount399AEF68"
+      ]
     },
     "ApiHttpApiv1identityserviceNameidentifierlinkedservicesGETB085E85C": {
       "Type": "AWS::ApiGateway::Method",
@@ -2000,7 +2172,10 @@
               [
                 "arn:aws:apigateway:eu-west-2:lambda:path/2015-03-31/functions/",
                 {
-                  "Fn::GetAtt": ["getAllLinkedServiceFunction35A740C1", "Arn"]
+                  "Fn::GetAtt": [
+                    "getAllLinkedServiceFunction35A740C1",
+                    "Arn"
+                  ]
                 },
                 "/invocations"
               ]
@@ -2014,7 +2189,9 @@
           "Ref": "ApiHttpApi4C294DC0"
         }
       },
-      "DependsOn": ["ApiApiGatewayAccount399AEF68"]
+      "DependsOn": [
+        "ApiApiGatewayAccount399AEF68"
+      ]
     },
     "ApiHttpApiv1resourcePathBC13E95A": {
       "Type": "AWS::ApiGateway::Resource",
@@ -2027,14 +2204,19 @@
           "Ref": "ApiHttpApi4C294DC0"
         }
       },
-      "DependsOn": ["ApiApiGatewayAccount399AEF68"]
+      "DependsOn": [
+        "ApiApiGatewayAccount399AEF68"
+      ]
     },
     "ApiHttpApiv1resourcePathPOSTApiPermissionstagmainApiHttpApi95BC74E2POSTv1resourcePath9B81DE71": {
       "Type": "AWS::Lambda::Permission",
       "Properties": {
         "Action": "lambda:InvokeFunction",
         "FunctionName": {
-          "Fn::GetAtt": ["postDataFunction59425916", "Arn"]
+          "Fn::GetAtt": [
+            "postDataFunction59425916",
+            "Arn"
+          ]
         },
         "Principal": "apigateway.amazonaws.com",
         "SourceArn": {
@@ -2054,14 +2236,19 @@
           ]
         }
       },
-      "DependsOn": ["ApiApiGatewayAccount399AEF68"]
+      "DependsOn": [
+        "ApiApiGatewayAccount399AEF68"
+      ]
     },
     "ApiHttpApiv1resourcePathPOSTApiPermissionTeststagmainApiHttpApi95BC74E2POSTv1resourcePath9217D4FA": {
       "Type": "AWS::Lambda::Permission",
       "Properties": {
         "Action": "lambda:InvokeFunction",
         "FunctionName": {
-          "Fn::GetAtt": ["postDataFunction59425916", "Arn"]
+          "Fn::GetAtt": [
+            "postDataFunction59425916",
+            "Arn"
+          ]
         },
         "Principal": "apigateway.amazonaws.com",
         "SourceArn": {
@@ -2077,7 +2264,9 @@
           ]
         }
       },
-      "DependsOn": ["ApiApiGatewayAccount399AEF68"]
+      "DependsOn": [
+        "ApiApiGatewayAccount399AEF68"
+      ]
     },
     "ApiHttpApiv1resourcePathPOST4FFD667F": {
       "Type": "AWS::ApiGateway::Method",
@@ -2093,7 +2282,10 @@
               [
                 "arn:aws:apigateway:eu-west-2:lambda:path/2015-03-31/functions/",
                 {
-                  "Fn::GetAtt": ["postDataFunction59425916", "Arn"]
+                  "Fn::GetAtt": [
+                    "postDataFunction59425916",
+                    "Arn"
+                  ]
                 },
                 "/invocations"
               ]
@@ -2107,14 +2299,19 @@
           "Ref": "ApiHttpApi4C294DC0"
         }
       },
-      "DependsOn": ["ApiApiGatewayAccount399AEF68"]
+      "DependsOn": [
+        "ApiApiGatewayAccount399AEF68"
+      ]
     },
     "ApiHttpApiv1resourcePathPATCHApiPermissionstagmainApiHttpApi95BC74E2PATCHv1resourcePath5ECCFCB8": {
       "Type": "AWS::Lambda::Permission",
       "Properties": {
         "Action": "lambda:InvokeFunction",
         "FunctionName": {
-          "Fn::GetAtt": ["patchDataFunctionD18DE762", "Arn"]
+          "Fn::GetAtt": [
+            "patchDataFunctionD18DE762",
+            "Arn"
+          ]
         },
         "Principal": "apigateway.amazonaws.com",
         "SourceArn": {
@@ -2134,14 +2331,19 @@
           ]
         }
       },
-      "DependsOn": ["ApiApiGatewayAccount399AEF68"]
+      "DependsOn": [
+        "ApiApiGatewayAccount399AEF68"
+      ]
     },
     "ApiHttpApiv1resourcePathPATCHApiPermissionTeststagmainApiHttpApi95BC74E2PATCHv1resourcePathC48B7203": {
       "Type": "AWS::Lambda::Permission",
       "Properties": {
         "Action": "lambda:InvokeFunction",
         "FunctionName": {
-          "Fn::GetAtt": ["patchDataFunctionD18DE762", "Arn"]
+          "Fn::GetAtt": [
+            "patchDataFunctionD18DE762",
+            "Arn"
+          ]
         },
         "Principal": "apigateway.amazonaws.com",
         "SourceArn": {
@@ -2157,7 +2359,9 @@
           ]
         }
       },
-      "DependsOn": ["ApiApiGatewayAccount399AEF68"]
+      "DependsOn": [
+        "ApiApiGatewayAccount399AEF68"
+      ]
     },
     "ApiHttpApiv1resourcePathPATCH075416C8": {
       "Type": "AWS::ApiGateway::Method",
@@ -2173,7 +2377,10 @@
               [
                 "arn:aws:apigateway:eu-west-2:lambda:path/2015-03-31/functions/",
                 {
-                  "Fn::GetAtt": ["patchDataFunctionD18DE762", "Arn"]
+                  "Fn::GetAtt": [
+                    "patchDataFunctionD18DE762",
+                    "Arn"
+                  ]
                 },
                 "/invocations"
               ]
@@ -2187,14 +2394,19 @@
           "Ref": "ApiHttpApi4C294DC0"
         }
       },
-      "DependsOn": ["ApiApiGatewayAccount399AEF68"]
+      "DependsOn": [
+        "ApiApiGatewayAccount399AEF68"
+      ]
     },
     "ApiHttpApiv1resourcePathGETApiPermissionstagmainApiHttpApi95BC74E2GETv1resourcePathFC0ED850": {
       "Type": "AWS::Lambda::Permission",
       "Properties": {
         "Action": "lambda:InvokeFunction",
         "FunctionName": {
-          "Fn::GetAtt": ["getDataFunctionE9577BF3", "Arn"]
+          "Fn::GetAtt": [
+            "getDataFunctionE9577BF3",
+            "Arn"
+          ]
         },
         "Principal": "apigateway.amazonaws.com",
         "SourceArn": {
@@ -2214,14 +2426,19 @@
           ]
         }
       },
-      "DependsOn": ["ApiApiGatewayAccount399AEF68"]
+      "DependsOn": [
+        "ApiApiGatewayAccount399AEF68"
+      ]
     },
     "ApiHttpApiv1resourcePathGETApiPermissionTeststagmainApiHttpApi95BC74E2GETv1resourcePath6840CFD0": {
       "Type": "AWS::Lambda::Permission",
       "Properties": {
         "Action": "lambda:InvokeFunction",
         "FunctionName": {
-          "Fn::GetAtt": ["getDataFunctionE9577BF3", "Arn"]
+          "Fn::GetAtt": [
+            "getDataFunctionE9577BF3",
+            "Arn"
+          ]
         },
         "Principal": "apigateway.amazonaws.com",
         "SourceArn": {
@@ -2237,7 +2454,9 @@
           ]
         }
       },
-      "DependsOn": ["ApiApiGatewayAccount399AEF68"]
+      "DependsOn": [
+        "ApiApiGatewayAccount399AEF68"
+      ]
     },
     "ApiHttpApiv1resourcePathGETF3B9FE2C": {
       "Type": "AWS::ApiGateway::Method",
@@ -2253,7 +2472,10 @@
               [
                 "arn:aws:apigateway:eu-west-2:lambda:path/2015-03-31/functions/",
                 {
-                  "Fn::GetAtt": ["getDataFunctionE9577BF3", "Arn"]
+                  "Fn::GetAtt": [
+                    "getDataFunctionE9577BF3",
+                    "Arn"
+                  ]
                 },
                 "/invocations"
               ]
@@ -2267,14 +2489,19 @@
           "Ref": "ApiHttpApi4C294DC0"
         }
       },
-      "DependsOn": ["ApiApiGatewayAccount399AEF68"]
+      "DependsOn": [
+        "ApiApiGatewayAccount399AEF68"
+      ]
     },
     "ApiHttpApiv1resourcePathDELETEApiPermissionstagmainApiHttpApi95BC74E2DELETEv1resourcePath19D8D60F": {
       "Type": "AWS::Lambda::Permission",
       "Properties": {
         "Action": "lambda:InvokeFunction",
         "FunctionName": {
-          "Fn::GetAtt": ["deleteDataFunction124FCE50", "Arn"]
+          "Fn::GetAtt": [
+            "deleteDataFunction124FCE50",
+            "Arn"
+          ]
         },
         "Principal": "apigateway.amazonaws.com",
         "SourceArn": {
@@ -2294,14 +2521,19 @@
           ]
         }
       },
-      "DependsOn": ["ApiApiGatewayAccount399AEF68"]
+      "DependsOn": [
+        "ApiApiGatewayAccount399AEF68"
+      ]
     },
     "ApiHttpApiv1resourcePathDELETEApiPermissionTeststagmainApiHttpApi95BC74E2DELETEv1resourcePathCD7E3243": {
       "Type": "AWS::Lambda::Permission",
       "Properties": {
         "Action": "lambda:InvokeFunction",
         "FunctionName": {
-          "Fn::GetAtt": ["deleteDataFunction124FCE50", "Arn"]
+          "Fn::GetAtt": [
+            "deleteDataFunction124FCE50",
+            "Arn"
+          ]
         },
         "Principal": "apigateway.amazonaws.com",
         "SourceArn": {
@@ -2317,7 +2549,9 @@
           ]
         }
       },
-      "DependsOn": ["ApiApiGatewayAccount399AEF68"]
+      "DependsOn": [
+        "ApiApiGatewayAccount399AEF68"
+      ]
     },
     "ApiHttpApiv1resourcePathDELETEDE615824": {
       "Type": "AWS::ApiGateway::Method",
@@ -2333,7 +2567,10 @@
               [
                 "arn:aws:apigateway:eu-west-2:lambda:path/2015-03-31/functions/",
                 {
-                  "Fn::GetAtt": ["deleteDataFunction124FCE50", "Arn"]
+                  "Fn::GetAtt": [
+                    "deleteDataFunction124FCE50",
+                    "Arn"
+                  ]
                 },
                 "/invocations"
               ]
@@ -2347,7 +2584,9 @@
           "Ref": "ApiHttpApi4C294DC0"
         }
       },
-      "DependsOn": ["ApiApiGatewayAccount399AEF68"]
+      "DependsOn": [
+        "ApiApiGatewayAccount399AEF68"
+      ]
     },
     "ApiExecutionLogsRetentionRoleBAA729A9": {
       "Type": "AWS::IAM::Role",
@@ -2508,7 +2747,10 @@
           "S3Key": "<asset-hash>.zip"
         },
         "Role": {
-          "Fn::GetAtt": ["ApiExecutionLogsRetentionRoleBAA729A9", "Arn"]
+          "Fn::GetAtt": [
+            "ApiExecutionLogsRetentionRoleBAA729A9",
+            "Arn"
+          ]
         },
         "Tags": [
           {
@@ -2715,7 +2957,10 @@
           ]
         },
         "WebACLArn": {
-          "Fn::GetAtt": ["wafWebAclA2DCC53A", "Arn"]
+          "Fn::GetAtt": [
+            "wafWebAclA2DCC53A",
+            "Arn"
+          ]
         }
       }
     },
@@ -2723,7 +2968,10 @@
       "Type": "AWS::Logs::LogGroup",
       "Properties": {
         "KmsKeyId": {
-          "Fn::GetAtt": ["KmsKeyF138A6A4", "Arn"]
+          "Fn::GetAtt": [
+            "KmsKeyF138A6A4",
+            "Arn"
+          ]
         },
         "LogGroupName": "aws-waf-logs-api-stag",
         "RetentionInDays": 365,
@@ -2790,7 +3038,10 @@
       "Properties": {
         "LogDestinationConfigs": [
           {
-            "Fn::GetAtt": ["wafWafLogs2B075EAF", "Arn"]
+            "Fn::GetAtt": [
+              "wafWafLogs2B075EAF",
+              "Arn"
+            ]
           }
         ],
         "RedactedFields": [
@@ -2801,7 +3052,10 @@
           }
         ],
         "ResourceArn": {
-          "Fn::GetAtt": ["wafWebAclA2DCC53A", "Arn"]
+          "Fn::GetAtt": [
+            "wafWebAclA2DCC53A",
+            "Arn"
+          ]
         }
       }
     },
@@ -2870,7 +3124,10 @@
       "Type": "AWS::Logs::LogGroup",
       "Properties": {
         "KmsKeyId": {
-          "Fn::GetAtt": ["KmsKeyF138A6A4", "Arn"]
+          "Fn::GetAtt": [
+            "KmsKeyF138A6A4",
+            "Arn"
+          ]
         },
         "LogGroupName": "/aws/lambda/healthCheckLambda-stag",
         "RetentionInDays": 365,
@@ -3047,7 +3304,10 @@
         "PolicyDocument": {
           "Statement": [
             {
-              "Action": ["xray:PutTelemetryRecords", "xray:PutTraceSegments"],
+              "Action": [
+                "xray:PutTelemetryRecords",
+                "xray:PutTraceSegments"
+              ],
               "Effect": "Allow",
               "Resource": "*"
             },
@@ -3056,17 +3316,26 @@
               "Effect": "Allow",
               "Resource": [
                 {
-                  "Fn::GetAtt": ["DynamoDbTable95067AFD", "Arn"]
+                  "Fn::GetAtt": [
+                    "DynamoDbTable95067AFD",
+                    "Arn"
+                  ]
                 },
                 {
-                  "Fn::GetAtt": ["IdentityDynamoDbTableE10ABB0E", "Arn"]
+                  "Fn::GetAtt": [
+                    "IdentityDynamoDbTableE10ABB0E",
+                    "Arn"
+                  ]
                 },
                 {
                   "Fn::Join": [
                     "",
                     [
                       {
-                        "Fn::GetAtt": ["DynamoDbTable95067AFD", "Arn"]
+                        "Fn::GetAtt": [
+                          "DynamoDbTable95067AFD",
+                          "Arn"
+                        ]
                       },
                       "/index/*"
                     ]
@@ -3077,7 +3346,10 @@
                     "",
                     [
                       {
-                        "Fn::GetAtt": ["IdentityDynamoDbTableE10ABB0E", "Arn"]
+                        "Fn::GetAtt": [
+                          "IdentityDynamoDbTableE10ABB0E",
+                          "Arn"
+                        ]
                       },
                       "/index/*"
                     ]
@@ -3095,10 +3367,16 @@
               "Effect": "Allow",
               "Resource": [
                 {
-                  "Fn::GetAtt": ["KmsKeyF138A6A4", "Arn"]
+                  "Fn::GetAtt": [
+                    "KmsKeyF138A6A4",
+                    "Arn"
+                  ]
                 },
                 {
-                  "Fn::GetAtt": ["dbKmsKeyB4517D84", "Arn"]
+                  "Fn::GetAtt": [
+                    "dbKmsKeyB4517D84",
+                    "Arn"
+                  ]
                 }
               ]
             }
@@ -3121,7 +3399,10 @@
           "S3Key": "<asset-hash>.zip"
         },
         "CodeSigningConfigArn": {
-          "Fn::GetAtt": ["CodeSigningConfigD8D41C10", "CodeSigningConfigArn"]
+          "Fn::GetAtt": [
+            "CodeSigningConfigD8D41C10",
+            "CodeSigningConfigArn"
+          ]
         },
         "Environment": {
           "Variables": {
@@ -3175,7 +3456,10 @@
         "FunctionName": "healthCheckLambda-stag",
         "Handler": "index.handler",
         "KmsKeyArn": {
-          "Fn::GetAtt": ["KmsKeyF138A6A4", "Arn"]
+          "Fn::GetAtt": [
+            "KmsKeyF138A6A4",
+            "Arn"
+          ]
         },
         "LoggingConfig": {
           "LogGroup": {
@@ -3185,7 +3469,10 @@
         "MemorySize": 512,
         "ReservedConcurrentExecutions": 50,
         "Role": {
-          "Fn::GetAtt": ["healthCheckFunctionServiceRoleBA6A8A46", "Arn"]
+          "Fn::GetAtt": [
+            "healthCheckFunctionServiceRoleBA6A8A46",
+            "Arn"
+          ]
         },
         "Runtime": "nodejs24.x",
         "Tags": [
@@ -3289,7 +3576,10 @@
       "Type": "AWS::Logs::LogGroup",
       "Properties": {
         "KmsKeyId": {
-          "Fn::GetAtt": ["KmsKeyF138A6A4", "Arn"]
+          "Fn::GetAtt": [
+            "KmsKeyF138A6A4",
+            "Arn"
+          ]
         },
         "LogGroupName": "/aws/lambda/createUserLambda-stag",
         "RetentionInDays": 365,
@@ -3463,7 +3753,10 @@
         "PolicyDocument": {
           "Statement": [
             {
-              "Action": ["xray:PutTelemetryRecords", "xray:PutTraceSegments"],
+              "Action": [
+                "xray:PutTelemetryRecords",
+                "xray:PutTraceSegments"
+              ],
               "Effect": "Allow",
               "Resource": "*"
             },
@@ -3477,17 +3770,26 @@
               "Effect": "Allow",
               "Resource": [
                 {
-                  "Fn::GetAtt": ["DynamoDbTable95067AFD", "Arn"]
+                  "Fn::GetAtt": [
+                    "DynamoDbTable95067AFD",
+                    "Arn"
+                  ]
                 },
                 {
-                  "Fn::GetAtt": ["IdentityDynamoDbTableE10ABB0E", "Arn"]
+                  "Fn::GetAtt": [
+                    "IdentityDynamoDbTableE10ABB0E",
+                    "Arn"
+                  ]
                 },
                 {
                   "Fn::Join": [
                     "",
                     [
                       {
-                        "Fn::GetAtt": ["DynamoDbTable95067AFD", "Arn"]
+                        "Fn::GetAtt": [
+                          "DynamoDbTable95067AFD",
+                          "Arn"
+                        ]
                       },
                       "/index/*"
                     ]
@@ -3498,7 +3800,10 @@
                     "",
                     [
                       {
-                        "Fn::GetAtt": ["IdentityDynamoDbTableE10ABB0E", "Arn"]
+                        "Fn::GetAtt": [
+                          "IdentityDynamoDbTableE10ABB0E",
+                          "Arn"
+                        ]
                       },
                       "/index/*"
                     ]
@@ -3565,10 +3870,16 @@
               "Effect": "Allow",
               "Resource": [
                 {
-                  "Fn::GetAtt": ["KmsKeyF138A6A4", "Arn"]
+                  "Fn::GetAtt": [
+                    "KmsKeyF138A6A4",
+                    "Arn"
+                  ]
                 },
                 {
-                  "Fn::GetAtt": ["dbKmsKeyB4517D84", "Arn"]
+                  "Fn::GetAtt": [
+                    "dbKmsKeyB4517D84",
+                    "Arn"
+                  ]
                 }
               ]
             }
@@ -3591,7 +3902,10 @@
           "S3Key": "<asset-hash>.zip"
         },
         "CodeSigningConfigArn": {
-          "Fn::GetAtt": ["CodeSigningConfigD8D41C10", "CodeSigningConfigArn"]
+          "Fn::GetAtt": [
+            "CodeSigningConfigD8D41C10",
+            "CodeSigningConfigArn"
+          ]
         },
         "Environment": {
           "Variables": {
@@ -3657,7 +3971,10 @@
         "FunctionName": "createUserLambda-stag",
         "Handler": "index.handler",
         "KmsKeyArn": {
-          "Fn::GetAtt": ["KmsKeyF138A6A4", "Arn"]
+          "Fn::GetAtt": [
+            "KmsKeyF138A6A4",
+            "Arn"
+          ]
         },
         "LoggingConfig": {
           "LogGroup": {
@@ -3667,7 +3984,10 @@
         "MemorySize": 512,
         "ReservedConcurrentExecutions": 50,
         "Role": {
-          "Fn::GetAtt": ["createUserServiceRoleB9D8AADE", "Arn"]
+          "Fn::GetAtt": [
+            "createUserServiceRoleB9D8AADE",
+            "Arn"
+          ]
         },
         "Runtime": "nodejs24.x",
         "Tags": [
@@ -3771,7 +4091,10 @@
       "Type": "AWS::Logs::LogGroup",
       "Properties": {
         "KmsKeyId": {
-          "Fn::GetAtt": ["KmsKeyF138A6A4", "Arn"]
+          "Fn::GetAtt": [
+            "KmsKeyF138A6A4",
+            "Arn"
+          ]
         },
         "LogGroupName": "/aws/lambda/exchangeIdentityLambda-stag",
         "RetentionInDays": 365,
@@ -3945,23 +4268,36 @@
         "PolicyDocument": {
           "Statement": [
             {
-              "Action": ["xray:PutTelemetryRecords", "xray:PutTraceSegments"],
+              "Action": [
+                "xray:PutTelemetryRecords",
+                "xray:PutTraceSegments"
+              ],
               "Effect": "Allow",
               "Resource": "*"
             },
             {
-              "Action": ["dynamodb:GetItem", "dynamodb:Query", "dynamodb:Scan"],
+              "Action": [
+                "dynamodb:GetItem",
+                "dynamodb:Query",
+                "dynamodb:Scan"
+              ],
               "Effect": "Allow",
               "Resource": [
                 {
-                  "Fn::GetAtt": ["IdentityDynamoDbTableE10ABB0E", "Arn"]
+                  "Fn::GetAtt": [
+                    "IdentityDynamoDbTableE10ABB0E",
+                    "Arn"
+                  ]
                 },
                 {
                   "Fn::Join": [
                     "",
                     [
                       {
-                        "Fn::GetAtt": ["IdentityDynamoDbTableE10ABB0E", "Arn"]
+                        "Fn::GetAtt": [
+                          "IdentityDynamoDbTableE10ABB0E",
+                          "Arn"
+                        ]
                       },
                       "/index/*"
                     ]
@@ -4028,10 +4364,16 @@
               "Effect": "Allow",
               "Resource": [
                 {
-                  "Fn::GetAtt": ["KmsKeyF138A6A4", "Arn"]
+                  "Fn::GetAtt": [
+                    "KmsKeyF138A6A4",
+                    "Arn"
+                  ]
                 },
                 {
-                  "Fn::GetAtt": ["dbKmsKeyB4517D84", "Arn"]
+                  "Fn::GetAtt": [
+                    "dbKmsKeyB4517D84",
+                    "Arn"
+                  ]
                 }
               ]
             }
@@ -4054,7 +4396,10 @@
           "S3Key": "<asset-hash>.zip"
         },
         "CodeSigningConfigArn": {
-          "Fn::GetAtt": ["CodeSigningConfigD8D41C10", "CodeSigningConfigArn"]
+          "Fn::GetAtt": [
+            "CodeSigningConfigD8D41C10",
+            "CodeSigningConfigArn"
+          ]
         },
         "Environment": {
           "Variables": {
@@ -4120,7 +4465,10 @@
         "FunctionName": "exchangeIdentityLambda-stag",
         "Handler": "index.handler",
         "KmsKeyArn": {
-          "Fn::GetAtt": ["KmsKeyF138A6A4", "Arn"]
+          "Fn::GetAtt": [
+            "KmsKeyF138A6A4",
+            "Arn"
+          ]
         },
         "LoggingConfig": {
           "LogGroup": {
@@ -4130,7 +4478,10 @@
         "MemorySize": 512,
         "ReservedConcurrentExecutions": 50,
         "Role": {
-          "Fn::GetAtt": ["exchangeIdentityServiceRole505D8BE1", "Arn"]
+          "Fn::GetAtt": [
+            "exchangeIdentityServiceRole505D8BE1",
+            "Arn"
+          ]
         },
         "Runtime": "nodejs24.x",
         "Tags": [
@@ -4234,7 +4585,10 @@
       "Type": "AWS::Logs::LogGroup",
       "Properties": {
         "KmsKeyId": {
-          "Fn::GetAtt": ["KmsKeyF138A6A4", "Arn"]
+          "Fn::GetAtt": [
+            "KmsKeyF138A6A4",
+            "Arn"
+          ]
         },
         "LogGroupName": "/aws/lambda/createIdentityLambda-stag",
         "RetentionInDays": 365,
@@ -4408,7 +4762,10 @@
         "PolicyDocument": {
           "Statement": [
             {
-              "Action": ["xray:PutTelemetryRecords", "xray:PutTraceSegments"],
+              "Action": [
+                "xray:PutTelemetryRecords",
+                "xray:PutTraceSegments"
+              ],
               "Effect": "Allow",
               "Resource": "*"
             },
@@ -4422,17 +4779,26 @@
               "Effect": "Allow",
               "Resource": [
                 {
-                  "Fn::GetAtt": ["DynamoDbTable95067AFD", "Arn"]
+                  "Fn::GetAtt": [
+                    "DynamoDbTable95067AFD",
+                    "Arn"
+                  ]
                 },
                 {
-                  "Fn::GetAtt": ["IdentityDynamoDbTableE10ABB0E", "Arn"]
+                  "Fn::GetAtt": [
+                    "IdentityDynamoDbTableE10ABB0E",
+                    "Arn"
+                  ]
                 },
                 {
                   "Fn::Join": [
                     "",
                     [
                       {
-                        "Fn::GetAtt": ["DynamoDbTable95067AFD", "Arn"]
+                        "Fn::GetAtt": [
+                          "DynamoDbTable95067AFD",
+                          "Arn"
+                        ]
                       },
                       "/index/*"
                     ]
@@ -4443,7 +4809,10 @@
                     "",
                     [
                       {
-                        "Fn::GetAtt": ["IdentityDynamoDbTableE10ABB0E", "Arn"]
+                        "Fn::GetAtt": [
+                          "IdentityDynamoDbTableE10ABB0E",
+                          "Arn"
+                        ]
                       },
                       "/index/*"
                     ]
@@ -4510,10 +4879,16 @@
               "Effect": "Allow",
               "Resource": [
                 {
-                  "Fn::GetAtt": ["KmsKeyF138A6A4", "Arn"]
+                  "Fn::GetAtt": [
+                    "KmsKeyF138A6A4",
+                    "Arn"
+                  ]
                 },
                 {
-                  "Fn::GetAtt": ["dbKmsKeyB4517D84", "Arn"]
+                  "Fn::GetAtt": [
+                    "dbKmsKeyB4517D84",
+                    "Arn"
+                  ]
                 }
               ]
             }
@@ -4536,7 +4911,10 @@
           "S3Key": "<asset-hash>.zip"
         },
         "CodeSigningConfigArn": {
-          "Fn::GetAtt": ["CodeSigningConfigD8D41C10", "CodeSigningConfigArn"]
+          "Fn::GetAtt": [
+            "CodeSigningConfigD8D41C10",
+            "CodeSigningConfigArn"
+          ]
         },
         "Environment": {
           "Variables": {
@@ -4602,7 +4980,10 @@
         "FunctionName": "createIdentityLambda-stag",
         "Handler": "index.handler",
         "KmsKeyArn": {
-          "Fn::GetAtt": ["KmsKeyF138A6A4", "Arn"]
+          "Fn::GetAtt": [
+            "KmsKeyF138A6A4",
+            "Arn"
+          ]
         },
         "LoggingConfig": {
           "LogGroup": {
@@ -4612,7 +4993,10 @@
         "MemorySize": 512,
         "ReservedConcurrentExecutions": 50,
         "Role": {
-          "Fn::GetAtt": ["createIdentityServiceRoleEDF2405F", "Arn"]
+          "Fn::GetAtt": [
+            "createIdentityServiceRoleEDF2405F",
+            "Arn"
+          ]
         },
         "Runtime": "nodejs24.x",
         "Tags": [
@@ -4716,7 +5100,10 @@
       "Type": "AWS::Logs::LogGroup",
       "Properties": {
         "KmsKeyId": {
-          "Fn::GetAtt": ["KmsKeyF138A6A4", "Arn"]
+          "Fn::GetAtt": [
+            "KmsKeyF138A6A4",
+            "Arn"
+          ]
         },
         "LogGroupName": "/aws/lambda/readIdentityLambda-stag",
         "RetentionInDays": 365,
@@ -4890,23 +5277,35 @@
         "PolicyDocument": {
           "Statement": [
             {
-              "Action": ["xray:PutTelemetryRecords", "xray:PutTraceSegments"],
+              "Action": [
+                "xray:PutTelemetryRecords",
+                "xray:PutTraceSegments"
+              ],
               "Effect": "Allow",
               "Resource": "*"
             },
             {
-              "Action": ["dynamodb:GetItem", "dynamodb:Query"],
+              "Action": [
+                "dynamodb:GetItem",
+                "dynamodb:Query"
+              ],
               "Effect": "Allow",
               "Resource": [
                 {
-                  "Fn::GetAtt": ["DynamoDbTable95067AFD", "Arn"]
+                  "Fn::GetAtt": [
+                    "DynamoDbTable95067AFD",
+                    "Arn"
+                  ]
                 },
                 {
                   "Fn::Join": [
                     "",
                     [
                       {
-                        "Fn::GetAtt": ["DynamoDbTable95067AFD", "Arn"]
+                        "Fn::GetAtt": [
+                          "DynamoDbTable95067AFD",
+                          "Arn"
+                        ]
                       },
                       "/index/*"
                     ]
@@ -4915,18 +5314,28 @@
               ]
             },
             {
-              "Action": ["dynamodb:GetItem", "dynamodb:Query", "dynamodb:Scan"],
+              "Action": [
+                "dynamodb:GetItem",
+                "dynamodb:Query",
+                "dynamodb:Scan"
+              ],
               "Effect": "Allow",
               "Resource": [
                 {
-                  "Fn::GetAtt": ["IdentityDynamoDbTableE10ABB0E", "Arn"]
+                  "Fn::GetAtt": [
+                    "IdentityDynamoDbTableE10ABB0E",
+                    "Arn"
+                  ]
                 },
                 {
                   "Fn::Join": [
                     "",
                     [
                       {
-                        "Fn::GetAtt": ["IdentityDynamoDbTableE10ABB0E", "Arn"]
+                        "Fn::GetAtt": [
+                          "IdentityDynamoDbTableE10ABB0E",
+                          "Arn"
+                        ]
                       },
                       "/index/*"
                     ]
@@ -4993,10 +5402,16 @@
               "Effect": "Allow",
               "Resource": [
                 {
-                  "Fn::GetAtt": ["KmsKeyF138A6A4", "Arn"]
+                  "Fn::GetAtt": [
+                    "KmsKeyF138A6A4",
+                    "Arn"
+                  ]
                 },
                 {
-                  "Fn::GetAtt": ["dbKmsKeyB4517D84", "Arn"]
+                  "Fn::GetAtt": [
+                    "dbKmsKeyB4517D84",
+                    "Arn"
+                  ]
                 }
               ]
             }
@@ -5019,7 +5434,10 @@
           "S3Key": "<asset-hash>.zip"
         },
         "CodeSigningConfigArn": {
-          "Fn::GetAtt": ["CodeSigningConfigD8D41C10", "CodeSigningConfigArn"]
+          "Fn::GetAtt": [
+            "CodeSigningConfigD8D41C10",
+            "CodeSigningConfigArn"
+          ]
         },
         "Environment": {
           "Variables": {
@@ -5085,7 +5503,10 @@
         "FunctionName": "readIdentityLambda-stag",
         "Handler": "index.handler",
         "KmsKeyArn": {
-          "Fn::GetAtt": ["KmsKeyF138A6A4", "Arn"]
+          "Fn::GetAtt": [
+            "KmsKeyF138A6A4",
+            "Arn"
+          ]
         },
         "LoggingConfig": {
           "LogGroup": {
@@ -5095,7 +5516,10 @@
         "MemorySize": 512,
         "ReservedConcurrentExecutions": 50,
         "Role": {
-          "Fn::GetAtt": ["readIdentityServiceRole8E147C77", "Arn"]
+          "Fn::GetAtt": [
+            "readIdentityServiceRole8E147C77",
+            "Arn"
+          ]
         },
         "Runtime": "nodejs24.x",
         "Tags": [
@@ -5199,7 +5623,10 @@
       "Type": "AWS::Logs::LogGroup",
       "Properties": {
         "KmsKeyId": {
-          "Fn::GetAtt": ["KmsKeyF138A6A4", "Arn"]
+          "Fn::GetAtt": [
+            "KmsKeyF138A6A4",
+            "Arn"
+          ]
         },
         "LogGroupName": "/aws/lambda/deleteIdentityLambda-stag",
         "RetentionInDays": 365,
@@ -5373,23 +5800,35 @@
         "PolicyDocument": {
           "Statement": [
             {
-              "Action": ["xray:PutTelemetryRecords", "xray:PutTraceSegments"],
+              "Action": [
+                "xray:PutTelemetryRecords",
+                "xray:PutTraceSegments"
+              ],
               "Effect": "Allow",
               "Resource": "*"
             },
             {
-              "Action": ["dynamodb:DeleteItem", "dynamodb:Query"],
+              "Action": [
+                "dynamodb:DeleteItem",
+                "dynamodb:Query"
+              ],
               "Effect": "Allow",
               "Resource": [
                 {
-                  "Fn::GetAtt": ["DynamoDbTable95067AFD", "Arn"]
+                  "Fn::GetAtt": [
+                    "DynamoDbTable95067AFD",
+                    "Arn"
+                  ]
                 },
                 {
                   "Fn::Join": [
                     "",
                     [
                       {
-                        "Fn::GetAtt": ["DynamoDbTable95067AFD", "Arn"]
+                        "Fn::GetAtt": [
+                          "DynamoDbTable95067AFD",
+                          "Arn"
+                        ]
                       },
                       "/index/*"
                     ]
@@ -5407,14 +5846,20 @@
               "Effect": "Allow",
               "Resource": [
                 {
-                  "Fn::GetAtt": ["IdentityDynamoDbTableE10ABB0E", "Arn"]
+                  "Fn::GetAtt": [
+                    "IdentityDynamoDbTableE10ABB0E",
+                    "Arn"
+                  ]
                 },
                 {
                   "Fn::Join": [
                     "",
                     [
                       {
-                        "Fn::GetAtt": ["IdentityDynamoDbTableE10ABB0E", "Arn"]
+                        "Fn::GetAtt": [
+                          "IdentityDynamoDbTableE10ABB0E",
+                          "Arn"
+                        ]
                       },
                       "/index/*"
                     ]
@@ -5481,10 +5926,16 @@
               "Effect": "Allow",
               "Resource": [
                 {
-                  "Fn::GetAtt": ["KmsKeyF138A6A4", "Arn"]
+                  "Fn::GetAtt": [
+                    "KmsKeyF138A6A4",
+                    "Arn"
+                  ]
                 },
                 {
-                  "Fn::GetAtt": ["dbKmsKeyB4517D84", "Arn"]
+                  "Fn::GetAtt": [
+                    "dbKmsKeyB4517D84",
+                    "Arn"
+                  ]
                 }
               ]
             }
@@ -5507,7 +5958,10 @@
           "S3Key": "<asset-hash>.zip"
         },
         "CodeSigningConfigArn": {
-          "Fn::GetAtt": ["CodeSigningConfigD8D41C10", "CodeSigningConfigArn"]
+          "Fn::GetAtt": [
+            "CodeSigningConfigD8D41C10",
+            "CodeSigningConfigArn"
+          ]
         },
         "Environment": {
           "Variables": {
@@ -5573,7 +6027,10 @@
         "FunctionName": "deleteIdentityLambda-stag",
         "Handler": "index.handler",
         "KmsKeyArn": {
-          "Fn::GetAtt": ["KmsKeyF138A6A4", "Arn"]
+          "Fn::GetAtt": [
+            "KmsKeyF138A6A4",
+            "Arn"
+          ]
         },
         "LoggingConfig": {
           "LogGroup": {
@@ -5583,7 +6040,10 @@
         "MemorySize": 512,
         "ReservedConcurrentExecutions": 50,
         "Role": {
-          "Fn::GetAtt": ["deleteIdentityServiceRoleC3A27058", "Arn"]
+          "Fn::GetAtt": [
+            "deleteIdentityServiceRoleC3A27058",
+            "Arn"
+          ]
         },
         "Runtime": "nodejs24.x",
         "Tags": [
@@ -5687,7 +6147,10 @@
       "Type": "AWS::Logs::LogGroup",
       "Properties": {
         "KmsKeyId": {
-          "Fn::GetAtt": ["KmsKeyF138A6A4", "Arn"]
+          "Fn::GetAtt": [
+            "KmsKeyF138A6A4",
+            "Arn"
+          ]
         },
         "LogGroupName": "/aws/lambda/postDataLambda-stag",
         "RetentionInDays": 365,
@@ -5861,7 +6324,10 @@
         "PolicyDocument": {
           "Statement": [
             {
-              "Action": ["xray:PutTelemetryRecords", "xray:PutTraceSegments"],
+              "Action": [
+                "xray:PutTelemetryRecords",
+                "xray:PutTraceSegments"
+              ],
               "Effect": "Allow",
               "Resource": "*"
             },
@@ -5874,14 +6340,20 @@
               "Effect": "Allow",
               "Resource": [
                 {
-                  "Fn::GetAtt": ["DynamoDbTable95067AFD", "Arn"]
+                  "Fn::GetAtt": [
+                    "DynamoDbTable95067AFD",
+                    "Arn"
+                  ]
                 },
                 {
                   "Fn::Join": [
                     "",
                     [
                       {
-                        "Fn::GetAtt": ["DynamoDbTable95067AFD", "Arn"]
+                        "Fn::GetAtt": [
+                          "DynamoDbTable95067AFD",
+                          "Arn"
+                        ]
                       },
                       "/index/*"
                     ]
@@ -5890,18 +6362,27 @@
               ]
             },
             {
-              "Action": ["dynamodb:GetItem", "dynamodb:Query"],
+              "Action": [
+                "dynamodb:GetItem",
+                "dynamodb:Query"
+              ],
               "Effect": "Allow",
               "Resource": [
                 {
-                  "Fn::GetAtt": ["IdentityDynamoDbTableE10ABB0E", "Arn"]
+                  "Fn::GetAtt": [
+                    "IdentityDynamoDbTableE10ABB0E",
+                    "Arn"
+                  ]
                 },
                 {
                   "Fn::Join": [
                     "",
                     [
                       {
-                        "Fn::GetAtt": ["IdentityDynamoDbTableE10ABB0E", "Arn"]
+                        "Fn::GetAtt": [
+                          "IdentityDynamoDbTableE10ABB0E",
+                          "Arn"
+                        ]
                       },
                       "/index/*"
                     ]
@@ -5968,10 +6449,16 @@
               "Effect": "Allow",
               "Resource": [
                 {
-                  "Fn::GetAtt": ["KmsKeyF138A6A4", "Arn"]
+                  "Fn::GetAtt": [
+                    "KmsKeyF138A6A4",
+                    "Arn"
+                  ]
                 },
                 {
-                  "Fn::GetAtt": ["dbKmsKeyB4517D84", "Arn"]
+                  "Fn::GetAtt": [
+                    "dbKmsKeyB4517D84",
+                    "Arn"
+                  ]
                 }
               ]
             }
@@ -5994,7 +6481,10 @@
           "S3Key": "<asset-hash>.zip"
         },
         "CodeSigningConfigArn": {
-          "Fn::GetAtt": ["CodeSigningConfigD8D41C10", "CodeSigningConfigArn"]
+          "Fn::GetAtt": [
+            "CodeSigningConfigD8D41C10",
+            "CodeSigningConfigArn"
+          ]
         },
         "Environment": {
           "Variables": {
@@ -6060,7 +6550,10 @@
         "FunctionName": "postDataLambda-stag",
         "Handler": "index.handler",
         "KmsKeyArn": {
-          "Fn::GetAtt": ["KmsKeyF138A6A4", "Arn"]
+          "Fn::GetAtt": [
+            "KmsKeyF138A6A4",
+            "Arn"
+          ]
         },
         "LoggingConfig": {
           "LogGroup": {
@@ -6070,7 +6563,10 @@
         "MemorySize": 512,
         "ReservedConcurrentExecutions": 50,
         "Role": {
-          "Fn::GetAtt": ["postDataServiceRole1227E400", "Arn"]
+          "Fn::GetAtt": [
+            "postDataServiceRole1227E400",
+            "Arn"
+          ]
         },
         "Runtime": "nodejs24.x",
         "Tags": [
@@ -6174,7 +6670,10 @@
       "Type": "AWS::Logs::LogGroup",
       "Properties": {
         "KmsKeyId": {
-          "Fn::GetAtt": ["KmsKeyF138A6A4", "Arn"]
+          "Fn::GetAtt": [
+            "KmsKeyF138A6A4",
+            "Arn"
+          ]
         },
         "LogGroupName": "/aws/lambda/patchDataLambda-stag",
         "RetentionInDays": 365,
@@ -6348,7 +6847,10 @@
         "PolicyDocument": {
           "Statement": [
             {
-              "Action": ["xray:PutTelemetryRecords", "xray:PutTraceSegments"],
+              "Action": [
+                "xray:PutTelemetryRecords",
+                "xray:PutTraceSegments"
+              ],
               "Effect": "Allow",
               "Resource": "*"
             },
@@ -6361,14 +6863,20 @@
               "Effect": "Allow",
               "Resource": [
                 {
-                  "Fn::GetAtt": ["DynamoDbTable95067AFD", "Arn"]
+                  "Fn::GetAtt": [
+                    "DynamoDbTable95067AFD",
+                    "Arn"
+                  ]
                 },
                 {
                   "Fn::Join": [
                     "",
                     [
                       {
-                        "Fn::GetAtt": ["DynamoDbTable95067AFD", "Arn"]
+                        "Fn::GetAtt": [
+                          "DynamoDbTable95067AFD",
+                          "Arn"
+                        ]
                       },
                       "/index/*"
                     ]
@@ -6377,18 +6885,27 @@
               ]
             },
             {
-              "Action": ["dynamodb:GetItem", "dynamodb:Query"],
+              "Action": [
+                "dynamodb:GetItem",
+                "dynamodb:Query"
+              ],
               "Effect": "Allow",
               "Resource": [
                 {
-                  "Fn::GetAtt": ["IdentityDynamoDbTableE10ABB0E", "Arn"]
+                  "Fn::GetAtt": [
+                    "IdentityDynamoDbTableE10ABB0E",
+                    "Arn"
+                  ]
                 },
                 {
                   "Fn::Join": [
                     "",
                     [
                       {
-                        "Fn::GetAtt": ["IdentityDynamoDbTableE10ABB0E", "Arn"]
+                        "Fn::GetAtt": [
+                          "IdentityDynamoDbTableE10ABB0E",
+                          "Arn"
+                        ]
                       },
                       "/index/*"
                     ]
@@ -6455,10 +6972,16 @@
               "Effect": "Allow",
               "Resource": [
                 {
-                  "Fn::GetAtt": ["KmsKeyF138A6A4", "Arn"]
+                  "Fn::GetAtt": [
+                    "KmsKeyF138A6A4",
+                    "Arn"
+                  ]
                 },
                 {
-                  "Fn::GetAtt": ["dbKmsKeyB4517D84", "Arn"]
+                  "Fn::GetAtt": [
+                    "dbKmsKeyB4517D84",
+                    "Arn"
+                  ]
                 }
               ]
             }
@@ -6481,7 +7004,10 @@
           "S3Key": "<asset-hash>.zip"
         },
         "CodeSigningConfigArn": {
-          "Fn::GetAtt": ["CodeSigningConfigD8D41C10", "CodeSigningConfigArn"]
+          "Fn::GetAtt": [
+            "CodeSigningConfigD8D41C10",
+            "CodeSigningConfigArn"
+          ]
         },
         "Environment": {
           "Variables": {
@@ -6547,7 +7073,10 @@
         "FunctionName": "patchDataLambda-stag",
         "Handler": "index.handler",
         "KmsKeyArn": {
-          "Fn::GetAtt": ["KmsKeyF138A6A4", "Arn"]
+          "Fn::GetAtt": [
+            "KmsKeyF138A6A4",
+            "Arn"
+          ]
         },
         "LoggingConfig": {
           "LogGroup": {
@@ -6557,7 +7086,10 @@
         "MemorySize": 512,
         "ReservedConcurrentExecutions": 50,
         "Role": {
-          "Fn::GetAtt": ["patchDataServiceRole17B6E36F", "Arn"]
+          "Fn::GetAtt": [
+            "patchDataServiceRole17B6E36F",
+            "Arn"
+          ]
         },
         "Runtime": "nodejs24.x",
         "Tags": [
@@ -6661,7 +7193,10 @@
       "Type": "AWS::Logs::LogGroup",
       "Properties": {
         "KmsKeyId": {
-          "Fn::GetAtt": ["KmsKeyF138A6A4", "Arn"]
+          "Fn::GetAtt": [
+            "KmsKeyF138A6A4",
+            "Arn"
+          ]
         },
         "LogGroupName": "/aws/lambda/getDataLambda-stag",
         "RetentionInDays": 365,
@@ -6835,26 +7370,41 @@
         "PolicyDocument": {
           "Statement": [
             {
-              "Action": ["xray:PutTelemetryRecords", "xray:PutTraceSegments"],
+              "Action": [
+                "xray:PutTelemetryRecords",
+                "xray:PutTraceSegments"
+              ],
               "Effect": "Allow",
               "Resource": "*"
             },
             {
-              "Action": ["dynamodb:GetItem", "dynamodb:Query"],
+              "Action": [
+                "dynamodb:GetItem",
+                "dynamodb:Query"
+              ],
               "Effect": "Allow",
               "Resource": [
                 {
-                  "Fn::GetAtt": ["DynamoDbTable95067AFD", "Arn"]
+                  "Fn::GetAtt": [
+                    "DynamoDbTable95067AFD",
+                    "Arn"
+                  ]
                 },
                 {
-                  "Fn::GetAtt": ["IdentityDynamoDbTableE10ABB0E", "Arn"]
+                  "Fn::GetAtt": [
+                    "IdentityDynamoDbTableE10ABB0E",
+                    "Arn"
+                  ]
                 },
                 {
                   "Fn::Join": [
                     "",
                     [
                       {
-                        "Fn::GetAtt": ["DynamoDbTable95067AFD", "Arn"]
+                        "Fn::GetAtt": [
+                          "DynamoDbTable95067AFD",
+                          "Arn"
+                        ]
                       },
                       "/index/*"
                     ]
@@ -6865,7 +7415,10 @@
                     "",
                     [
                       {
-                        "Fn::GetAtt": ["IdentityDynamoDbTableE10ABB0E", "Arn"]
+                        "Fn::GetAtt": [
+                          "IdentityDynamoDbTableE10ABB0E",
+                          "Arn"
+                        ]
                       },
                       "/index/*"
                     ]
@@ -6932,10 +7485,16 @@
               "Effect": "Allow",
               "Resource": [
                 {
-                  "Fn::GetAtt": ["KmsKeyF138A6A4", "Arn"]
+                  "Fn::GetAtt": [
+                    "KmsKeyF138A6A4",
+                    "Arn"
+                  ]
                 },
                 {
-                  "Fn::GetAtt": ["dbKmsKeyB4517D84", "Arn"]
+                  "Fn::GetAtt": [
+                    "dbKmsKeyB4517D84",
+                    "Arn"
+                  ]
                 }
               ]
             }
@@ -6958,7 +7517,10 @@
           "S3Key": "<asset-hash>.zip"
         },
         "CodeSigningConfigArn": {
-          "Fn::GetAtt": ["CodeSigningConfigD8D41C10", "CodeSigningConfigArn"]
+          "Fn::GetAtt": [
+            "CodeSigningConfigD8D41C10",
+            "CodeSigningConfigArn"
+          ]
         },
         "Environment": {
           "Variables": {
@@ -7024,7 +7586,10 @@
         "FunctionName": "getDataLambda-stag",
         "Handler": "index.handler",
         "KmsKeyArn": {
-          "Fn::GetAtt": ["KmsKeyF138A6A4", "Arn"]
+          "Fn::GetAtt": [
+            "KmsKeyF138A6A4",
+            "Arn"
+          ]
         },
         "LoggingConfig": {
           "LogGroup": {
@@ -7034,7 +7599,10 @@
         "MemorySize": 512,
         "ReservedConcurrentExecutions": 50,
         "Role": {
-          "Fn::GetAtt": ["getDataServiceRoleB1B67CBB", "Arn"]
+          "Fn::GetAtt": [
+            "getDataServiceRoleB1B67CBB",
+            "Arn"
+          ]
         },
         "Runtime": "nodejs24.x",
         "Tags": [
@@ -7138,7 +7706,10 @@
       "Type": "AWS::Logs::LogGroup",
       "Properties": {
         "KmsKeyId": {
-          "Fn::GetAtt": ["KmsKeyF138A6A4", "Arn"]
+          "Fn::GetAtt": [
+            "KmsKeyF138A6A4",
+            "Arn"
+          ]
         },
         "LogGroupName": "/aws/lambda/deleteDataLambda-stag",
         "RetentionInDays": 365,
@@ -7312,23 +7883,35 @@
         "PolicyDocument": {
           "Statement": [
             {
-              "Action": ["xray:PutTelemetryRecords", "xray:PutTraceSegments"],
+              "Action": [
+                "xray:PutTelemetryRecords",
+                "xray:PutTraceSegments"
+              ],
               "Effect": "Allow",
               "Resource": "*"
             },
             {
-              "Action": ["dynamodb:DeleteItem", "dynamodb:Query"],
+              "Action": [
+                "dynamodb:DeleteItem",
+                "dynamodb:Query"
+              ],
               "Effect": "Allow",
               "Resource": [
                 {
-                  "Fn::GetAtt": ["DynamoDbTable95067AFD", "Arn"]
+                  "Fn::GetAtt": [
+                    "DynamoDbTable95067AFD",
+                    "Arn"
+                  ]
                 },
                 {
                   "Fn::Join": [
                     "",
                     [
                       {
-                        "Fn::GetAtt": ["DynamoDbTable95067AFD", "Arn"]
+                        "Fn::GetAtt": [
+                          "DynamoDbTable95067AFD",
+                          "Arn"
+                        ]
                       },
                       "/index/*"
                     ]
@@ -7337,18 +7920,27 @@
               ]
             },
             {
-              "Action": ["dynamodb:GetItem", "dynamodb:Query"],
+              "Action": [
+                "dynamodb:GetItem",
+                "dynamodb:Query"
+              ],
               "Effect": "Allow",
               "Resource": [
                 {
-                  "Fn::GetAtt": ["IdentityDynamoDbTableE10ABB0E", "Arn"]
+                  "Fn::GetAtt": [
+                    "IdentityDynamoDbTableE10ABB0E",
+                    "Arn"
+                  ]
                 },
                 {
                   "Fn::Join": [
                     "",
                     [
                       {
-                        "Fn::GetAtt": ["IdentityDynamoDbTableE10ABB0E", "Arn"]
+                        "Fn::GetAtt": [
+                          "IdentityDynamoDbTableE10ABB0E",
+                          "Arn"
+                        ]
                       },
                       "/index/*"
                     ]
@@ -7415,10 +8007,16 @@
               "Effect": "Allow",
               "Resource": [
                 {
-                  "Fn::GetAtt": ["KmsKeyF138A6A4", "Arn"]
+                  "Fn::GetAtt": [
+                    "KmsKeyF138A6A4",
+                    "Arn"
+                  ]
                 },
                 {
-                  "Fn::GetAtt": ["dbKmsKeyB4517D84", "Arn"]
+                  "Fn::GetAtt": [
+                    "dbKmsKeyB4517D84",
+                    "Arn"
+                  ]
                 }
               ]
             }
@@ -7441,7 +8039,10 @@
           "S3Key": "<asset-hash>.zip"
         },
         "CodeSigningConfigArn": {
-          "Fn::GetAtt": ["CodeSigningConfigD8D41C10", "CodeSigningConfigArn"]
+          "Fn::GetAtt": [
+            "CodeSigningConfigD8D41C10",
+            "CodeSigningConfigArn"
+          ]
         },
         "Environment": {
           "Variables": {
@@ -7507,7 +8108,10 @@
         "FunctionName": "deleteDataLambda-stag",
         "Handler": "index.handler",
         "KmsKeyArn": {
-          "Fn::GetAtt": ["KmsKeyF138A6A4", "Arn"]
+          "Fn::GetAtt": [
+            "KmsKeyF138A6A4",
+            "Arn"
+          ]
         },
         "LoggingConfig": {
           "LogGroup": {
@@ -7517,7 +8121,10 @@
         "MemorySize": 512,
         "ReservedConcurrentExecutions": 50,
         "Role": {
-          "Fn::GetAtt": ["deleteDataServiceRole428A863E", "Arn"]
+          "Fn::GetAtt": [
+            "deleteDataServiceRole428A863E",
+            "Arn"
+          ]
         },
         "Runtime": "nodejs24.x",
         "Tags": [
@@ -7621,7 +8228,10 @@
       "Type": "AWS::Logs::LogGroup",
       "Properties": {
         "KmsKeyId": {
-          "Fn::GetAtt": ["KmsKeyF138A6A4", "Arn"]
+          "Fn::GetAtt": [
+            "KmsKeyF138A6A4",
+            "Arn"
+          ]
         },
         "LogGroupName": "/aws/lambda/getAllLinkedServiceLambda-stag",
         "RetentionInDays": 365,
@@ -7798,23 +8408,35 @@
         "PolicyDocument": {
           "Statement": [
             {
-              "Action": ["xray:PutTelemetryRecords", "xray:PutTraceSegments"],
+              "Action": [
+                "xray:PutTelemetryRecords",
+                "xray:PutTraceSegments"
+              ],
               "Effect": "Allow",
               "Resource": "*"
             },
             {
-              "Action": ["dynamodb:GetItem", "dynamodb:Query"],
+              "Action": [
+                "dynamodb:GetItem",
+                "dynamodb:Query"
+              ],
               "Effect": "Allow",
               "Resource": [
                 {
-                  "Fn::GetAtt": ["IdentityDynamoDbTableE10ABB0E", "Arn"]
+                  "Fn::GetAtt": [
+                    "IdentityDynamoDbTableE10ABB0E",
+                    "Arn"
+                  ]
                 },
                 {
                   "Fn::Join": [
                     "",
                     [
                       {
-                        "Fn::GetAtt": ["IdentityDynamoDbTableE10ABB0E", "Arn"]
+                        "Fn::GetAtt": [
+                          "IdentityDynamoDbTableE10ABB0E",
+                          "Arn"
+                        ]
                       },
                       "/index/*"
                     ]
@@ -7832,10 +8454,16 @@
               "Effect": "Allow",
               "Resource": [
                 {
-                  "Fn::GetAtt": ["KmsKeyF138A6A4", "Arn"]
+                  "Fn::GetAtt": [
+                    "KmsKeyF138A6A4",
+                    "Arn"
+                  ]
                 },
                 {
-                  "Fn::GetAtt": ["dbKmsKeyB4517D84", "Arn"]
+                  "Fn::GetAtt": [
+                    "dbKmsKeyB4517D84",
+                    "Arn"
+                  ]
                 }
               ]
             }
@@ -7858,7 +8486,10 @@
           "S3Key": "<asset-hash>.zip"
         },
         "CodeSigningConfigArn": {
-          "Fn::GetAtt": ["CodeSigningConfigD8D41C10", "CodeSigningConfigArn"]
+          "Fn::GetAtt": [
+            "CodeSigningConfigD8D41C10",
+            "CodeSigningConfigArn"
+          ]
         },
         "Environment": {
           "Variables": {
@@ -7912,7 +8543,10 @@
         "FunctionName": "getAllLinkedServiceLambda-stag",
         "Handler": "index.handler",
         "KmsKeyArn": {
-          "Fn::GetAtt": ["KmsKeyF138A6A4", "Arn"]
+          "Fn::GetAtt": [
+            "KmsKeyF138A6A4",
+            "Arn"
+          ]
         },
         "LoggingConfig": {
           "LogGroup": {
@@ -8574,7 +9208,10 @@
       "Type": "Custom::AWS",
       "Properties": {
         "ServiceToken": {
-          "Fn::GetAtt": ["AWS679f53fac002430cb0da5b7982bd22872D164C4C", "Arn"]
+          "Fn::GetAtt": [
+            "AWS679f53fac002430cb0da5b7982bd22872D164C4C",
+            "Arn"
+          ]
         },
         "Create": {
           "Fn::Join": [
@@ -8637,7 +9274,9 @@
           }
         ]
       },
-      "DependsOn": ["UsagePlansApiKeytestF7A3F74C"]
+      "DependsOn": [
+        "UsagePlansApiKeytestF7A3F74C"
+      ]
     },
     "UsagePlansApiKeysnapshotconsumerreadE70B6FB3": {
       "Type": "AWS::ApiGateway::ApiKey",
@@ -8777,7 +9416,10 @@
       "Type": "Custom::AWS",
       "Properties": {
         "ServiceToken": {
-          "Fn::GetAtt": ["AWS679f53fac002430cb0da5b7982bd22872D164C4C", "Arn"]
+          "Fn::GetAtt": [
+            "AWS679f53fac002430cb0da5b7982bd22872D164C4C",
+            "Arn"
+          ]
         },
         "Create": {
           "Fn::Join": [
@@ -8840,7 +9482,9 @@
           }
         ]
       },
-      "DependsOn": ["UsagePlansApiKeysnapshotconsumerreadE70B6FB3"]
+      "DependsOn": [
+        "UsagePlansApiKeysnapshotconsumerreadE70B6FB3"
+      ]
     },
     "UsagePlansApiKeysnapshotconsumerwriteCED839EA": {
       "Type": "AWS::ApiGateway::ApiKey",
@@ -8980,7 +9624,10 @@
       "Type": "Custom::AWS",
       "Properties": {
         "ServiceToken": {
-          "Fn::GetAtt": ["AWS679f53fac002430cb0da5b7982bd22872D164C4C", "Arn"]
+          "Fn::GetAtt": [
+            "AWS679f53fac002430cb0da5b7982bd22872D164C4C",
+            "Arn"
+          ]
         },
         "Create": {
           "Fn::Join": [
@@ -9043,7 +9690,9 @@
           }
         ]
       },
-      "DependsOn": ["UsagePlansApiKeysnapshotconsumerwriteCED839EA"]
+      "DependsOn": [
+        "UsagePlansApiKeysnapshotconsumerwriteCED839EA"
+      ]
     },
     "AWS679f53fac002430cb0da5b7982bd2287ServiceRoleC1EA0FF2": {
       "Type": "AWS::IAM::Role",
@@ -9209,7 +9858,9 @@
         ],
         "Timeout": 120
       },
-      "DependsOn": ["AWS679f53fac002430cb0da5b7982bd2287ServiceRoleC1EA0FF2"],
+      "DependsOn": [
+        "AWS679f53fac002430cb0da5b7982bd2287ServiceRoleC1EA0FF2"
+      ],
       "Metadata": {
         "checkov": {
           "skip": [
@@ -9331,7 +9982,10 @@
               "Resource": "*"
             },
             {
-              "Action": ["kms:Decrypt", "kms:DescribeKey"],
+              "Action": [
+                "kms:Decrypt",
+                "kms:DescribeKey"
+              ],
               "Effect": "Allow",
               "Principal": {
                 "AWS": "arn:aws:iam::111111111111:root"
@@ -9360,7 +10014,10 @@
               "Resource": "*"
             },
             {
-              "Action": ["kms:Decrypt", "kms:DescribeKey"],
+              "Action": [
+                "kms:Decrypt",
+                "kms:DescribeKey"
+              ],
               "Effect": "Allow",
               "Principal": {
                 "AWS": "arn:aws:iam::222222222222:role/snapshot-consumer-role"
@@ -9430,7 +10087,10 @@
       "Properties": {
         "AliasName": "alias//udp/stag-consumer-config",
         "TargetKeyId": {
-          "Fn::GetAtt": ["ConsumerConfigConsumerConfigKey88D465B8", "Arn"]
+          "Fn::GetAtt": [
+            "ConsumerConfigConsumerConfigKey88D465B8",
+            "Arn"
+          ]
         }
       }
     },
@@ -9439,7 +10099,10 @@
       "Properties": {
         "Description": "Api configuration for external consumer snapshot-consumer-read",
         "KmsKeyId": {
-          "Fn::GetAtt": ["ConsumerConfigConsumerConfigKey88D465B8", "Arn"]
+          "Fn::GetAtt": [
+            "ConsumerConfigConsumerConfigKey88D465B8",
+            "Arn"
+          ]
         },
         "Name": "/udp/stag/consumers/snapshot-consumer-read/config",
         "SecretString": {
@@ -9561,7 +10224,10 @@
       "Properties": {
         "Description": "Api configuration for external consumer snapshot-consumer-write",
         "KmsKeyId": {
-          "Fn::GetAtt": ["ConsumerConfigConsumerConfigKey88D465B8", "Arn"]
+          "Fn::GetAtt": [
+            "ConsumerConfigConsumerConfigKey88D465B8",
+            "Arn"
+          ]
         },
         "Name": "/udp/stag/consumers/snapshot-consumer-write/config",
         "SecretString": {
@@ -9683,7 +10349,10 @@
       "Properties": {
         "DisplayName": "stag-release-notifications",
         "KmsMasterKeyId": {
-          "Fn::GetAtt": ["KmsKeyF138A6A4", "Arn"]
+          "Fn::GetAtt": [
+            "KmsKeyF138A6A4",
+            "Arn"
+          ]
         },
         "Tags": [
           {
@@ -9827,10 +10496,16 @@
         "PolicyDocument": {
           "Statement": [
             {
-              "Action": ["kms:Decrypt", "kms:GenerateDataKey"],
+              "Action": [
+                "kms:Decrypt",
+                "kms:GenerateDataKey"
+              ],
               "Effect": "Allow",
               "Resource": {
-                "Fn::GetAtt": ["KmsKeyF138A6A4", "Arn"]
+                "Fn::GetAtt": [
+                  "KmsKeyF138A6A4",
+                  "Arn"
+                ]
               }
             }
           ],
@@ -9863,7 +10538,10 @@
           }
         ],
         "IamRoleArn": {
-          "Fn::GetAtt": ["ReleaseSlackChannelConfigurationRole658F1C66", "Arn"]
+          "Fn::GetAtt": [
+            "ReleaseSlackChannelConfigurationRole658F1C66",
+            "Arn"
+          ]
         },
         "SlackChannelId": "C0SNAPSHOT",
         "SlackWorkspaceId": "T0SNAPSHOT",
@@ -9953,7 +10631,10 @@
         },
         "Type": "String",
         "Value": {
-          "Fn::GetAtt": ["DynamoDbTable95067AFD", "StreamArn"]
+          "Fn::GetAtt": [
+            "DynamoDbTable95067AFD",
+            "StreamArn"
+          ]
         }
       }
     },
@@ -9978,7 +10659,10 @@
         },
         "Type": "String",
         "Value": {
-          "Fn::GetAtt": ["KmsKeyF138A6A4", "Arn"]
+          "Fn::GetAtt": [
+            "KmsKeyF138A6A4",
+            "Arn"
+          ]
         }
       }
     },
@@ -10003,7 +10687,10 @@
         },
         "Type": "String",
         "Value": {
-          "Fn::GetAtt": ["dbKmsKeyB4517D84", "Arn"]
+          "Fn::GetAtt": [
+            "dbKmsKeyB4517D84",
+            "Arn"
+          ]
         }
       }
     },
@@ -10091,39 +10778,66 @@
               },
               "\",\"principals\":{\"create-user\":{\"arn\":\"",
               {
-                "Fn::GetAtt": ["createUserServiceRoleB9D8AADE", "Arn"]
+                "Fn::GetAtt": [
+                  "createUserServiceRoleB9D8AADE",
+                  "Arn"
+                ]
               },
               "\",\"endpoints\":[\"linkIdentifier\"]},\"exchange\":{\"arn\":\"",
               {
-                "Fn::GetAtt": ["exchangeIdentityServiceRole505D8BE1", "Arn"]
+                "Fn::GetAtt": [
+                  "exchangeIdentityServiceRole505D8BE1",
+                  "Arn"
+                ]
               },
               "\",\"endpoints\":[\"exchangeIdentifier\"]},\"read\":{\"arn\":\"",
               {
-                "Fn::GetAtt": ["readIdentityServiceRole8E147C77", "Arn"]
+                "Fn::GetAtt": [
+                  "readIdentityServiceRole8E147C77",
+                  "Arn"
+                ]
               },
               "\",\"endpoints\":[\"exchangeIdentifier\"]},\"link\":{\"arn\":\"",
               {
-                "Fn::GetAtt": ["createIdentityServiceRoleEDF2405F", "Arn"]
+                "Fn::GetAtt": [
+                  "createIdentityServiceRoleEDF2405F",
+                  "Arn"
+                ]
               },
               "\",\"endpoints\":[\"linkIdentifier\",\"exchangeIdentifier\"]},\"unlink\":{\"arn\":\"",
               {
-                "Fn::GetAtt": ["deleteIdentityServiceRoleC3A27058", "Arn"]
+                "Fn::GetAtt": [
+                  "deleteIdentityServiceRoleC3A27058",
+                  "Arn"
+                ]
               },
               "\",\"endpoints\":[\"unlinkIdentifier\",\"exchangeIdentifier\"]},\"get-data\":{\"arn\":\"",
               {
-                "Fn::GetAtt": ["getDataServiceRoleB1B67CBB", "Arn"]
+                "Fn::GetAtt": [
+                  "getDataServiceRoleB1B67CBB",
+                  "Arn"
+                ]
               },
               "\",\"endpoints\":[\"exchangeIdentifier\"]},\"post-data\":{\"arn\":\"",
               {
-                "Fn::GetAtt": ["postDataServiceRole1227E400", "Arn"]
+                "Fn::GetAtt": [
+                  "postDataServiceRole1227E400",
+                  "Arn"
+                ]
               },
               "\",\"endpoints\":[\"exchangeIdentifier\"]},\"patch-data\":{\"arn\":\"",
               {
-                "Fn::GetAtt": ["patchDataServiceRole17B6E36F", "Arn"]
+                "Fn::GetAtt": [
+                  "patchDataServiceRole17B6E36F",
+                  "Arn"
+                ]
               },
               "\",\"endpoints\":[\"exchangeIdentifier\"]},\"delete-data\":{\"arn\":\"",
               {
-                "Fn::GetAtt": ["deleteDataServiceRole428A863E", "Arn"]
+                "Fn::GetAtt": [
+                  "deleteDataServiceRole428A863E",
+                  "Arn"
+                ]
               },
               "\",\"endpoints\":[\"exchangeIdentifier\"]}}}}"
             ]
@@ -10274,7 +10988,10 @@
     },
     "ExportsOutputFnGetAttKmsKeyF138A6A4Arn471BA330": {
       "Value": {
-        "Fn::GetAtt": ["KmsKeyF138A6A4", "Arn"]
+        "Fn::GetAtt": [
+          "KmsKeyF138A6A4",
+          "Arn"
+        ]
       },
       "Export": {
         "Name": "stag-main:ExportsOutputFnGetAttKmsKeyF138A6A4Arn471BA330"
@@ -10282,7 +10999,10 @@
     },
     "ExportsOutputFnGetAttDynamoDbTable95067AFDArn4F792F22": {
       "Value": {
-        "Fn::GetAtt": ["DynamoDbTable95067AFD", "Arn"]
+        "Fn::GetAtt": [
+          "DynamoDbTable95067AFD",
+          "Arn"
+        ]
       },
       "Export": {
         "Name": "stag-main:ExportsOutputFnGetAttDynamoDbTable95067AFDArn4F792F22"
@@ -10290,7 +11010,10 @@
     },
     "ExportsOutputFnGetAttIdentityDynamoDbTableE10ABB0EArnBFE6D151": {
       "Value": {
-        "Fn::GetAtt": ["IdentityDynamoDbTableE10ABB0E", "Arn"]
+        "Fn::GetAtt": [
+          "IdentityDynamoDbTableE10ABB0E",
+          "Arn"
+        ]
       },
       "Export": {
         "Name": "stag-main:ExportsOutputFnGetAttIdentityDynamoDbTableE10ABB0EArnBFE6D151"
@@ -10298,7 +11021,10 @@
     },
     "ExportsOutputFnGetAttdbKmsKeyB4517D84ArnE9A3BE50": {
       "Value": {
-        "Fn::GetAtt": ["dbKmsKeyB4517D84", "Arn"]
+        "Fn::GetAtt": [
+          "dbKmsKeyB4517D84",
+          "Arn"
+        ]
       },
       "Export": {
         "Name": "stag-main:ExportsOutputFnGetAttdbKmsKeyB4517D84ArnE9A3BE50"
@@ -10338,7 +11064,10 @@
     },
     "ExportsOutputFnGetAttIamConsumersConsumerRoletest2605E940ArnC03FEA40": {
       "Value": {
-        "Fn::GetAtt": ["IamConsumersConsumerRoletest2605E940", "Arn"]
+        "Fn::GetAtt": [
+          "IamConsumersConsumerRoletest2605E940",
+          "Arn"
+        ]
       },
       "Export": {
         "Name": "stag-main:ExportsOutputFnGetAttIamConsumersConsumerRoletest2605E940ArnC03FEA40"
@@ -10354,7 +11083,10 @@
     },
     "ExportsOutputFnGetAttUsagePlansGetApiKeyValuetest8D41CAE2value4BCB6E7A": {
       "Value": {
-        "Fn::GetAtt": ["UsagePlansGetApiKeyValuetest8D41CAE2", "value"]
+        "Fn::GetAtt": [
+          "UsagePlansGetApiKeyValuetest8D41CAE2",
+          "value"
+        ]
       },
       "Export": {
         "Name": "stag-main:ExportsOutputFnGetAttUsagePlansGetApiKeyValuetest8D41CAE2value4BCB6E7A"
@@ -10363,7 +11095,10 @@
     "IamConsumersConsumerRoleArnstestA2367E0B": {
       "Description": "IAM Role ARN for consumer test",
       "Value": {
-        "Fn::GetAtt": ["IamConsumersConsumerRoletest2605E940", "Arn"]
+        "Fn::GetAtt": [
+          "IamConsumersConsumerRoletest2605E940",
+          "Arn"
+        ]
       },
       "Export": {
         "Name": "stag-main-ConsumerRoleArn-test"
@@ -10671,7 +11406,10 @@
     "KmsKeyArn": {
       "Description": "KMS Key ARN",
       "Value": {
-        "Fn::GetAtt": ["KmsKeyF138A6A4", "Arn"]
+        "Fn::GetAtt": [
+          "KmsKeyF138A6A4",
+          "Arn"
+        ]
       },
       "Export": {
         "Name": "stag-main-KmsKeyArn"
@@ -10693,7 +11431,13 @@
             "Fn::Not": [
               {
                 "Fn::Contains": [
-                  ["1", "2", "3", "4", "5"],
+                  [
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5"
+                  ],
                   {
                     "Ref": "BootstrapVersion"
                   }

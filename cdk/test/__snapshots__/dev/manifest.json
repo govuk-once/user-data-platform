@@ -9,35 +9,59 @@
       "terminationProtection": false
     },
     "dev-udp-identifiers": {
-      "dependencies": ["dev-vpc"],
+      "dependencies": [
+        "dev-vpc"
+      ],
       "terminationProtection": false
     },
     "dev-main": {
-      "dependencies": ["dev-udp-identifiers", "dev-vpc"],
+      "dependencies": [
+        "dev-udp-identifiers",
+        "dev-vpc"
+      ],
       "terminationProtection": false
     },
     "dev-sar": {
-      "dependencies": ["dev-main", "dev-vpc"],
+      "dependencies": [
+        "dev-main",
+        "dev-vpc"
+      ],
       "terminationProtection": false
     },
     "dev-dvla-pilot": {
-      "dependencies": ["dev-main", "dev-vpc"],
+      "dependencies": [
+        "dev-main",
+        "dev-vpc"
+      ],
       "terminationProtection": false
     },
     "dev-live-schema": {
-      "dependencies": ["dev-main", "dev-vpc"],
+      "dependencies": [
+        "dev-main",
+        "dev-vpc"
+      ],
       "terminationProtection": false
     },
     "dev-e2e": {
-      "dependencies": ["dev-main", "dev-vpc"],
+      "dependencies": [
+        "dev-main",
+        "dev-vpc"
+      ],
       "terminationProtection": false
     },
     "dev-perf": {
-      "dependencies": ["dev-e2e", "dev-main", "dev-vpc"],
+      "dependencies": [
+        "dev-e2e",
+        "dev-main",
+        "dev-vpc"
+      ],
       "terminationProtection": false
     },
     "dev-metrics": {
-      "dependencies": ["dev-main", "dev-vpc"],
+      "dependencies": [
+        "dev-main",
+        "dev-vpc"
+      ],
       "terminationProtection": false
     },
     "dev-monitoring": {

@@ -33,7 +33,10 @@
               "Sid": "AllowIAMPolicies"
             },
             {
-              "Action": ["kms:Decrypt", "kms:GenerateDataKey*"],
+              "Action": [
+                "kms:Decrypt",
+                "kms:GenerateDataKey*"
+              ],
               "Effect": "Allow",
               "Principal": {
                 "Service": "lambda.amazonaws.com"
@@ -62,7 +65,10 @@
               "Sid": "AllowCloudwatchLogs"
             },
             {
-              "Action": ["kms:Decrypt", "kms:GenerateDataKey*"],
+              "Action": [
+                "kms:Decrypt",
+                "kms:GenerateDataKey*"
+              ],
               "Effect": "Allow",
               "Principal": {
                 "Service": "cloudwatch.amazonaws.com"
@@ -71,7 +77,10 @@
               "Sid": "AllowCloudwatchAlarms"
             },
             {
-              "Action": ["kms:Decrypt", "kms:GenerateDataKey*"],
+              "Action": [
+                "kms:Decrypt",
+                "kms:GenerateDataKey*"
+              ],
               "Effect": "Allow",
               "Principal": {
                 "Service": "sns.amazonaws.com"
@@ -151,7 +160,10 @@
       "Properties": {
         "AliasName": "alias/vpc-dev",
         "TargetKeyId": {
-          "Fn::GetAtt": ["kmsKey8FD3F2BB", "Arn"]
+          "Fn::GetAtt": [
+            "kmsKey8FD3F2BB",
+            "Arn"
+          ]
         }
       }
     },
@@ -363,7 +375,9 @@
           "Ref": "vpcpublicSubnet1RouteTable53F71A65"
         }
       },
-      "DependsOn": ["vpcVPCGW5B2F0729"]
+      "DependsOn": [
+        "vpcVPCGW5B2F0729"
+      ]
     },
     "vpcpublicSubnet2SubnetD7434154": {
       "Type": "AWS::EC2::Subnet",
@@ -514,7 +528,9 @@
           "Ref": "vpcpublicSubnet2RouteTableA6D2A160"
         }
       },
-      "DependsOn": ["vpcVPCGW5B2F0729"]
+      "DependsOn": [
+        "vpcVPCGW5B2F0729"
+      ]
     },
     "vpcprivateegresSubnet1Subnet31967428": {
       "Type": "AWS::EC2::Subnet",
@@ -1144,7 +1160,10 @@
           ]
         },
         "DefaultSecurityGroupId": {
-          "Fn::GetAtt": ["vpc4346410E", "DefaultSecurityGroup"]
+          "Fn::GetAtt": [
+            "vpc4346410E",
+            "DefaultSecurityGroup"
+          ]
         },
         "Account": "123456789012"
       },
@@ -1157,7 +1176,10 @@
         "PrivateDnsEnabled": true,
         "SecurityGroupIds": [
           {
-            "Fn::GetAtt": ["vpcvpcEndpointSg6B73F847", "GroupId"]
+            "Fn::GetAtt": [
+              "vpcvpcEndpointSg6B73F847",
+              "GroupId"
+            ]
           }
         ],
         "ServiceName": "com.amazonaws.eu-west-2.kms",
@@ -1231,7 +1253,10 @@
         "PrivateDnsEnabled": true,
         "SecurityGroupIds": [
           {
-            "Fn::GetAtt": ["vpcvpcEndpointSg6B73F847", "GroupId"]
+            "Fn::GetAtt": [
+              "vpcvpcEndpointSg6B73F847",
+              "GroupId"
+            ]
           }
         ],
         "ServiceName": "com.amazonaws.eu-west-2.execute-api",
@@ -1305,7 +1330,10 @@
         "PrivateDnsEnabled": true,
         "SecurityGroupIds": [
           {
-            "Fn::GetAtt": ["vpcvpcEndpointSg6B73F847", "GroupId"]
+            "Fn::GetAtt": [
+              "vpcvpcEndpointSg6B73F847",
+              "GroupId"
+            ]
           }
         ],
         "ServiceName": "com.amazonaws.eu-west-2.cognito-idp",
@@ -1379,7 +1407,10 @@
         "PrivateDnsEnabled": true,
         "SecurityGroupIds": [
           {
-            "Fn::GetAtt": ["vpcvpcEndpointSg6B73F847", "GroupId"]
+            "Fn::GetAtt": [
+              "vpcvpcEndpointSg6B73F847",
+              "GroupId"
+            ]
           }
         ],
         "ServiceName": "com.amazonaws.eu-west-2.logs",
@@ -1453,7 +1484,10 @@
         "PrivateDnsEnabled": true,
         "SecurityGroupIds": [
           {
-            "Fn::GetAtt": ["vpcvpcEndpointSg6B73F847", "GroupId"]
+            "Fn::GetAtt": [
+              "vpcvpcEndpointSg6B73F847",
+              "GroupId"
+            ]
           }
         ],
         "ServiceName": "com.amazonaws.eu-west-2.codebuild",
@@ -1527,7 +1561,10 @@
         "PrivateDnsEnabled": true,
         "SecurityGroupIds": [
           {
-            "Fn::GetAtt": ["vpcvpcEndpointSg6B73F847", "GroupId"]
+            "Fn::GetAtt": [
+              "vpcvpcEndpointSg6B73F847",
+              "GroupId"
+            ]
           }
         ],
         "ServiceName": "com.amazonaws.eu-west-2.ecr.api",
@@ -1601,7 +1638,10 @@
         "PrivateDnsEnabled": true,
         "SecurityGroupIds": [
           {
-            "Fn::GetAtt": ["vpcvpcEndpointSg6B73F847", "GroupId"]
+            "Fn::GetAtt": [
+              "vpcvpcEndpointSg6B73F847",
+              "GroupId"
+            ]
           }
         ],
         "ServiceName": "com.amazonaws.eu-west-2.secretsmanager",
@@ -1675,7 +1715,10 @@
         "PrivateDnsEnabled": true,
         "SecurityGroupIds": [
           {
-            "Fn::GetAtt": ["vpcvpcEndpointSg6B73F847", "GroupId"]
+            "Fn::GetAtt": [
+              "vpcvpcEndpointSg6B73F847",
+              "GroupId"
+            ]
           }
         ],
         "ServiceName": "com.amazonaws.eu-west-2.sqs",
@@ -1777,7 +1820,10 @@
         "PrivateDnsEnabled": false,
         "SecurityGroupIds": [
           {
-            "Fn::GetAtt": ["vpcvpcEndpointSg6B73F847", "GroupId"]
+            "Fn::GetAtt": [
+              "vpcvpcEndpointSg6B73F847",
+              "GroupId"
+            ]
           }
         ],
         "ServiceName": "com.amazonaws.eu-west-2.dynamodb",
@@ -1880,7 +1926,10 @@
         "PrivateDnsEnabled": true,
         "SecurityGroupIds": [
           {
-            "Fn::GetAtt": ["vpcvpcEndpointSg6B73F847", "GroupId"]
+            "Fn::GetAtt": [
+              "vpcvpcEndpointSg6B73F847",
+              "GroupId"
+            ]
           }
         ],
         "ServiceName": "com.amazonaws.eu-west-2.s3",
@@ -1954,7 +2003,10 @@
         "PrivateDnsEnabled": true,
         "SecurityGroupIds": [
           {
-            "Fn::GetAtt": ["vpcvpcEndpointSg6B73F847", "GroupId"]
+            "Fn::GetAtt": [
+              "vpcvpcEndpointSg6B73F847",
+              "GroupId"
+            ]
           }
         ],
         "ServiceName": "com.amazonaws.eu-west-2.ecr.dkr",
@@ -2028,7 +2080,10 @@
         "PrivateDnsEnabled": true,
         "SecurityGroupIds": [
           {
-            "Fn::GetAtt": ["vpcvpcEndpointSg6B73F847", "GroupId"]
+            "Fn::GetAtt": [
+              "vpcvpcEndpointSg6B73F847",
+              "GroupId"
+            ]
           }
         ],
         "ServiceName": "com.amazonaws.eu-west-2.sts",
@@ -2102,7 +2157,10 @@
         "PrivateDnsEnabled": true,
         "SecurityGroupIds": [
           {
-            "Fn::GetAtt": ["vpcvpcEndpointSg6B73F847", "GroupId"]
+            "Fn::GetAtt": [
+              "vpcvpcEndpointSg6B73F847",
+              "GroupId"
+            ]
           }
         ],
         "ServiceName": "com.amazonaws.eu-west-2.appconfigdata",
@@ -2250,7 +2308,10 @@
               ],
               "Effect": "Allow",
               "Resource": {
-                "Fn::GetAtt": ["vpcVpcFlowLogGroupB046347F", "Arn"]
+                "Fn::GetAtt": [
+                  "vpcVpcFlowLogGroupB046347F",
+                  "Arn"
+                ]
               }
             }
           ],
@@ -2268,7 +2329,10 @@
       "Type": "AWS::EC2::FlowLog",
       "Properties": {
         "DeliverLogsPermissionArn": {
-          "Fn::GetAtt": ["vpcFlowLogCloudWatchIAMRole637BEC56", "Arn"]
+          "Fn::GetAtt": [
+            "vpcFlowLogCloudWatchIAMRole637BEC56",
+            "Arn"
+          ]
         },
         "LogDestinationType": "cloud-watch-logs",
         "LogGroupName": {
@@ -2339,7 +2403,10 @@
             "",
             [
               {
-                "Fn::GetAtt": ["vpcVpcFlowLogsBucket7D3C5E52", "Arn"]
+                "Fn::GetAtt": [
+                  "vpcVpcFlowLogsBucket7D3C5E52",
+                  "Arn"
+                ]
               },
               "/vpc-flow-logs/"
             ]
@@ -2402,7 +2469,9 @@
         ],
         "TrafficType": "ALL"
       },
-      "DependsOn": ["vpcVpcFlowLogsBucketPolicyF7659CFD"]
+      "DependsOn": [
+        "vpcVpcFlowLogsBucketPolicyF7659CFD"
+      ]
     },
     "vpcvpcEndpointSg6B73F847": {
       "Type": "AWS::EC2::SecurityGroup",
@@ -2419,7 +2488,10 @@
         "SecurityGroupIngress": [
           {
             "CidrIp": {
-              "Fn::GetAtt": ["vpc4346410E", "CidrBlock"]
+              "Fn::GetAtt": [
+                "vpc4346410E",
+                "CidrBlock"
+              ]
             },
             "Description": "Allow Https From VPC CIDR",
             "FromPort": 443,
@@ -2484,11 +2556,17 @@
         "Description": "Allow Http from lambda security group",
         "FromPort": 443,
         "GroupId": {
-          "Fn::GetAtt": ["vpcvpcEndpointSg6B73F847", "GroupId"]
+          "Fn::GetAtt": [
+            "vpcvpcEndpointSg6B73F847",
+            "GroupId"
+          ]
         },
         "IpProtocol": "tcp",
         "SourceSecurityGroupId": {
-          "Fn::GetAtt": ["vpclambdaSgA8CCB420", "GroupId"]
+          "Fn::GetAtt": [
+            "vpclambdaSgA8CCB420",
+            "GroupId"
+          ]
         },
         "ToPort": 443
       }
@@ -2499,11 +2577,17 @@
         "Description": "Allow HTTPS from CodeBuild security group",
         "FromPort": 443,
         "GroupId": {
-          "Fn::GetAtt": ["vpcvpcEndpointSg6B73F847", "GroupId"]
+          "Fn::GetAtt": [
+            "vpcvpcEndpointSg6B73F847",
+            "GroupId"
+          ]
         },
         "IpProtocol": "tcp",
         "SourceSecurityGroupId": {
-          "Fn::GetAtt": ["vpcCodeBuildSGBD911DD1", "GroupId"]
+          "Fn::GetAtt": [
+            "vpcCodeBuildSGBD911DD1",
+            "GroupId"
+          ]
         },
         "ToPort": 443
       }
@@ -2516,7 +2600,10 @@
         "SecurityGroupEgress": [
           {
             "CidrIp": {
-              "Fn::GetAtt": ["vpc4346410E", "CidrBlock"]
+              "Fn::GetAtt": [
+                "vpc4346410E",
+                "CidrBlock"
+              ]
             },
             "Description": "Allow DNS (UDP) to VPC resolver",
             "FromPort": 53,
@@ -2525,7 +2612,10 @@
           },
           {
             "CidrIp": {
-              "Fn::GetAtt": ["vpc4346410E", "CidrBlock"]
+              "Fn::GetAtt": [
+                "vpc4346410E",
+                "CidrBlock"
+              ]
             },
             "Description": "Allow DNS (TCP) to VPC resolver",
             "FromPort": 53,
@@ -2536,7 +2626,10 @@
         "SecurityGroupIngress": [
           {
             "CidrIp": {
-              "Fn::GetAtt": ["vpc4346410E", "CidrBlock"]
+              "Fn::GetAtt": [
+                "vpc4346410E",
+                "CidrBlock"
+              ]
             },
             "Description": "Allow DNS (tcp) to vcp resolver",
             "FromPort": 53,
@@ -2545,7 +2638,10 @@
           },
           {
             "CidrIp": {
-              "Fn::GetAtt": ["vpc4346410E", "CidrBlock"]
+              "Fn::GetAtt": [
+                "vpc4346410E",
+                "CidrBlock"
+              ]
             },
             "Description": "Allow DNS (tcp) to vcp resolver",
             "FromPort": 53,
@@ -2616,11 +2712,17 @@
       "Properties": {
         "Description": "Allow HTTPS to VPC interface endpoints",
         "DestinationSecurityGroupId": {
-          "Fn::GetAtt": ["vpcvpcEndpointSg6B73F847", "GroupId"]
+          "Fn::GetAtt": [
+            "vpcvpcEndpointSg6B73F847",
+            "GroupId"
+          ]
         },
         "FromPort": 443,
         "GroupId": {
-          "Fn::GetAtt": ["vpclambdaSgA8CCB420", "GroupId"]
+          "Fn::GetAtt": [
+            "vpclambdaSgA8CCB420",
+            "GroupId"
+          ]
         },
         "IpProtocol": "tcp",
         "ToPort": 443
@@ -2634,7 +2736,10 @@
         "SecurityGroupEgress": [
           {
             "CidrIp": {
-              "Fn::GetAtt": ["vpc4346410E", "CidrBlock"]
+              "Fn::GetAtt": [
+                "vpc4346410E",
+                "CidrBlock"
+              ]
             },
             "Description": "Allow DNS (UDP) to VPC resolver",
             "FromPort": 53,
@@ -2643,7 +2748,10 @@
           },
           {
             "CidrIp": {
-              "Fn::GetAtt": ["vpc4346410E", "CidrBlock"]
+              "Fn::GetAtt": [
+                "vpc4346410E",
+                "CidrBlock"
+              ]
             },
             "Description": "Allow DNS (TCP) to VPC resolver",
             "FromPort": 53,
@@ -2707,11 +2815,17 @@
       "Properties": {
         "Description": "Allow HTTPS to VPC interface endpoints",
         "DestinationSecurityGroupId": {
-          "Fn::GetAtt": ["vpcvpcEndpointSg6B73F847", "GroupId"]
+          "Fn::GetAtt": [
+            "vpcvpcEndpointSg6B73F847",
+            "GroupId"
+          ]
         },
         "FromPort": 443,
         "GroupId": {
-          "Fn::GetAtt": ["vpcCodeBuildSGBD911DD1", "GroupId"]
+          "Fn::GetAtt": [
+            "vpcCodeBuildSGBD911DD1",
+            "GroupId"
+          ]
         },
         "IpProtocol": "tcp",
         "ToPort": 443
@@ -2967,7 +3081,10 @@
             {
               "ServerSideEncryptionByDefault": {
                 "KMSMasterKeyID": {
-                  "Fn::GetAtt": ["kmsKey8FD3F2BB", "Arn"]
+                  "Fn::GetAtt": [
+                    "kmsKey8FD3F2BB",
+                    "Arn"
+                  ]
                 },
                 "SSEAlgorithm": "aws:kms"
               }
@@ -3075,14 +3192,20 @@
               },
               "Resource": [
                 {
-                  "Fn::GetAtt": ["vpcVpcFlowLogsBucket7D3C5E52", "Arn"]
+                  "Fn::GetAtt": [
+                    "vpcVpcFlowLogsBucket7D3C5E52",
+                    "Arn"
+                  ]
                 },
                 {
                   "Fn::Join": [
                     "",
                     [
                       {
-                        "Fn::GetAtt": ["vpcVpcFlowLogsBucket7D3C5E52", "Arn"]
+                        "Fn::GetAtt": [
+                          "vpcVpcFlowLogsBucket7D3C5E52",
+                          "Arn"
+                        ]
                       },
                       "/*"
                     ]
@@ -3110,7 +3233,10 @@
                   "",
                   [
                     {
-                      "Fn::GetAtt": ["vpcVpcFlowLogsBucket7D3C5E52", "Arn"]
+                      "Fn::GetAtt": [
+                        "vpcVpcFlowLogsBucket7D3C5E52",
+                        "Arn"
+                      ]
                     },
                     "/vpc-flow-logs/AWSLogs/123456789012/*"
                   ]
@@ -3118,7 +3244,10 @@
               }
             },
             {
-              "Action": ["s3:GetBucketAcl", "s3:ListBucket"],
+              "Action": [
+                "s3:GetBucketAcl",
+                "s3:ListBucket"
+              ],
               "Condition": {
                 "StringEquals": {
                   "aws:SourceAccount": "123456789012"
@@ -3132,7 +3261,10 @@
                 "Service": "delivery.logs.amazonaws.com"
               },
               "Resource": {
-                "Fn::GetAtt": ["vpcVpcFlowLogsBucket7D3C5E52", "Arn"]
+                "Fn::GetAtt": [
+                  "vpcVpcFlowLogsBucket7D3C5E52",
+                  "Arn"
+                ]
               }
             }
           ],
@@ -3144,7 +3276,10 @@
       "Type": "AWS::Logs::LogGroup",
       "Properties": {
         "KmsKeyId": {
-          "Fn::GetAtt": ["kmsKey8FD3F2BB", "Arn"]
+          "Fn::GetAtt": [
+            "kmsKey8FD3F2BB",
+            "Arn"
+          ]
         },
         "LogGroupName": "/aws/vpc/udp-api-vpc-flow-logs-dev",
         "RetentionInDays": 180,
@@ -3351,7 +3486,10 @@
     "vpcVpcCidrDD27C879": {
       "Description": "VPC Cidr Block",
       "Value": {
-        "Fn::GetAtt": ["vpc4346410E", "CidrBlock"]
+        "Fn::GetAtt": [
+          "vpc4346410E",
+          "CidrBlock"
+        ]
       }
     },
     "vpcexcecuteApiEnpointId3C392002": {
@@ -3363,7 +3501,10 @@
     "LambdaSigningProfileName": {
       "Description": "AWS Signer profile name used to sign Lambda deployment packages",
       "Value": {
-        "Fn::GetAtt": ["LambdaSigningProfile1260BAC2", "ProfileName"]
+        "Fn::GetAtt": [
+          "LambdaSigningProfile1260BAC2",
+          "ProfileName"
+        ]
       },
       "Export": {
         "Name": "dev-vpc-LambdaSigningProfileName"
@@ -3381,7 +3522,10 @@
     "VpcEndpointSecurityGroupIdOutput": {
       "Description": "Security group id for VPC Endpoints",
       "Value": {
-        "Fn::GetAtt": ["vpcvpcEndpointSg6B73F847", "GroupId"]
+        "Fn::GetAtt": [
+          "vpcvpcEndpointSg6B73F847",
+          "GroupId"
+        ]
       },
       "Export": {
         "Name": "dev-vpc-vpcEndpointSecurityGroupId"
@@ -3390,7 +3534,10 @@
     "lambdaSecurityGroupIdOutput": {
       "Description": "Security group id for VPC Lambda Functions",
       "Value": {
-        "Fn::GetAtt": ["vpclambdaSgA8CCB420", "GroupId"]
+        "Fn::GetAtt": [
+          "vpclambdaSgA8CCB420",
+          "GroupId"
+        ]
       },
       "Export": {
         "Name": "dev-vpc-lambdaSecurityGroupId"
@@ -3425,7 +3572,10 @@
     },
     "ExportsOutputFnGetAttLambdaSigningProfile1260BAC2ProfileVersionArnA36D052C": {
       "Value": {
-        "Fn::GetAtt": ["LambdaSigningProfile1260BAC2", "ProfileVersionArn"]
+        "Fn::GetAtt": [
+          "LambdaSigningProfile1260BAC2",
+          "ProfileVersionArn"
+        ]
       },
       "Export": {
         "Name": "dev-vpc:ExportsOutputFnGetAttLambdaSigningProfile1260BAC2ProfileVersionArnA36D052C"
@@ -3444,7 +3594,10 @@
         "Fn::Join": [
           "||",
           {
-            "Fn::GetAtt": ["vpcdynamoDbEndpoint75F81D83", "DnsEntries"]
+            "Fn::GetAtt": [
+              "vpcdynamoDbEndpoint75F81D83",
+              "DnsEntries"
+            ]
           }
         ]
       },
@@ -3470,7 +3623,10 @@
     },
     "ExportsOutputFnGetAttvpclambdaSgA8CCB420GroupId7059A72D": {
       "Value": {
-        "Fn::GetAtt": ["vpclambdaSgA8CCB420", "GroupId"]
+        "Fn::GetAtt": [
+          "vpclambdaSgA8CCB420",
+          "GroupId"
+        ]
       },
       "Export": {
         "Name": "dev-vpc:ExportsOutputFnGetAttvpclambdaSgA8CCB420GroupId7059A72D"
@@ -3486,7 +3642,10 @@
     },
     "ExportsOutputFnGetAttvpcCodeBuildSGBD911DD1GroupIdFEF92BE4": {
       "Value": {
-        "Fn::GetAtt": ["vpcCodeBuildSGBD911DD1", "GroupId"]
+        "Fn::GetAtt": [
+          "vpcCodeBuildSGBD911DD1",
+          "GroupId"
+        ]
       },
       "Export": {
         "Name": "dev-vpc:ExportsOutputFnGetAttvpcCodeBuildSGBD911DD1GroupIdFEF92BE4"
@@ -3508,7 +3667,13 @@
             "Fn::Not": [
               {
                 "Fn::Contains": [
-                  ["1", "2", "3", "4", "5"],
+                  [
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5"
+                  ],
                   {
                     "Ref": "BootstrapVersion"
                   }

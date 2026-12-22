@@ -117,14 +117,20 @@
               },
               "Resource": [
                 {
-                  "Fn::GetAtt": ["SourceBucketDDD2130A", "Arn"]
+                  "Fn::GetAtt": [
+                    "SourceBucketDDD2130A",
+                    "Arn"
+                  ]
                 },
                 {
                   "Fn::Join": [
                     "",
                     [
                       {
-                        "Fn::GetAtt": ["SourceBucketDDD2130A", "Arn"]
+                        "Fn::GetAtt": [
+                          "SourceBucketDDD2130A",
+                          "Arn"
+                        ]
                       },
                       "/*"
                     ]
@@ -150,14 +156,20 @@
               },
               "Resource": [
                 {
-                  "Fn::GetAtt": ["SourceBucketDDD2130A", "Arn"]
+                  "Fn::GetAtt": [
+                    "SourceBucketDDD2130A",
+                    "Arn"
+                  ]
                 },
                 {
                   "Fn::Join": [
                     "",
                     [
                       {
-                        "Fn::GetAtt": ["SourceBucketDDD2130A", "Arn"]
+                        "Fn::GetAtt": [
+                          "SourceBucketDDD2130A",
+                          "Arn"
+                        ]
                       },
                       "/*"
                     ]
@@ -183,7 +195,9 @@
           "Ref": "SourceBucketDDD2130A"
         }
       },
-      "DependsOn": ["SourceBucketPolicy703DFBF9"],
+      "DependsOn": [
+        "SourceBucketPolicy703DFBF9"
+      ],
       "UpdateReplacePolicy": "Delete",
       "DeletionPolicy": "Delete"
     },
@@ -392,14 +406,20 @@
               "Effect": "Allow",
               "Resource": [
                 {
-                  "Fn::GetAtt": ["CodeBuildBuildLogGroup41CC3400", "Arn"]
+                  "Fn::GetAtt": [
+                    "CodeBuildBuildLogGroup41CC3400",
+                    "Arn"
+                  ]
                 },
                 {
                   "Fn::Join": [
                     "",
                     [
                       {
-                        "Fn::GetAtt": ["CodeBuildBuildLogGroup41CC3400", "Arn"]
+                        "Fn::GetAtt": [
+                          "CodeBuildBuildLogGroup41CC3400",
+                          "Arn"
+                        ]
                       },
                       ":*"
                     ]
@@ -451,7 +471,10 @@
               "Sid": "ApiGatewayInvoke"
             },
             {
-              "Action": ["dynamodb:DeleteItem", "dynamodb:Query"],
+              "Action": [
+                "dynamodb:DeleteItem",
+                "dynamodb:Query"
+              ],
               "Effect": "Allow",
               "Resource": {
                 "Fn::Join": [
@@ -521,7 +544,10 @@
               "Sid": "CodeBuildReports"
             },
             {
-              "Action": ["s3:GetObject", "s3:GetObjectVersion"],
+              "Action": [
+                "s3:GetObject",
+                "s3:GetObjectVersion"
+              ],
               "Effect": "Allow",
               "Resource": {
                 "Fn::Join": [
@@ -538,7 +564,10 @@
               "Sid": "S3SourceAccess"
             },
             {
-              "Action": ["s3:GetBucketLocation", "s3:ListBucket"],
+              "Action": [
+                "s3:GetBucketLocation",
+                "s3:ListBucket"
+              ],
               "Effect": "Allow",
               "Resource": {
                 "Fn::Join": [
@@ -554,7 +583,11 @@
               "Sid": "S3BucketAccess"
             },
             {
-              "Action": ["s3:GetBucket*", "s3:GetObject*", "s3:List*"],
+              "Action": [
+                "s3:GetBucket*",
+                "s3:GetObject*",
+                "s3:List*"
+              ],
               "Effect": "Allow",
               "Resource": [
                 {
@@ -583,10 +616,16 @@
               ]
             },
             {
-              "Action": ["logs:CreateLogStream", "logs:PutLogEvents"],
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents"
+              ],
               "Effect": "Allow",
               "Resource": {
-                "Fn::GetAtt": ["CodeBuildBuildLogGroup41CC3400", "Arn"]
+                "Fn::GetAtt": [
+                  "CodeBuildBuildLogGroup41CC3400",
+                  "Arn"
+                ]
               }
             },
             {
@@ -749,7 +788,9 @@
           "Type": "NO_ARTIFACTS"
         },
         "Cache": {
-          "Modes": ["LOCAL_SOURCE_CACHE"],
+          "Modes": [
+            "LOCAL_SOURCE_CACHE"
+          ],
           "Type": "LOCAL"
         },
         "Description": "Runs Cucumber E2E tests in VPC for dev",
@@ -828,7 +869,10 @@
         },
         "Name": "dev-e2e-cucumber-tests",
         "ServiceRole": {
-          "Fn::GetAtt": ["CodeBuildCodeBuildRoleBA9C6D5C", "Arn"]
+          "Fn::GetAtt": [
+            "CodeBuildCodeBuildRoleBA9C6D5C",
+            "Arn"
+          ]
         },
         "Source": {
           "BuildSpec": "cdk/buildspec.yml",
@@ -899,7 +943,9 @@
           }
         }
       },
-      "DependsOn": ["CodeBuildE2eProjectPolicyDocument16148C1C"]
+      "DependsOn": [
+        "CodeBuildE2eProjectPolicyDocument16148C1C"
+      ]
     },
     "CodeBuildE2eProjectPolicyDocument16148C1C": {
       "Type": "AWS::IAM::Policy",
@@ -954,7 +1000,10 @@
     "CodeBuildProjectArn": {
       "Description": "Codebuild project ARN for E2E tests",
       "Value": {
-        "Fn::GetAtt": ["CodeBuildE2eProject56241376", "Arn"]
+        "Fn::GetAtt": [
+          "CodeBuildE2eProject56241376",
+          "Arn"
+        ]
       },
       "Export": {
         "Name": "dev-e2e-CodeBuildProjectArn"
@@ -1000,7 +1049,13 @@
             "Fn::Not": [
               {
                 "Fn::Contains": [
-                  ["1", "2", "3", "4", "5"],
+                  [
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5"
+                  ],
                   {
                     "Ref": "BootstrapVersion"
                   }

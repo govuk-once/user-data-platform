@@ -82,7 +82,10 @@
             "",
             [
               {
-                "Fn::GetAtt": ["Cluster", "Identifier"]
+                "Fn::GetAtt": [
+                  "Cluster",
+                  "Identifier"
+                ]
               },
               ".",
               {
@@ -92,7 +95,10 @@
                     "Fn::Split": [
                       ".",
                       {
-                        "Fn::GetAtt": ["Cluster", "VpcEndpointServiceName"]
+                        "Fn::GetAtt": [
+                          "Cluster",
+                          "VpcEndpointServiceName"
+                        ]
                       }
                     ]
                   }
@@ -127,7 +133,10 @@
         },
         "Type": "String",
         "Value": {
-          "Fn::GetAtt": ["Cluster", "ResourceArn"]
+          "Fn::GetAtt": [
+            "Cluster",
+            "ResourceArn"
+          ]
         }
       }
     },
@@ -163,7 +172,10 @@
               "Sid": "AllowIAMPolicies"
             },
             {
-              "Action": ["kms:Decrypt", "kms:GenerateDataKey*"],
+              "Action": [
+                "kms:Decrypt",
+                "kms:GenerateDataKey*"
+              ],
               "Effect": "Allow",
               "Principal": {
                 "Service": "lambda.amazonaws.com"
@@ -192,7 +204,10 @@
               "Sid": "AllowCloudwatchLogs"
             },
             {
-              "Action": ["kms:Decrypt", "kms:GenerateDataKey*"],
+              "Action": [
+                "kms:Decrypt",
+                "kms:GenerateDataKey*"
+              ],
               "Effect": "Allow",
               "Principal": {
                 "Service": "cloudwatch.amazonaws.com"
@@ -201,7 +216,10 @@
               "Sid": "AllowCloudwatchAlarms"
             },
             {
-              "Action": ["kms:Decrypt", "kms:GenerateDataKey*"],
+              "Action": [
+                "kms:Decrypt",
+                "kms:GenerateDataKey*"
+              ],
               "Effect": "Allow",
               "Principal": {
                 "Service": "sns.amazonaws.com"
@@ -281,7 +299,10 @@
       "Properties": {
         "AliasName": "alias/snapshot-udp-identifiers-dev",
         "TargetKeyId": {
-          "Fn::GetAtt": ["KmsKeyF138A6A4", "Arn"]
+          "Fn::GetAtt": [
+            "KmsKeyF138A6A4",
+            "Arn"
+          ]
         }
       }
     },
@@ -418,7 +439,10 @@
       "Type": "AWS::Logs::LogGroup",
       "Properties": {
         "KmsKeyId": {
-          "Fn::GetAtt": ["KmsKeyF138A6A4", "Arn"]
+          "Fn::GetAtt": [
+            "KmsKeyF138A6A4",
+            "Arn"
+          ]
         },
         "LogGroupName": "/aws/lambda/snapshot-udpIdentifiersMigrationLambda-dev",
         "RetentionInDays": 30,
@@ -575,7 +599,10 @@
         "PolicyDocument": {
           "Statement": [
             {
-              "Action": ["xray:PutTelemetryRecords", "xray:PutTraceSegments"],
+              "Action": [
+                "xray:PutTelemetryRecords",
+                "xray:PutTraceSegments"
+              ],
               "Effect": "Allow",
               "Resource": "*"
             },
@@ -588,14 +615,20 @@
               ],
               "Effect": "Allow",
               "Resource": {
-                "Fn::GetAtt": ["KmsKeyF138A6A4", "Arn"]
+                "Fn::GetAtt": [
+                  "KmsKeyF138A6A4",
+                  "Arn"
+                ]
               }
             },
             {
               "Action": "dsql:DbConnectAdmin",
               "Effect": "Allow",
               "Resource": {
-                "Fn::GetAtt": ["Cluster", "ResourceArn"]
+                "Fn::GetAtt": [
+                  "Cluster",
+                  "ResourceArn"
+                ]
               }
             }
           ],
@@ -617,7 +650,10 @@
           "S3Key": "<asset-hash>.zip"
         },
         "CodeSigningConfigArn": {
-          "Fn::GetAtt": ["CodeSigningConfigD8D41C10", "CodeSigningConfigArn"]
+          "Fn::GetAtt": [
+            "CodeSigningConfigD8D41C10",
+            "CodeSigningConfigArn"
+          ]
         },
         "Environment": {
           "Variables": {
@@ -642,7 +678,10 @@
                 "",
                 [
                   {
-                    "Fn::GetAtt": ["Cluster", "Identifier"]
+                    "Fn::GetAtt": [
+                      "Cluster",
+                      "Identifier"
+                    ]
                   },
                   ".",
                   {
@@ -652,7 +691,10 @@
                         "Fn::Split": [
                           ".",
                           {
-                            "Fn::GetAtt": ["Cluster", "VpcEndpointServiceName"]
+                            "Fn::GetAtt": [
+                              "Cluster",
+                              "VpcEndpointServiceName"
+                            ]
                           }
                         ]
                       }
@@ -675,7 +717,10 @@
         "FunctionName": "snapshot-udpIdentifiersMigrationLambda-dev",
         "Handler": "index.handler",
         "KmsKeyArn": {
-          "Fn::GetAtt": ["KmsKeyF138A6A4", "Arn"]
+          "Fn::GetAtt": [
+            "KmsKeyF138A6A4",
+            "Arn"
+          ]
         },
         "LoggingConfig": {
           "LogGroup": {
@@ -748,10 +793,16 @@
         "VpcConfig": {
           "SecurityGroupIds": [
             {
-              "Fn::GetAtt": ["LambdaSg30A6108C", "GroupId"]
+              "Fn::GetAtt": [
+                "LambdaSg30A6108C",
+                "GroupId"
+              ]
             }
           ],
-          "SubnetIds": ["p-12345", "p-67890"]
+          "SubnetIds": [
+            "p-12345",
+            "p-67890"
+          ]
         }
       },
       "DependsOn": [
@@ -796,7 +847,9 @@
         "Timeout": "300000",
         "ExecuteOnHandlerChange": true
       },
-      "DependsOn": ["Cluster"],
+      "DependsOn": [
+        "Cluster"
+      ],
       "UpdateReplacePolicy": "Delete",
       "DeletionPolicy": "Delete"
     },
@@ -828,7 +881,9 @@
               "Statement": [
                 {
                   "Effect": "Allow",
-                  "Action": ["lambda:InvokeFunction"],
+                  "Action": [
+                    "lambda:InvokeFunction"
+                  ],
                   "Resource": [
                     {
                       "Fn::Join": [
@@ -908,7 +963,13 @@
             "Fn::Not": [
               {
                 "Fn::Contains": [
-                  ["1", "2", "3", "4", "5"],
+                  [
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5"
+                  ],
                   {
                     "Ref": "BootstrapVersion"
                   }

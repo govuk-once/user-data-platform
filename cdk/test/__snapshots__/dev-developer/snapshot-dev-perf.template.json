@@ -132,14 +132,20 @@
               "Effect": "Allow",
               "Resource": [
                 {
-                  "Fn::GetAtt": ["CodeBuildBuildLogGroup41CC3400", "Arn"]
+                  "Fn::GetAtt": [
+                    "CodeBuildBuildLogGroup41CC3400",
+                    "Arn"
+                  ]
                 },
                 {
                   "Fn::Join": [
                     "",
                     [
                       {
-                        "Fn::GetAtt": ["CodeBuildBuildLogGroup41CC3400", "Arn"]
+                        "Fn::GetAtt": [
+                          "CodeBuildBuildLogGroup41CC3400",
+                          "Arn"
+                        ]
                       },
                       ":*"
                     ]
@@ -236,7 +242,10 @@
               "Sid": "ECRPull"
             },
             {
-              "Action": ["s3:GetObject", "s3:GetObjectVersion"],
+              "Action": [
+                "s3:GetObject",
+                "s3:GetObjectVersion"
+              ],
               "Effect": "Allow",
               "Resource": {
                 "Fn::Join": [
@@ -253,7 +262,10 @@
               "Sid": "S3SourceAccess"
             },
             {
-              "Action": ["s3:GetBucketLocation", "s3:ListBucket"],
+              "Action": [
+                "s3:GetBucketLocation",
+                "s3:ListBucket"
+              ],
               "Effect": "Allow",
               "Resource": {
                 "Fn::Join": [
@@ -302,7 +314,11 @@
               "Sid": "DynamoDBSeedWrite"
             },
             {
-              "Action": ["s3:GetBucket*", "s3:GetObject*", "s3:List*"],
+              "Action": [
+                "s3:GetBucket*",
+                "s3:GetObject*",
+                "s3:List*"
+              ],
               "Effect": "Allow",
               "Resource": [
                 {
@@ -331,10 +347,16 @@
               ]
             },
             {
-              "Action": ["logs:CreateLogStream", "logs:PutLogEvents"],
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents"
+              ],
               "Effect": "Allow",
               "Resource": {
-                "Fn::GetAtt": ["CodeBuildBuildLogGroup41CC3400", "Arn"]
+                "Fn::GetAtt": [
+                  "CodeBuildBuildLogGroup41CC3400",
+                  "Arn"
+                ]
               }
             },
             {
@@ -497,7 +519,9 @@
           "Type": "NO_ARTIFACTS"
         },
         "Cache": {
-          "Modes": ["LOCAL_SOURCE_CACHE"],
+          "Modes": [
+            "LOCAL_SOURCE_CACHE"
+          ],
           "Type": "LOCAL"
         },
         "Description": "Runs k6 performance tests in VPC for snapshot-dev",
@@ -581,7 +605,10 @@
         },
         "Name": "snapshot-dev-perf-tests",
         "ServiceRole": {
-          "Fn::GetAtt": ["CodeBuildCodeBuildRoleBA9C6D5C", "Arn"]
+          "Fn::GetAtt": [
+            "CodeBuildCodeBuildRoleBA9C6D5C",
+            "Arn"
+          ]
         },
         "Source": {
           "BuildSpec": "cdk/buildspec-perf.yml",
@@ -652,7 +679,9 @@
           }
         }
       },
-      "DependsOn": ["CodeBuildPerfProjectPolicyDocument6A7ED7EA"]
+      "DependsOn": [
+        "CodeBuildPerfProjectPolicyDocument6A7ED7EA"
+      ]
     },
     "CodeBuildPerfProjectPolicyDocument6A7ED7EA": {
       "Type": "AWS::IAM::Policy",
@@ -698,10 +727,18 @@
       "Properties": {
         "Description": "Alert on performance test failures for snapshot-dev",
         "EventPattern": {
-          "source": ["aws.codebuild"],
-          "detail-type": ["CodeBuild Build State Change"],
+          "source": [
+            "aws.codebuild"
+          ],
+          "detail-type": [
+            "CodeBuild Build State Change"
+          ],
           "detail": {
-            "build-status": ["FAILED", "STOPED", "TIMED_OUT"],
+            "build-status": [
+              "FAILED",
+              "STOPED",
+              "TIMED_OUT"
+            ],
             "project-name": [
               {
                 "Ref": "CodeBuildPerfProjectB8E65AAF"
@@ -775,7 +812,10 @@
     "PerfCodeBuildProjectArn": {
       "Description": "Codebuild project ARN for performance test",
       "Value": {
-        "Fn::GetAtt": ["CodeBuildPerfProjectB8E65AAF", "Arn"]
+        "Fn::GetAtt": [
+          "CodeBuildPerfProjectB8E65AAF",
+          "Arn"
+        ]
       },
       "Export": {
         "Name": "snapshot-dev-perf-PerfCodeBuildProjectArn"
@@ -797,7 +837,13 @@
             "Fn::Not": [
               {
                 "Fn::Contains": [
-                  ["1", "2", "3", "4", "5"],
+                  [
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5"
+                  ],
                   {
                     "Ref": "BootstrapVersion"
                   }

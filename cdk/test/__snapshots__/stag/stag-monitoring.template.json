@@ -372,7 +372,10 @@
               },
               "\") AND ALARM(\"",
               {
-                "Fn::GetAtt": ["CriticalAlarmsc1readsdegraded5mE8CBE860", "Arn"]
+                "Fn::GetAtt": [
+                  "CriticalAlarmsc1readsdegraded5mE8CBE860",
+                  "Arn"
+                ]
               },
               "\"))"
             ]
@@ -1077,7 +1080,10 @@
       "Type": "AWS::SQS::Queue",
       "Properties": {
         "KmsMasterKeyId": {
-          "Fn::GetAtt": ["CriticalAlarmsDataAtRiskEventsKeyEC6AA344", "Arn"]
+          "Fn::GetAtt": [
+            "CriticalAlarmsDataAtRiskEventsKeyEC6AA344",
+            "Arn"
+          ]
         },
         "MessageRetentionPeriod": 1209600,
         "QueueName": "stag-data-at-risk-events",
@@ -1148,7 +1154,10 @@
                 "AWS": "*"
               },
               "Resource": {
-                "Fn::GetAtt": ["CriticalAlarmsDataAtRiskEvents29386E16", "Arn"]
+                "Fn::GetAtt": [
+                  "CriticalAlarmsDataAtRiskEvents29386E16",
+                  "Arn"
+                ]
               }
             },
             {
@@ -1167,7 +1176,10 @@
                 "Service": "events.amazonaws.com"
               },
               "Resource": {
-                "Fn::GetAtt": ["CriticalAlarmsDataAtRiskEvents29386E16", "Arn"]
+                "Fn::GetAtt": [
+                  "CriticalAlarmsDataAtRiskEvents29386E16",
+                  "Arn"
+                ]
               }
             }
           ],
@@ -1185,8 +1197,12 @@
       "Properties": {
         "Description": "stag: KMS key protecting UDP data disabled, scheduled for deletion or policy changed",
         "EventPattern": {
-          "source": ["aws.kms"],
-          "detail-type": ["AWS API Call via CloudTrail"],
+          "source": [
+            "aws.kms"
+          ],
+          "detail-type": [
+            "AWS API Call via CloudTrail"
+          ],
           "detail": {
             "eventName": [
               "DisableKey",
@@ -1252,7 +1268,10 @@
         "Targets": [
           {
             "Arn": {
-              "Fn::GetAtt": ["CriticalAlarmsDataAtRiskEvents29386E16", "Arn"]
+              "Fn::GetAtt": [
+                "CriticalAlarmsDataAtRiskEvents29386E16",
+                "Arn"
+              ]
             },
             "Id": "Target0"
           }
@@ -1264,10 +1283,16 @@
       "Properties": {
         "Description": "stag: UDP DynamoDB table deleted",
         "EventPattern": {
-          "source": ["aws.dynamodb"],
-          "detail-type": ["AWS API Call via CloudTrail"],
+          "source": [
+            "aws.dynamodb"
+          ],
+          "detail-type": [
+            "AWS API Call via CloudTrail"
+          ],
           "detail": {
-            "eventName": ["DeleteTable"],
+            "eventName": [
+              "DeleteTable"
+            ],
             "requestParameters": {
               "tableName": [
                 "udp-data-stag",
@@ -1324,7 +1349,10 @@
         "Targets": [
           {
             "Arn": {
-              "Fn::GetAtt": ["CriticalAlarmsDataAtRiskEvents29386E16", "Arn"]
+              "Fn::GetAtt": [
+                "CriticalAlarmsDataAtRiskEvents29386E16",
+                "Arn"
+              ]
             },
             "Id": "Target0"
           }
@@ -1336,10 +1364,16 @@
       "Properties": {
         "Description": "stag: point-in-time recovery disabled on a UDP DynamoDB table",
         "EventPattern": {
-          "source": ["aws.dynamodb"],
-          "detail-type": ["AWS API Call via CloudTrail"],
+          "source": [
+            "aws.dynamodb"
+          ],
+          "detail-type": [
+            "AWS API Call via CloudTrail"
+          ],
           "detail": {
-            "eventName": ["UpdateContinuousBackups"],
+            "eventName": [
+              "UpdateContinuousBackups"
+            ],
             "requestParameters": {
               "tableName": [
                 "udp-data-stag",
@@ -1348,7 +1382,9 @@
                 "arn:aws:dynamodb:eu-west-2:123456789012:table/udp-identity-stag"
               ],
               "pointInTimeRecoverySpecification": {
-                "pointInTimeRecoveryEnabled": [false]
+                "pointInTimeRecoveryEnabled": [
+                  false
+                ]
               }
             }
           }
@@ -1399,7 +1435,10 @@
         "Targets": [
           {
             "Arn": {
-              "Fn::GetAtt": ["CriticalAlarmsDataAtRiskEvents29386E16", "Arn"]
+              "Fn::GetAtt": [
+                "CriticalAlarmsDataAtRiskEvents29386E16",
+                "Arn"
+              ]
             },
             "Id": "Target0"
           }
@@ -1743,11 +1782,17 @@
             [
               "(ALARM(\"",
               {
-                "Fn::GetAtt": ["CriticalAlarmsc7authfailure15mD1ACF3C0", "Arn"]
+                "Fn::GetAtt": [
+                  "CriticalAlarmsc7authfailure15mD1ACF3C0",
+                  "Arn"
+                ]
               },
               "\") AND ALARM(\"",
               {
-                "Fn::GetAtt": ["CriticalAlarmsc7authfailure5m73225C65", "Arn"]
+                "Fn::GetAtt": [
+                  "CriticalAlarmsc7authfailure5m73225C65",
+                  "Arn"
+                ]
               },
               "\"))"
             ]
@@ -3464,7 +3509,13 @@
             "Fn::Not": [
               {
                 "Fn::Contains": [
-                  ["1", "2", "3", "4", "5"],
+                  [
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5"
+                  ],
                   {
                     "Ref": "BootstrapVersion"
                   }

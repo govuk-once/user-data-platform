@@ -9,19 +9,30 @@
       "terminationProtection": false
     },
     "prod-main": {
-      "dependencies": ["prod-vpc"],
+      "dependencies": [
+        "prod-vpc"
+      ],
       "terminationProtection": false
     },
     "prod-sar": {
-      "dependencies": ["prod-main", "prod-vpc"],
+      "dependencies": [
+        "prod-main",
+        "prod-vpc"
+      ],
       "terminationProtection": false
     },
     "prod-dvla-pilot": {
-      "dependencies": ["prod-main", "prod-vpc"],
+      "dependencies": [
+        "prod-main",
+        "prod-vpc"
+      ],
       "terminationProtection": false
     },
     "prod-metrics": {
-      "dependencies": ["prod-main", "prod-vpc"],
+      "dependencies": [
+        "prod-main",
+        "prod-vpc"
+      ],
       "terminationProtection": false
     },
     "prod-monitoring": {
