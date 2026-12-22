@@ -12,7 +12,7 @@ import { StringParameter } from 'aws-cdk-lib/aws-ssm';
 import { GovUkOnceEnvironments } from 'cdk/constants/environment';
 import { NFR } from 'cdk/constants/nfr';
 import { SLO_MIN_REQUESTS } from 'cdk/constants/slo';
-import { routes } from '@libs/utils';
+import { routes } from '../../../libs/utils/schemas';
 import { AlarmRouting, AlarmSeverity } from '../constructs/alarm-routing';
 import { CriticalAlarms } from '../constructs/critical-alarms-construct';
 import { MonitoringInventory } from '../utils/discover-monitored-resources';
@@ -836,10 +836,11 @@ export class MonitoringStack extends Stack {
   }
 
   private loadMonitoringInventory(): MonitoringInventory {
-    const inventoryPath = path.resolve(
-      __dirname,
-      '../../.generated/monitoring-inventory.json',
-    );
+    // MONITORING_INVENTORY_PATH lets the template snapshot tests pin the
+    // inventory to a fixture instead of whatever was last discovered locally.
+    const inventoryPath =
+      process.env.MONITORING_INVENTORY_PATH ??
+      path.resolve(__dirname, '../../.generated/monitoring-inventory.json');
 
     if (!fs.existsSync(inventoryPath)) {
       // Add failback to resolve the inventory is not generated during cdk destroy

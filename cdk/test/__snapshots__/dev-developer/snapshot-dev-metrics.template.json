@@ -1,0 +1,490 @@
+{
+  "Description": "Metrics stack  for snapshot",
+  "Parameters": {
+    "SsmParameterValueudpsnapshotdevmainkmskeyarnC96584B6F00A464EAD1953AFF4B05118Parameter": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/udp/snapshot-dev/main/kms-key-arn"
+    },
+    "SsmParameterValueudpsnapshotdevmaindynamodbendpointurlC96584B6F00A464EAD1953AFF4B05118Parameter": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/udp/snapshot-dev/main/dynamodb-endpoint-url"
+    },
+    "BootstrapVersion": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/cdk-bootstrap/hnb659fds/version",
+      "Description": "Version of the CDK Bootstrap resources in this environment, automatically retrieved from SSM Parameter Store. [cdk:skip]"
+    }
+  },
+  "Resources": {
+    "MetricsLambdaSg6187B55B": {
+      "Type": "AWS::EC2::SecurityGroup",
+      "Properties": {
+        "GroupDescription": "Security group for metrics lambda",
+        "GroupName": "snapshot-metrics-lambda-sg-dev",
+        "SecurityGroupEgress": [
+          {
+            "CidrIp": "0.0.0.0/0",
+            "Description": "Allow all outbound traffic by default",
+            "IpProtocol": "-1"
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "DataClassification",
+            "Value": "OFFICIAL"
+          },
+          {
+            "Key": "Environment",
+            "Value": "development"
+          },
+          {
+            "Key": "Exposure",
+            "Value": "internal"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "PII",
+            "Value": "false"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ],
+        "VpcId": "vpc-12345"
+      }
+    },
+    "CodeSigningConfigD8D41C10": {
+      "Type": "AWS::Lambda::CodeSigningConfig",
+      "Properties": {
+        "AllowedPublishers": {
+          "SigningProfileVersionArns": [
+            {
+              "Fn::ImportValue": "dev-vpc:ExportsOutputFnGetAttLambdaSigningProfile1260BAC2ProfileVersionArnA36D052C"
+            }
+          ]
+        },
+        "CodeSigningPolicies": {
+          "UntrustedArtifactOnDeployment": "Enforce"
+        },
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "DataClassification",
+            "Value": "OFFICIAL"
+          },
+          {
+            "Key": "Environment",
+            "Value": "development"
+          },
+          {
+            "Key": "Exposure",
+            "Value": "internal"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "PII",
+            "Value": "false"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ]
+      }
+    },
+    "MetricsLogGroup39EF0C8F": {
+      "Type": "AWS::Logs::LogGroup",
+      "Properties": {
+        "KmsKeyId": {
+          "Ref": "SsmParameterValueudpsnapshotdevmainkmskeyarnC96584B6F00A464EAD1953AFF4B05118Parameter"
+        },
+        "LogGroupName": "/aws/lambda/snapshot-pipelineMetricsLambda-dev",
+        "RetentionInDays": 30,
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "DataClassification",
+            "Value": "OFFICIAL"
+          },
+          {
+            "Key": "Environment",
+            "Value": "development"
+          },
+          {
+            "Key": "Exposure",
+            "Value": "internal"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "PII",
+            "Value": "false"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ]
+      },
+      "UpdateReplacePolicy": "Delete",
+      "DeletionPolicy": "Delete"
+    },
+    "MetricsFunctionServiceRole14093339": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com"
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "ManagedPolicyArns": [
+          {
+            "Fn::Join": [
+              "",
+              [
+                "arn:",
+                {
+                  "Ref": "AWS::Partition"
+                },
+                ":iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+              ]
+            ]
+          },
+          {
+            "Fn::Join": [
+              "",
+              [
+                "arn:",
+                {
+                  "Ref": "AWS::Partition"
+                },
+                ":iam::aws:policy/service-role/AWSLambdaVPCAccessExecutionRole"
+              ]
+            ]
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "DataClassification",
+            "Value": "OFFICIAL"
+          },
+          {
+            "Key": "Environment",
+            "Value": "development"
+          },
+          {
+            "Key": "Exposure",
+            "Value": "internal"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "PII",
+            "Value": "false"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ]
+      }
+    },
+    "MetricsFunctionServiceRoleDefaultPolicy6B6C8062": {
+      "Type": "AWS::IAM::Policy",
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "xray:PutTelemetryRecords",
+                "xray:PutTraceSegments"
+              ],
+              "Effect": "Allow",
+              "Resource": "*"
+            },
+            {
+              "Action": [
+                "kms:Decrypt",
+                "kms:Encrypt",
+                "kms:GenerateDataKey*",
+                "kms:ReEncrypt*"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Ref": "SsmParameterValueudpsnapshotdevmainkmskeyarnC96584B6F00A464EAD1953AFF4B05118Parameter"
+              }
+            },
+            {
+              "Action": [
+                "dynamodb:BatchGetItem",
+                "dynamodb:ConditionCheckItem",
+                "dynamodb:DescribeTable",
+                "dynamodb:GetItem",
+                "dynamodb:GetRecords",
+                "dynamodb:GetShardIterator",
+                "dynamodb:Query",
+                "dynamodb:Scan"
+              ],
+              "Effect": "Allow",
+              "Resource": "arn:aws:dynamodb:eu-west-2:123456789012:table/snapshot-udp-identity-dev"
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PolicyName": "MetricsFunctionServiceRoleDefaultPolicy6B6C8062",
+        "Roles": [
+          {
+            "Ref": "MetricsFunctionServiceRole14093339"
+          }
+        ]
+      }
+    },
+    "MetricsFunctionB5D3CECE": {
+      "Type": "AWS::Lambda::Function",
+      "Properties": {
+        "Code": {
+          "S3Bucket": "cdk-hnb659fds-assets-123456789012-eu-west-2",
+          "S3Key": "<asset-hash>.zip"
+        },
+        "CodeSigningConfigArn": {
+          "Fn::GetAtt": [
+            "CodeSigningConfigD8D41C10",
+            "CodeSigningConfigArn"
+          ]
+        },
+        "Environment": {
+          "Variables": {
+            "NODE_ENV": "dev",
+            "STACK": "snapshot-dev",
+            "SERVICE_NAME": "udpMetrics",
+            "POWERTOOLS_SERVICE_NAME": "udpMetrics",
+            "IDENTITY_TABLE_NAME": "snapshot-udp-identity-dev",
+            "DYNAMODB_ENDPOINT": {
+              "Ref": "SsmParameterValueudpsnapshotdevmaindynamodbendpointurlC96584B6F00A464EAD1953AFF4B05118Parameter"
+            }
+          }
+        },
+        "FunctionName": "snapshot-pipelineMetricsLambda-dev",
+        "Handler": "index.handler",
+        "KmsKeyArn": {
+          "Ref": "SsmParameterValueudpsnapshotdevmainkmskeyarnC96584B6F00A464EAD1953AFF4B05118Parameter"
+        },
+        "LoggingConfig": {
+          "LogGroup": {
+            "Ref": "MetricsLogGroup39EF0C8F"
+          }
+        },
+        "MemorySize": 1024,
+        "ReservedConcurrentExecutions": 2,
+        "Role": {
+          "Fn::GetAtt": [
+            "MetricsFunctionServiceRole14093339",
+            "Arn"
+          ]
+        },
+        "Runtime": "nodejs24.x",
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "DataClassification",
+            "Value": "OFFICIAL"
+          },
+          {
+            "Key": "Environment",
+            "Value": "development"
+          },
+          {
+            "Key": "Exposure",
+            "Value": "internal"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "PII",
+            "Value": "false"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ],
+        "Timeout": 300,
+        "TracingConfig": {
+          "Mode": "Active"
+        },
+        "VpcConfig": {
+          "SecurityGroupIds": [
+            {
+              "Fn::GetAtt": [
+                "MetricsLambdaSg6187B55B",
+                "GroupId"
+              ]
+            }
+          ],
+          "SubnetIds": [
+            "p-12345",
+            "p-67890"
+          ]
+        }
+      },
+      "DependsOn": [
+        "MetricsFunctionServiceRoleDefaultPolicy6B6C8062",
+        "MetricsFunctionServiceRole14093339"
+      ],
+      "Metadata": {
+        "checkov": {
+          "skip": [
+            {
+              "id": "CKV_AWS_116",
+              "comment": "Synchronous API handler — DLQ applies only to async invocations"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "Rules": {
+    "CheckBootstrapVersion": {
+      "Assertions": [
+        {
+          "Assert": {
+            "Fn::Not": [
+              {
+                "Fn::Contains": [
+                  [
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5"
+                  ],
+                  {
+                    "Ref": "BootstrapVersion"
+                  }
+                ]
+              }
+            ]
+          },
+          "AssertDescription": "CDK bootstrap stack version 6 required. Please run 'cdk bootstrap' with a recent version of the CDK CLI."
+        }
+      ]
+    }
+  }
+}

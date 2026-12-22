@@ -11,6 +11,7 @@ import * as path from 'node:path';
 import { existsSync } from 'node:fs';
 import { getRemovalPolicy } from 'cdk/constants/environment';
 import { Checkov } from 'cdk/lib/checkov/checkov';
+import { LAMBDA_BUILD_DIR } from 'cdk/lib/utils/path.utils';
 
 export interface LambdaApiConstructProps {
   readonly developerId?: string;
@@ -236,12 +237,7 @@ export class LambdaApiConstruct extends Construct {
     // Sanitize sourcePath to prevent path traversal by using only the basename
     const sanitizedSourcePath = path.basename(this.props.sourcePath);
     // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal
-    const buildDir = path.resolve(
-      process.cwd(),
-      '..',
-      'build',
-      sanitizedSourcePath,
-    );
+    const buildDir = path.resolve(LAMBDA_BUILD_DIR, sanitizedSourcePath);
     // Use the signed zip produced by `pnpm sign:lambdas` when present (CI),
     // otherwise fall back to the directory for local CDK synth without signing.
     const signedZip = `${buildDir}.zip`;

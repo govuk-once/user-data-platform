@@ -8,3 +8,4 @@ dist
 
 cdk/cdk.out/
 cdk/**/cdk.out/
+cdk/test/__snapshots__

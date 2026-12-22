@@ -29,7 +29,10 @@ import { MacieAccess } from '../macie/macie-access';
 import type { ISecret } from 'aws-cdk-lib/aws-secretsmanager';
 import type { IRole } from 'aws-cdk-lib/aws-iam';
 
-import { routes as _routes, type RouteConfig } from '@libs/utils';
+import {
+  routes as _routes,
+  type RouteConfig,
+} from '../../../libs/utils/schemas';
 import {
   ConsumerConfigConstruct,
   ExternalConsumerConfig,
@@ -792,7 +795,7 @@ export class MainStack extends Stack {
     dynamoDbEndpointUrl?: string,
   ): void {
     const names = mainStackParameterNames(stackPrefix);
-    const values: Record<keyof typeof names, string> = {
+    const values: Partial<Record<keyof typeof names, string>> = {
       dataTableStreamArn: this.table.tableStreamArn!,
       kmsKeyArn: this.kmsKey.keyArn,
       dbKmsKeyArn: this.dbKmsKey.keyArn,
