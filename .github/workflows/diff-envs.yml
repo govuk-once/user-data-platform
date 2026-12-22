@@ -1,0 +1,160 @@
+# TEMPORARY, for the CDK/Lambda refactor while main is frozen. Remove once the
+# refactor PRs have been released.
+#
+# Runs scripts/diff-envs.sh for a PR: what the branch changes in the
+# CloudFormation templates compared with main, and what deploying it would do
+# to the stacks deployed in dev, staging and production. Deploys nothing; only
+# reads from AWS.
+#
+# Opt-in: add the `diff-envs` label to a PR (it reruns on every push while the
+# label is on). Each environment posts its report as a PR comment, updated in
+# place, and in the job summary.
+#
+# Credentials, per environment (repository secrets):
+#   dev         DIFF_ENVS_DEV_ROLE, or DEV_DEPLOYMENT_ROLE (which PR deploys
+#               already use) when that isn't set
+#   staging     DIFF_ENVS_STAGING_ROLE
+#   production  DIFF_ENVS_PRODUCTION_ROLE
+# A PR's own code runs here (synth executes the CDK app), so staging and
+# production deliberately don't fall back to the deployment roles: give them a
+# read-only role whose trust policy allows this repository's pull_request runs.
+# An environment without a role is skipped, with a note in the summary.
+name: Environment diff (refactor)
+
+on:
+  pull_request:
+    types: [labeled, synchronize, reopened]
+  workflow_dispatch:
+    inputs:
+      head:
+        description: 'Branch or SHA to compare with main'
+        required: true
+        type: string
+
+permissions:
+  id-token: write
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: diff-envs-${{ github.event.pull_request.number || inputs.head }}
+  cancel-in-progress: true
+
+env:
+  AWS_REGION: eu-west-2
+
+jobs:
+  diff:
+    name: Diff ${{ matrix.name }}
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'diff-envs')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: dev
+            env: dev
+            role-secret: DIFF_ENVS_DEV_ROLE
+            fallback-secret: DEV_DEPLOYMENT_ROLE
+          - name: staging
+            env: stag
+            role-secret: DIFF_ENVS_STAGING_ROLE
+            fallback-secret: ''
+          - name: production
+            env: prod
+            role-secret: DIFF_ENVS_PRODUCTION_ROLE
+            fallback-secret: ''
+
+    steps:
+      - name: Resolve role
+        id: role
+        env:
+          ROLE: ${{ secrets[matrix.role-secret] || (matrix.fallback-secret && secrets[matrix.fallback-secret]) || '' }}
+        run: |
+          if [ -z "$ROLE" ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "### ${{ matrix.name }}: skipped" >> "$GITHUB_STEP_SUMMARY"
+            echo "No role: set the \`${{ matrix.role-secret }}\` repository secret." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout
+        if: steps.role.outputs.skip == 'false'
+        uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha || inputs.head }}
+          fetch-depth: 0 # the script checks main out in a worktree
+          persist-credentials: false
+
+      # Before the environment's credentials: the CodeArtifact login assumes a
+      # role of its own, and must not be what the diff runs with.
+      - name: Setup Node & pnpm
+        if: steps.role.outputs.skip == 'false'
+        uses: ./.github/actions/setup-node-pnpm
+        with:
+          codeartifact-role: ${{ secrets.DEV_DEPLOYMENT_ROLE }}
+
+      - name: Configure AWS credentials for ${{ matrix.name }}
+        if: steps.role.outputs.skip == 'false'
+        uses: aws-actions/configure-aws-credentials@56d6a583f00f6bad6d19d91d53a7bc3b8143d0e9 # v5.1.1
+        with:
+          role-to-assume: ${{ secrets[matrix.role-secret] || (matrix.fallback-secret && secrets[matrix.fallback-secret]) }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-duration-seconds: 3600
+
+      - name: Diff
+        id: diff
+        if: steps.role.outputs.skip == 'false'
+        env:
+          ENVIRONMENT: ${{ matrix.env }}
+          OUT: ${{ runner.temp }}/diff-envs
+        run: |
+          git fetch --no-tags origin main
+          rc=0
+          bash scripts/diff-envs.sh --base origin/main --head HEAD \
+            --env "$ENVIRONMENT" --out "$OUT" || rc=$?
+          echo "rc=${rc}" >> "$GITHUB_OUTPUT"
+          if [ -f "$OUT/report.md" ]; then
+            cat "$OUT/report.md" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Comment on the PR
+        if: always() && steps.role.outputs.skip == 'false' && github.event_name == 'pull_request'
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+        env:
+          REPORT: ${{ runner.temp }}/diff-envs/report.md
+          RC: ${{ steps.diff.outputs.rc }}
+          ENV_NAME: ${{ matrix.name }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        with:
+          script: |
+            const fs = require('fs');
+            const { REPORT, RC, ENV_NAME, RUN_URL } = process.env;
+            const marker = `<!-- diff-envs:${ENV_NAME} -->`;
+            const status = { 0: '✅ no changes to review', 1: '⛔ blocking problems', 2: '⚠️ changes to review' }[RC] ?? '❌ the diff failed';
+            let report = fs.existsSync(REPORT) ? fs.readFileSync(REPORT, 'utf8') : '';
+            if (report.length > 60000) report = report.slice(0, 60000) + '\n\n… truncated, see the run summary.';
+            const body = `${marker}\n## Environment diff: ${ENV_NAME}: ${status}\n\n[Run](${RUN_URL})\n\n<details><summary>Report</summary>\n\n${report || 'No report: see the run logs.'}\n\n</details>`;
+
+            const { owner, repo } = context.repo;
+            const issue_number = context.issue.number;
+            const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number });
+            const existing = comments.find((c) => c.body?.startsWith(marker));
+            if (existing) await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
+            else await github.rest.issues.createComment({ owner, repo, issue_number, body });
+
+      # Blocking problems or a failed diff fail the check; changes to review
+      # don't (a refactor still changes Lambda code), they're in the comment.
+      - name: Result
+        if: steps.role.outputs.skip == 'false'
+        env:
+          RC: ${{ steps.diff.outputs.rc }}
+        run: |
+          case "$RC" in
+            0) echo "No changes to review." ;;
+            2) echo "::warning::Changes to review in ${{ matrix.name }}: see the PR comment or the summary." ;;
+            1) echo "::error::Blocking problems in ${{ matrix.name }}: see the PR comment or the summary."; exit 1 ;;
+            *) echo "::error::The diff for ${{ matrix.name }} failed: see the Diff step's log."; exit 1 ;;
+          esac
