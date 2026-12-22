@@ -6,9 +6,11 @@
 # to the stacks deployed in dev, staging and production. Deploys nothing; only
 # reads from AWS.
 #
-# Opt-in: add the `diff-envs` label to a PR (it reruns on every push while the
-# label is on). Each environment posts its report as a PR comment, updated in
-# place, and in the job summary.
+# Opt-in: put `[diff-envs]` in the PR title, e.g.
+#   UDP-123: Split the CDK stacks [diff-envs]
+# It runs when the PR is opened or reopened with it, when it's added to the
+# title, and on every push while it's there. Each environment posts its report
+# as a PR comment, updated in place, and in the job summary.
 #
 # Credentials, per environment (repository secrets):
 #   dev         DIFF_ENVS_DEV_ROLE, or DEV_DEPLOYMENT_ROLE (which PR deploys
@@ -23,7 +25,7 @@ name: Environment diff (refactor)
 
 on:
   pull_request:
-    types: [labeled, synchronize, reopened]
+    types: [opened, edited, synchronize, reopened]
   workflow_dispatch:
     inputs:
       head:
@@ -46,7 +48,11 @@ env:
 jobs:
   diff:
     name: Diff ${{ matrix.name }}
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'diff-envs')
+    # `edited` also fires for description changes: only rerun when the title changed.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (contains(github.event.pull_request.title, '[diff-envs]') &&
+       (github.event.action != 'edited' || github.event.changes.title.from != null))
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
