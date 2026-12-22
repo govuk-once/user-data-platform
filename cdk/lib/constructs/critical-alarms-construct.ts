@@ -11,8 +11,8 @@ import { GovUKTag } from '@govuk-connect/tag';
 import {
   UDP_METRIC_NAMESPACE,
   UdpMetricNames,
-  type RouteConfig,
-} from '@libs/utils';
+} from '../../../libs/utils/metrics';
+import type { RouteConfig } from '../../../libs/utils/schemas';
 import {
   burnRateThresholdPercent,
   JOURNEY_SLOS,

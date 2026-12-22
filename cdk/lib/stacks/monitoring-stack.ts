@@ -12,7 +12,7 @@ import { StringParameter } from 'aws-cdk-lib/aws-ssm';
 import { GovUkOnceEnvironments } from 'cdk/constants/environment';
 import { NFR } from 'cdk/constants/nfr';
 import { SLO_MIN_REQUESTS } from 'cdk/constants/slo';
-import { routes } from '@libs/utils';
+import { routes } from '../../../libs/utils/schemas';
 import { AlarmRouting, AlarmSeverity } from '../constructs/alarm-routing';
 import { CriticalAlarms } from '../constructs/critical-alarms-construct';
 import { MonitoringInventory } from '../utils/discover-monitored-resources';
