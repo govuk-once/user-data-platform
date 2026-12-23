@@ -339,9 +339,11 @@ async function getRuleDetails(ruleKey: string): Promise<{
 }
 
 function getSeverity(issue: SonarIssue): SonarSeverity {
-  const securityImpacts = new Set((issue.impacts ?? [])
-    .filter((impact) => impact.softwareQuality === 'SECURITY')
-    .map((impact) => impact.severity));
+  const securityImpacts = new Set(
+    (issue.impacts ?? [])
+      .filter((impact) => impact.softwareQuality === 'SECURITY')
+      .map((impact) => impact.severity),
+  );
 
   for (const severity of severityOrder) {
     if (securityImpacts.has(severity)) {

@@ -1,6 +1,6 @@
 import type { Logger } from '../logger/Logger';
 import { DataRecordNotFoundError, OutOfSequenceError } from '../Errors';
-import type { RetryOptions} from './withRetry';
+import type { RetryOptions } from './withRetry';
 import { withRetry } from './withRetry';
 
 /**

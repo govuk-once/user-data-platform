@@ -22,7 +22,9 @@ const logger = getLogger({
 const { IDENTITY_TABLE_NAME } = requireEnvVars('IDENTITY_TABLE_NAME');
 
 const client = DynamoDBDocumentClient.from(
-  new DynamoDBClient((process.env.DYNAMODB_ENDPOINT ? { endpoint: process.env.DYNAMODB_ENDPOINT } : {})),
+  new DynamoDBClient(
+    process.env.DYNAMODB_ENDPOINT ? { endpoint: process.env.DYNAMODB_ENDPOINT } : {},
+  ),
 );
 
 export const lambdaHandler = async () => {

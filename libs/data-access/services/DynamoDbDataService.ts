@@ -1,5 +1,4 @@
-import type {
-  DynamoDBDocumentClient} from '@aws-sdk/lib-dynamodb';
+import type { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
 import {
   DeleteCommand,
   GetCommand,
@@ -8,7 +7,7 @@ import {
   UpdateCommand,
 } from '@aws-sdk/lib-dynamodb';
 import { DescribeTableCommand } from '@aws-sdk/client-dynamodb';
-import type { Logger} from '@libs/utils';
+import type { Logger } from '@libs/utils';
 import { DataRecordNotFoundError, OutOfSequenceError, UDP_ERROR_TYPES } from '@libs/utils';
 import type {
   DataInput,

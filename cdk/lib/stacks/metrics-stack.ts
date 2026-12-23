@@ -6,7 +6,7 @@ import type { Construct } from 'constructs';
 import { StringParameter } from 'aws-cdk-lib/aws-ssm';
 import { Key } from 'aws-cdk-lib/aws-kms';
 import { Table } from 'aws-cdk-lib/aws-dynamodb';
-import type { SubnetSelection} from 'aws-cdk-lib/aws-ec2';
+import type { SubnetSelection } from 'aws-cdk-lib/aws-ec2';
 import { SecurityGroup, SubnetType, Vpc } from 'aws-cdk-lib/aws-ec2';
 import { getLogRetentionPeriod } from 'cdk/constants/environment';
 import { LambdaApiConstruct } from '../constructs/lambda-construct';

@@ -1,4 +1,4 @@
-import type { IWorldOptions} from '@cucumber/cucumber';
+import type { IWorldOptions } from '@cucumber/cucumber';
 import { setWorldConstructor, World } from '@cucumber/cucumber';
 import type { ApiResponse } from './api-client.js';
 import { ApiClient } from './api-client.js';

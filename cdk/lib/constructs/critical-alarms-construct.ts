@@ -13,7 +13,7 @@ import type { RouteConfig } from '../../../libs/utils/schemas';
 import { burnRateThresholdPercent, JOURNEY_SLOS, SLO_MIN_REQUESTS } from 'cdk/constants/slo';
 import { getRemovalPolicy } from 'cdk/constants/environment';
 import { mainStackParameterNames } from 'cdk/constants/shared-parameters';
-import type { AlarmRouting} from './alarm-routing';
+import type { AlarmRouting } from './alarm-routing';
 import { AlarmSeverity } from './alarm-routing';
 
 const RUNBOOK_URL =

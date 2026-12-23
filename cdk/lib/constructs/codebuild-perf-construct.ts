@@ -1,6 +1,5 @@
 import { Duration, Stack } from 'aws-cdk-lib';
-import type {
-  BuildEnvironmentVariableType} from 'aws-cdk-lib/aws-codebuild';
+import type { BuildEnvironmentVariableType } from 'aws-cdk-lib/aws-codebuild';
 import {
   BuildSpec,
   Cache,
@@ -10,9 +9,9 @@ import {
   Project,
   Source,
 } from 'aws-cdk-lib/aws-codebuild';
-import type { ISecurityGroup, IVpc} from 'aws-cdk-lib/aws-ec2';
+import type { ISecurityGroup, IVpc } from 'aws-cdk-lib/aws-ec2';
 import { SubnetType } from 'aws-cdk-lib/aws-ec2';
-import type { IRole} from 'aws-cdk-lib/aws-iam';
+import type { IRole } from 'aws-cdk-lib/aws-iam';
 import { PolicyStatement, Role, ServicePrincipal } from 'aws-cdk-lib/aws-iam';
 import { LogGroup } from 'aws-cdk-lib/aws-logs';
 import { Bucket } from 'aws-cdk-lib/aws-s3';

@@ -1,7 +1,7 @@
 import type { StackProps } from 'aws-cdk-lib';
 import { CfnOutput, Stack } from 'aws-cdk-lib';
 import * as cdk from 'aws-cdk-lib';
-import type { Construct} from 'constructs';
+import type { Construct } from 'constructs';
 import { type IConstruct } from 'constructs';
 import * as dynamodb from 'aws-cdk-lib/aws-dynamodb';
 import type * as apigateway from 'aws-cdk-lib/aws-apigateway';
@@ -28,12 +28,9 @@ import type { ISecret } from 'aws-cdk-lib/aws-secretsmanager';
 import type { IRole } from 'aws-cdk-lib/aws-iam';
 
 import { routes as _routes, type RouteConfig } from '../../../libs/utils/schemas';
-import type {
-  ExternalConsumerConfig} from '../constructs/consumer-config-construct';
-import {
-  ConsumerConfigConstruct
-} from '../constructs/consumer-config-construct';
-import type { IamConsumerConfig} from '../constructs/iam-consumer-construct';
+import type { ExternalConsumerConfig } from '../constructs/consumer-config-construct';
+import { ConsumerConfigConstruct } from '../constructs/consumer-config-construct';
+import type { IamConsumerConfig } from '../constructs/iam-consumer-construct';
 import { IamConsumerConstruct } from '../constructs/iam-consumer-construct';
 import { StringParameter } from 'aws-cdk-lib/aws-ssm';
 import {
@@ -50,11 +47,8 @@ import {
   IDENTIFIER_EXCHANGE_CONSUMER_NAME,
   identifierExchangePrincipals,
 } from 'cdk/constants/identifier-exchange';
-import type {
-  ConsumerThrottleConfig} from '../constructs/consumer-usage-plan-construct';
-import {
-  ConsumerUsagePlanConstruct,
-} from '../constructs/consumer-usage-plan-construct';
+import type { ConsumerThrottleConfig } from '../constructs/consumer-usage-plan-construct';
+import { ConsumerUsagePlanConstruct } from '../constructs/consumer-usage-plan-construct';
 import { GovUKTag } from '@govuk-connect/tag';
 
 type RoutesConfig = Record<string, RouteConfig>;

@@ -1,13 +1,12 @@
 import type { StackProps } from 'aws-cdk-lib';
 import { Duration, Stack } from 'aws-cdk-lib';
-import type {
-  CfnBackupVault} from 'aws-cdk-lib/aws-backup';
+import type { CfnBackupVault } from 'aws-cdk-lib/aws-backup';
 import {
   BackupPlan,
   BackupPlanRule,
   BackupResource,
   BackupVault,
-  BackupVaultEvents
+  BackupVaultEvents,
 } from 'aws-cdk-lib/aws-backup';
 import { Schedule } from 'aws-cdk-lib/aws-events';
 import {

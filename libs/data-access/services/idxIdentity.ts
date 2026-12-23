@@ -1,5 +1,4 @@
-import type {
-  Logger} from '@libs/utils';
+import type { Logger } from '@libs/utils';
 import {
   IdentityRecordNotFoundError,
   isFeatureEnabled,

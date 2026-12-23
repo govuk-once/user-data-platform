@@ -16,9 +16,7 @@ import {
   injectLambdaContext,
   requireEnvVars,
 } from '@libs/utils';
-import type {
-  JsonSchema,
-  UserSchema} from '@libs/live-schema';
+import type { JsonSchema, UserSchema } from '@libs/live-schema';
 import {
   DsqlConnection,
   LiveSchemaRepository,

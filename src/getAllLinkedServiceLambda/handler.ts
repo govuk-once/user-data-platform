@@ -2,8 +2,7 @@ import middy from '@middy/core';
 import httpResponseSerializer from '@middy/http-response-serializer';
 import type { APIGatewayProxyEventV2 } from 'aws-lambda';
 import { ServiceFactory } from '@libs/data-access';
-import type {
-  LinkedServicesResponse} from '@libs/utils';
+import type { LinkedServicesResponse } from '@libs/utils';
 import {
   getTracer,
   captureLambdaHandler,

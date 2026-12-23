@@ -1,9 +1,7 @@
-import type { StackProps} from 'aws-cdk-lib';
+import type { StackProps } from 'aws-cdk-lib';
 import { Aws, Duration, Fn, Stack, Tags } from 'aws-cdk-lib';
 import { CfnCluster } from 'aws-cdk-lib/aws-dsql';
-import type {
-  IVpc,
-  SubnetSelection} from 'aws-cdk-lib/aws-ec2';
+import type { IVpc, SubnetSelection } from 'aws-cdk-lib/aws-ec2';
 import {
   InterfaceVpcEndpoint,
   InterfaceVpcEndpointService,

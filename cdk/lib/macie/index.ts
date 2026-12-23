@@ -1,4 +1,4 @@
-import type { App} from 'aws-cdk-lib';
+import type { App } from 'aws-cdk-lib';
 import { Aspects } from 'aws-cdk-lib';
 
 import { MacieStack } from './macie-stack';

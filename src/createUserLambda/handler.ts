@@ -3,8 +3,7 @@ import jsonBodyParser from '@middy/http-json-body-parser';
 import httpResponseSerializer from '@middy/http-response-serializer';
 import type { APIGatewayProxyEventV2 } from 'aws-lambda';
 import { v4 as uuidv4 } from 'uuid';
-import type {
-  IdentityInput} from '@libs/data-access';
+import type { IdentityInput } from '@libs/data-access';
 import {
   ServiceFactory,
   IdxClient,
@@ -12,9 +11,7 @@ import {
   loadPairwiseUrnSecrets,
 } from '@libs/data-access';
 import { DsqlConnection } from '@libs/live-schema';
-import type {
-  CreateUserRequest,
-  CreateUserResponse} from '@libs/utils';
+import type { CreateUserRequest, CreateUserResponse } from '@libs/utils';
 import {
   getTracer,
   captureLambdaHandler,

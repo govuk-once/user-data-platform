@@ -1,8 +1,6 @@
 import { Annotations, CfnOutput, Stack } from 'aws-cdk-lib';
 import type { RestApi } from 'aws-cdk-lib/aws-apigateway';
-import type {
-  IPrincipal,
-  PrincipalBase} from 'aws-cdk-lib/aws-iam';
+import type { IPrincipal, PrincipalBase } from 'aws-cdk-lib/aws-iam';
 import {
   AccountPrincipal,
   ArnPrincipal,

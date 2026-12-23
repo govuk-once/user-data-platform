@@ -1,5 +1,5 @@
 import type { Construct } from 'constructs';
-import type { StackProps} from 'aws-cdk-lib';
+import type { StackProps } from 'aws-cdk-lib';
 import { Stack, CfnOutput } from 'aws-cdk-lib';
 import type * as ec2 from 'aws-cdk-lib/aws-ec2';
 import * as signer from 'aws-cdk-lib/aws-signer';

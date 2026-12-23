@@ -1,9 +1,9 @@
 import type { MiddlewareObj, Request } from '@middy/core';
 import type { APIGatewayProxyEventV2 } from 'aws-lambda';
-import type { z} from 'zod';
+import type { z } from 'zod';
 import { ZodError } from 'zod';
 import { BaseUDPError, UDP_ERROR_TYPES, ZodValidationError } from '../Errors';
-import type { RouteConfig} from '../schemas';
+import type { RouteConfig } from '../schemas';
 import { routes } from '../schemas';
 import type { Logger } from '../logger/Logger';
 
