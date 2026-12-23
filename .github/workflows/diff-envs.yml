@@ -61,15 +61,15 @@ jobs:
         include:
           - name: dev
             env: dev
-            role-secret: DIFF_ENVS_DEV_ROLE
-            fallback-secret: DEV_DEPLOYMENT_ROLE
+            role-secret: DIFF_ENVS_DEV_ROLE # pragma: allowlist secret
+            fallback-secret: DEV_DEPLOYMENT_ROLE # pragma: allowlist secret
           - name: staging
             env: stag
-            role-secret: DIFF_ENVS_STAGING_ROLE
+            role-secret: DIFF_ENVS_STAGING_ROLE # pragma: allowlist secret
             fallback-secret: ''
           - name: production
             env: prod
-            role-secret: DIFF_ENVS_PRODUCTION_ROLE
+            role-secret: DIFF_ENVS_PRODUCTION_ROLE # pragma: allowlist secret
             fallback-secret: ''
 
     steps:
