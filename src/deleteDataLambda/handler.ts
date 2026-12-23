@@ -2,6 +2,8 @@ import middy from '@middy/core';
 import httpResponseSerializer from '@middy/http-response-serializer';
 import type { APIGatewayProxyEventV2 } from 'aws-lambda';
 import { ServiceFactory, createIdentityLookup } from '@libs/data-access';
+import type {
+  DeleteDataResponse} from '@libs/utils';
 import {
   getLogger,
   injectLambdaContext,
@@ -9,7 +11,6 @@ import {
   captureLambdaHandler,
   udpErrorHandling,
   zodValidator,
-  DeleteDataResponse,
   requireEnvVars,
   withWriteRetry,
   isAlreadyDeleted,

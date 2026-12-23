@@ -129,7 +129,7 @@ async function synth(c: SynthCase): Promise<SynthResult> {
   } catch (error) {
     const { stdout, stderr } = error as { stdout?: string; stderr?: string };
     throw new Error(
-      `Synth failed for ${c.name}. Is build/ up to date (pnpm build:lambdas)?\n${stderr ?? ''}${stdout ?? ''}`,
+      `Synth failed for ${c.name}. Is build/ up to date (pnpm build:lambdas)?\n${stderr ?? ''}${stdout ?? ''}`, { cause: error },
     );
   }
 

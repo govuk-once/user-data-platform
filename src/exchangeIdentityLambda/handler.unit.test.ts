@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 // The enableIdx switch for exchangeIdentity: flag off keeps the DynamoDB path, flag on
 // goes to IDX (with retries) and DynamoDB is not touched.
-import { APIGatewayProxyEventV2, Context } from 'aws-lambda';
+import type { APIGatewayProxyEventV2, Context } from 'aws-lambda';
 import {
   DeleteCommand,
   DynamoDBDocumentClient,

@@ -1,9 +1,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { APIGatewayProxyEventV2, Context } from 'aws-lambda';
+import type { APIGatewayProxyEventV2, Context } from 'aws-lambda';
 
 import { DynamoDBDocumentClient, GetCommand, QueryCommand } from '@aws-sdk/lib-dynamodb';
 import { mockClient } from 'aws-sdk-client-mock';
-import { IdentityRecordEntity } from 'libs/data-access/types/Entity';
+import type { IdentityRecordEntity } from 'libs/data-access/types/Entity';
 import { handler } from './handler';
 import { buildDeterministicPairwiseUrn } from '@libs/data-access';
 import { IdxRequestError } from '@libs/utils';

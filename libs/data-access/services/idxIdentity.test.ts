@@ -1,5 +1,6 @@
 import { IdentityRecordNotFoundError, IdxRequestError, PairwiseUrnError } from '@libs/utils';
-import { buildDeterministicPairwiseUrn, PairwiseUrnSecrets } from './pairwiseUrn';
+import type { PairwiseUrnSecrets } from './pairwiseUrn';
+import { buildDeterministicPairwiseUrn } from './pairwiseUrn';
 import { createIdentityLookup, createIdxIdentityResolver } from './idxIdentity';
 
 const { mockExchange, mockGetSecret, mockIsFeatureEnabled } = vi.hoisted(() => ({

@@ -1,7 +1,8 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { Construct } from 'constructs';
-import { Stack, StackProps, Duration } from 'aws-cdk-lib';
+import type { Construct } from 'constructs';
+import type { StackProps} from 'aws-cdk-lib';
+import { Stack, Duration } from 'aws-cdk-lib';
 import * as cloudwatch from 'aws-cdk-lib/aws-cloudwatch';
 import * as sns from 'aws-cdk-lib/aws-sns';
 import * as dynamodb from 'aws-cdk-lib/aws-dynamodb';
@@ -15,7 +16,7 @@ import { SLO_MIN_REQUESTS } from 'cdk/constants/slo';
 import { routes } from '../../../libs/utils/schemas';
 import { AlarmRouting, AlarmSeverity } from '../constructs/alarm-routing';
 import { CriticalAlarms } from '../constructs/critical-alarms-construct';
-import { MonitoringInventory } from '../utils/discover-monitored-resources';
+import type { MonitoringInventory } from '../utils/discover-monitored-resources';
 import { GovUKTag } from '@govuk-connect/tag';
 
 export interface MonitorStackProps extends StackProps {

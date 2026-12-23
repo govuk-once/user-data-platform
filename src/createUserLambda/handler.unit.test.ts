@@ -1,10 +1,10 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { APIGatewayProxyEventV2, Context } from 'aws-lambda';
+import type { APIGatewayProxyEventV2, Context } from 'aws-lambda';
 import { handler } from './handler';
 
 import { DynamoDBDocumentClient, PutCommand, QueryCommand } from '@aws-sdk/lib-dynamodb';
 import { mockClient } from 'aws-sdk-client-mock';
-import { IdentityRecordEntity } from 'libs/data-access/types/Entity';
+import type { IdentityRecordEntity } from 'libs/data-access/types/Entity';
 import { IdxRequestError } from '@libs/utils';
 import { decryptDeterministicPairwiseUrn } from '@libs/data-access';
 

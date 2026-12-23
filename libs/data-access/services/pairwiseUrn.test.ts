@@ -1,9 +1,10 @@
 import { aessiv } from '@noble/ciphers/aes.js';
+import type {
+  PairwiseUrnSecrets} from './pairwiseUrn';
 import {
   buildDeterministicPairwiseUrn,
   decryptDeterministicPairwiseUrn,
-  loadPairwiseUrnSecrets,
-  PairwiseUrnSecrets,
+  loadPairwiseUrnSecrets
 } from './pairwiseUrn';
 
 const { mockGetSecret } = vi.hoisted(() => ({ mockGetSecret: vi.fn() }));

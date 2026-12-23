@@ -1,5 +1,6 @@
-import { CfnResource, IAspect } from 'aws-cdk-lib';
-import { IConstruct } from 'constructs';
+import type { IAspect } from 'aws-cdk-lib';
+import { CfnResource } from 'aws-cdk-lib';
+import type { IConstruct } from 'constructs';
 
 type Skip = { id: string; comment: string };
 

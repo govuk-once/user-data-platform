@@ -1,8 +1,9 @@
-import { CfnOutput, Duration, Stack, StackProps } from 'aws-cdk-lib';
-import { ISecurityGroup, IVpc } from 'aws-cdk-lib/aws-ec2';
-import { Construct } from 'constructs';
-import { ISecret } from 'aws-cdk-lib/aws-secretsmanager';
-import { IRole } from 'aws-cdk-lib/aws-iam';
+import type { StackProps } from 'aws-cdk-lib';
+import { CfnOutput, Duration, Stack } from 'aws-cdk-lib';
+import type { ISecurityGroup, IVpc } from 'aws-cdk-lib/aws-ec2';
+import type { Construct } from 'constructs';
+import type { ISecret } from 'aws-cdk-lib/aws-secretsmanager';
+import type { IRole } from 'aws-cdk-lib/aws-iam';
 import { BlockPublicAccess, Bucket, BucketEncryption } from 'aws-cdk-lib/aws-s3';
 
 import { getRemovalPolicy, GovUkOnceEnvironments } from 'cdk/constants/environment';

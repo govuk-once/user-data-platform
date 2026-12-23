@@ -1,6 +1,8 @@
 import middy from '@middy/core';
 import httpResponseSerializer from '@middy/http-response-serializer';
 import type { APIGatewayProxyEventV2 } from 'aws-lambda';
+import type {
+  GetSarStatusResponse} from '@libs/utils';
 import {
   getLogger,
   getTracer,
@@ -9,7 +11,6 @@ import {
   responseSanitiser,
   udpErrorHandling,
   zodValidator,
-  GetSarStatusResponse,
   SarNotFoundError,
   requireEnvVars,
 } from '@libs/utils';

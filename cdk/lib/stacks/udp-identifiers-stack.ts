@@ -1,22 +1,24 @@
-import { Aws, Duration, Fn, Stack, StackProps, Tags } from 'aws-cdk-lib';
+import type { StackProps} from 'aws-cdk-lib';
+import { Aws, Duration, Fn, Stack, Tags } from 'aws-cdk-lib';
 import { CfnCluster } from 'aws-cdk-lib/aws-dsql';
+import type {
+  IVpc,
+  SubnetSelection} from 'aws-cdk-lib/aws-ec2';
 import {
   InterfaceVpcEndpoint,
   InterfaceVpcEndpointService,
-  IVpc,
   Peer,
   Port,
   SecurityGroup,
-  SubnetSelection,
   SubnetType,
   Vpc,
 } from 'aws-cdk-lib/aws-ec2';
 import { PolicyStatement } from 'aws-cdk-lib/aws-iam';
 import * as lambda from 'aws-cdk-lib/aws-lambda';
-import * as signer from 'aws-cdk-lib/aws-signer';
+import type * as signer from 'aws-cdk-lib/aws-signer';
 import { StringParameter } from 'aws-cdk-lib/aws-ssm';
 import { Trigger } from 'aws-cdk-lib/triggers';
-import { Construct } from 'constructs';
+import type { Construct } from 'constructs';
 import { GovUKTag } from '@govuk-connect/tag';
 import { GovUkOnceEnvironments } from '../macie';
 import { getLogRetentionPeriod, getRemovalPolicy } from 'cdk/constants/environment';

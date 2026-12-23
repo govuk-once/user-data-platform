@@ -1,6 +1,6 @@
-import { JsonSchema } from './shape';
+import type { JsonSchema } from './shape';
 import { GenerateMacCommand, KMSClient, MacAlgorithmSpec } from '@aws-sdk/client-kms';
-import { DsqlConnection } from './dsql';
+import type { DsqlConnection } from './dsql';
 import { LIVE_USER_SCHEMAS_TABLE } from './tables';
 
 export type UserShape = string | UserShape[] | { [field: string]: UserShape };

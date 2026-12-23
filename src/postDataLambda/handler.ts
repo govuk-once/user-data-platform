@@ -15,7 +15,7 @@ import {
   isOwnSequencedWrite,
 } from '@libs/utils';
 import { ServiceFactory, createIdentityLookup } from '@libs/data-access';
-import { DataInput } from 'libs/data-access/types/Entity';
+import type { DataInput } from 'libs/data-access/types/Entity';
 
 const { STACK: stack, SERVICE_NAME: serviceName = 'udpPostData' } = process.env;
 

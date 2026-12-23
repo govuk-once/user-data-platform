@@ -1,12 +1,14 @@
-import { CfnOutput, Stack, StackProps } from 'aws-cdk-lib';
+import type { StackProps } from 'aws-cdk-lib';
+import { CfnOutput, Stack } from 'aws-cdk-lib';
 import * as cdk from 'aws-cdk-lib';
-import { Construct, type IConstruct } from 'constructs';
+import type { Construct} from 'constructs';
+import { type IConstruct } from 'constructs';
 import * as dynamodb from 'aws-cdk-lib/aws-dynamodb';
-import * as apigateway from 'aws-cdk-lib/aws-apigateway';
+import type * as apigateway from 'aws-cdk-lib/aws-apigateway';
 import * as lambda from 'aws-cdk-lib/aws-lambda';
-import * as signer from 'aws-cdk-lib/aws-signer';
+import type * as signer from 'aws-cdk-lib/aws-signer';
 import * as ec2 from 'aws-cdk-lib/aws-ec2';
-import * as kms from 'aws-cdk-lib/aws-kms';
+import type * as kms from 'aws-cdk-lib/aws-kms';
 import * as sns from 'aws-cdk-lib/aws-sns';
 import * as sqs from 'aws-cdk-lib/aws-sqs';
 import * as iam from 'aws-cdk-lib/aws-iam';
@@ -26,11 +28,13 @@ import type { ISecret } from 'aws-cdk-lib/aws-secretsmanager';
 import type { IRole } from 'aws-cdk-lib/aws-iam';
 
 import { routes as _routes, type RouteConfig } from '../../../libs/utils/schemas';
+import type {
+  ExternalConsumerConfig} from '../constructs/consumer-config-construct';
 import {
-  ConsumerConfigConstruct,
-  ExternalConsumerConfig,
+  ConsumerConfigConstruct
 } from '../constructs/consumer-config-construct';
-import { IamConsumerConfig, IamConsumerConstruct } from '../constructs/iam-consumer-construct';
+import type { IamConsumerConfig} from '../constructs/iam-consumer-construct';
+import { IamConsumerConstruct } from '../constructs/iam-consumer-construct';
 import { StringParameter } from 'aws-cdk-lib/aws-ssm';
 import {
   environmentLongNames,
@@ -46,8 +50,9 @@ import {
   IDENTIFIER_EXCHANGE_CONSUMER_NAME,
   identifierExchangePrincipals,
 } from 'cdk/constants/identifier-exchange';
+import type {
+  ConsumerThrottleConfig} from '../constructs/consumer-usage-plan-construct';
 import {
-  ConsumerThrottleConfig,
   ConsumerUsagePlanConstruct,
 } from '../constructs/consumer-usage-plan-construct';
 import { GovUKTag } from '@govuk-connect/tag';

@@ -1,7 +1,8 @@
 import { Construct } from 'constructs';
 import { Duration, Stack } from 'aws-cdk-lib';
+import type {
+  BuildEnvironmentVariableType} from 'aws-cdk-lib/aws-codebuild';
 import {
-  BuildEnvironmentVariableType,
   BuildSpec,
   Cache,
   ComputeType,
@@ -10,11 +11,13 @@ import {
   Project,
   Source,
 } from 'aws-cdk-lib/aws-codebuild';
-import { ISecurityGroup, IVpc, SubnetType } from 'aws-cdk-lib/aws-ec2';
-import { IRole, PolicyStatement, Role, ServicePrincipal } from 'aws-cdk-lib/aws-iam';
+import type { ISecurityGroup, IVpc} from 'aws-cdk-lib/aws-ec2';
+import { SubnetType } from 'aws-cdk-lib/aws-ec2';
+import type { IRole} from 'aws-cdk-lib/aws-iam';
+import { PolicyStatement, Role, ServicePrincipal } from 'aws-cdk-lib/aws-iam';
 import { LogGroup } from 'aws-cdk-lib/aws-logs';
 import { Bucket } from 'aws-cdk-lib/aws-s3';
-import { ISecret } from 'aws-cdk-lib/aws-secretsmanager';
+import type { ISecret } from 'aws-cdk-lib/aws-secretsmanager';
 import { getLogRetentionPeriod, getRemovalPolicy } from 'cdk/constants/environment';
 import { GovUKTag } from '@govuk-connect/tag';
 

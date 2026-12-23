@@ -1,8 +1,8 @@
 import { OpenApiGeneratorV3, OpenAPIRegistry } from '@asteasolutions/zod-to-openapi';
 import type { RouteConfig } from '../routes/types';
 import { routes } from '../routes/routes';
-import { OpenAPIObject } from '@asteasolutions/zod-to-openapi/dist/types';
-import { RouteParameter } from '@asteasolutions/zod-to-openapi/dist/openapi-registry';
+import type { OpenAPIObject } from '@asteasolutions/zod-to-openapi/dist/types';
+import type { RouteParameter } from '@asteasolutions/zod-to-openapi/dist/openapi-registry';
 import { version } from '../../../../package.json';
 
 export const registry = new OpenAPIRegistry();

@@ -1,7 +1,8 @@
 import crypto from 'node:crypto';
 import { getSecret } from '@aws-lambda-powertools/parameters/secrets';
 import z from 'zod';
-import { Logger, PairwiseUrnError } from '@libs/utils';
+import type { Logger} from '@libs/utils';
+import { PairwiseUrnError } from '@libs/utils';
 import { aessiv } from '@noble/ciphers/aes.js';
 
 /**

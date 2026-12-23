@@ -1,7 +1,8 @@
+import type {
+  Logger} from '@libs/utils';
 import {
   IdentityRecordNotFoundError,
   isFeatureEnabled,
-  Logger,
   MissingEnvironmentVariablesError,
   PairwiseUrnError,
   UDP_ERROR_TYPES,

@@ -1,4 +1,4 @@
-import { AppConfigFeatureFlags } from '../lib/constructs/appconfig-construct';
+import type { AppConfigFeatureFlags } from '../lib/constructs/appconfig-construct';
 import { GovUkOnceEnvironments } from './environment';
 
 export const featureFlagsByEnvironment: Record<string, AppConfigFeatureFlags> = {

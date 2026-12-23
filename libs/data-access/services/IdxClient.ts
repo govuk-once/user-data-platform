@@ -5,7 +5,8 @@ import { HttpRequest } from '@smithy/protocol-http';
 import { SignatureV4 } from '@smithy/signature-v4';
 import type { AwsCredentialIdentity, AwsCredentialIdentityProvider } from '@smithy/types';
 import z from 'zod';
-import { IdxRequestError, Logger } from '@libs/utils';
+import type { Logger } from '@libs/utils';
+import { IdxRequestError } from '@libs/utils';
 
 /**
  * Contents of the consumer config secret that the identifier-exchange (IDX)

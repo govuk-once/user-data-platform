@@ -1,6 +1,7 @@
-import { DynamoDBDocumentClient, GetCommand, PutCommand } from '@aws-sdk/lib-dynamodb';
-import { Logger } from '@libs/utils';
-import { EncryptionConfig, SAREntity } from '../types/Entity';
+import type { DynamoDBDocumentClient} from '@aws-sdk/lib-dynamodb';
+import { GetCommand, PutCommand } from '@aws-sdk/lib-dynamodb';
+import type { Logger } from '@libs/utils';
+import type { EncryptionConfig, SAREntity } from '../types/Entity';
 import { decryptItem, encryptItem } from './crypto';
 
 /**

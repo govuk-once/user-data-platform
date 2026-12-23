@@ -1,4 +1,4 @@
-import { KMSClient } from '@aws-sdk/client-kms';
+import type { KMSClient } from '@aws-sdk/client-kms';
 import { EncryptionService } from './EncryptionService';
 
 const mockPlainTextKey = Buffer.alloc(32, 'a');

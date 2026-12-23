@@ -1,6 +1,6 @@
-import { IConstruct } from 'constructs';
+import type { IConstruct } from 'constructs';
 import { CfnResource } from 'aws-cdk-lib';
-import { Policy } from 'aws-cdk-lib/aws-iam';
+import type { Policy } from 'aws-cdk-lib/aws-iam';
 import { RestApi } from 'aws-cdk-lib/aws-apigateway';
 
 export class Checkov {

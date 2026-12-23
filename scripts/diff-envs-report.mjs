@@ -412,7 +412,7 @@ if (!args.offline) {
     deployFindings.push({ level: 'review', stack: '', text: `could not read ${text}` });
   }
   for (const [name, stack] of deployed.stacks) {
-    if (!/_COMPLETE$/.test(stack.status) || /ROLLBACK_COMPLETE$|DELETE/.test(stack.status)) {
+    if (!stack.status.endsWith('_COMPLETE') || /ROLLBACK_COMPLETE$|DELETE/.test(stack.status)) {
       deployFindings.push({
         level: 'review',
         stack: name,

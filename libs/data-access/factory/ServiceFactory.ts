@@ -1,12 +1,12 @@
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
-import { Tracer } from '@aws-lambda-powertools/tracer';
-import { Logger } from '@libs/utils';
+import type { Tracer } from '@aws-lambda-powertools/tracer';
+import type { Logger } from '@libs/utils';
 import { EncryptionService } from '../services/EncryptionService';
 import { DynamoDbDataService } from '../services/DynamoDbDataService';
 import { DynamoDBIdentityService } from '../services/DynamoDbIdentityService';
 import { SarService } from '../services/SarService';
-import { EncryptionConfig } from '../types/Entity';
+import type { EncryptionConfig } from '../types/Entity';
 
 export interface ServiceFactoryConfig {
   tableName: string;

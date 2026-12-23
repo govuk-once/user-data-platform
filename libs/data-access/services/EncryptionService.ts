@@ -1,4 +1,4 @@
-import { Tracer } from '@aws-lambda-powertools/tracer';
+import type { Tracer } from '@aws-lambda-powertools/tracer';
 import { DecryptCommand, GenerateDataKeyCommand, KMSClient } from '@aws-sdk/client-kms';
 import { emitCountMetric, EncryptionError, UDP_ERROR_TYPES, UdpMetricNames } from '@libs/utils';
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';

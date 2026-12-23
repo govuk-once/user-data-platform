@@ -2,7 +2,11 @@ import middy from '@middy/core';
 import jsonBodyParser from '@middy/http-json-body-parser';
 import httpResponseSerializer from '@middy/http-response-serializer';
 import type { APIGatewayProxyEventV2 } from 'aws-lambda';
-import { ServiceFactory, IdentityInput, lazyIdxIdentityLinks } from '@libs/data-access';
+import type { IdentityInput} from '@libs/data-access';
+import { ServiceFactory, lazyIdxIdentityLinks } from '@libs/data-access';
+import type {
+  CreateIdentityRequest,
+  CreateIdentityResponse} from '@libs/utils';
 import {
   getTracer,
   captureLambdaHandler,
@@ -10,8 +14,6 @@ import {
   injectLambdaContext,
   udpErrorHandling,
   zodValidator,
-  CreateIdentityRequest,
-  CreateIdentityResponse,
   requireEnvVars,
   isFeatureEnabled,
 } from '@libs/utils';

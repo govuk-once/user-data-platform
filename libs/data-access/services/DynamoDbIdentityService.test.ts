@@ -1,6 +1,6 @@
 /* eslint-disable  @typescript-eslint/no-explicit-any */
 
-import { CreateUserInput, IdentityInput, IdentityRecordEntity } from '../types/Entity';
+import type { CreateUserInput, IdentityInput, IdentityRecordEntity } from '../types/Entity';
 import { DynamoDBIdentityService } from './DynamoDbIdentityService';
 import { mockClient } from 'aws-sdk-client-mock';
 import {

@@ -1,6 +1,7 @@
 import middy from '@middy/core';
-import { createEnvValidator, envValidator, getValidatedEnv, RequestWithEnv } from './envValidator';
-import { APIGatewayProxyResult, Context } from 'aws-lambda';
+import type { RequestWithEnv } from './envValidator';
+import { createEnvValidator, envValidator, getValidatedEnv } from './envValidator';
+import type { APIGatewayProxyResult, Context } from 'aws-lambda';
 import { MissingEnvironmentVariablesError, UDP_ERROR_TYPES } from '../Errors';
 import { Logger } from '../logger/Logger';
 

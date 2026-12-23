@@ -1,18 +1,20 @@
+import type {
+  DynamoDBDocumentClient} from '@aws-sdk/lib-dynamodb';
 import {
   DeleteCommand,
-  DynamoDBDocumentClient,
   PutCommand,
   QueryCommand,
 } from '@aws-sdk/lib-dynamodb';
 import { DescribeTableCommand } from '@aws-sdk/client-dynamodb';
+import type {
+  Logger} from '@libs/utils';
 import {
   IdentityLinkingInvalidIdentitesError,
   IdentityRecordNotFoundError,
-  Logger,
   UDP_ERROR_TYPES,
 } from '@libs/utils';
 import { v4 as uuidv4 } from 'uuid';
-import {
+import type {
   CreateUserInput,
   CreateUserResult,
   EncryptionConfig,

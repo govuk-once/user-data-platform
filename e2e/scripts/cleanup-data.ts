@@ -115,7 +115,7 @@ async function batchDeleteWithRetry(
 
         if (retryCount >= config.maxRetries) {
           throw new Error(
-            `Failed to delete batch ${i + 1} after ${config.maxRetries} retries: ${error}`,
+            `Failed to delete batch ${i + 1} after ${config.maxRetries} retries: ${error}`, { cause: error },
           );
         }
 

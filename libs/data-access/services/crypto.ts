@@ -1,5 +1,5 @@
-import { EncryptionConfig } from '../types/Entity';
-import { EncryptedData } from './EncryptionService';
+import type { EncryptionConfig } from '../types/Entity';
+import type { EncryptedData } from './EncryptionService';
 
 /**
  * Field-level encryption helpers shared by the data-access services.

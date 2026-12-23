@@ -1,5 +1,5 @@
 import { Given, Then, When } from '@cucumber/cucumber';
-import { CustomWorld } from '../helpers/world.js';
+import type { CustomWorld } from '../helpers/world.js';
 import { expect } from 'vitest';
 import { registerCreateUser } from 'src/helpers/cleanup.js';
 

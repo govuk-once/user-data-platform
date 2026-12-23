@@ -1,4 +1,4 @@
-import { Options } from 'k6/options';
+import type { Options } from 'k6/options';
 import { nfr } from '../config.js';
 import { createScenarioRunner } from '../helpers/scenario-runner.js';
 import { textSummary } from '../vendor/k6-summary-0.1.0.js';

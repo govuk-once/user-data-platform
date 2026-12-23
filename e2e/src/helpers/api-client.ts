@@ -1,4 +1,5 @@
-import { signRequest, SignedRequestOptions } from './sigv4-signer';
+import type { SignedRequestOptions } from './sigv4-signer';
+import { signRequest } from './sigv4-signer';
 import { config } from './config.js';
 
 export interface ApiResponse<T = unknown> {
@@ -98,7 +99,7 @@ export class ApiClient {
     } catch (error) {
       clearTimeout(timeoutId);
       if (error instanceof Error && error.name === 'AbortError') {
-        throw new Error(`API request timmed out after ${timeout}ms`);
+        throw new Error(`API request timmed out after ${timeout}ms`, { cause: error });
       }
       throw error;
     }

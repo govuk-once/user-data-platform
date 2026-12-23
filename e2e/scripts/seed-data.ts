@@ -107,7 +107,7 @@ async function batchWriteWithRetry(
 
         if (retryCount >= config.maxRetries) {
           throw new Error(
-            `Failed to write batch ${i + 1} after ${config.maxRetries} retries: ${error}`,
+            `Failed to write batch ${i + 1} after ${config.maxRetries} retries: ${error}`, { cause: error },
           );
         }
 

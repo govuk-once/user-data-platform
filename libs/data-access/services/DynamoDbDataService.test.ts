@@ -1,8 +1,8 @@
 /* eslint-disable  @typescript-eslint/no-explicit-any */
 
-import { DynamoDbDataService } from './DynamoDbDataService';
+import type { DynamoDbDataService } from './DynamoDbDataService';
 import { ServiceFactory } from '../factory/ServiceFactory';
-import { DataInput, DynamoDBDataEntity, IdentityRecordEntity } from '../types/Entity';
+import type { DataInput, DynamoDBDataEntity, IdentityRecordEntity } from '../types/Entity';
 import { mockClient } from 'aws-sdk-client-mock';
 import {
   DeleteCommand,

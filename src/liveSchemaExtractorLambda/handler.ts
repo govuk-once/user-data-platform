@@ -16,14 +16,15 @@ import {
   injectLambdaContext,
   requireEnvVars,
 } from '@libs/utils';
+import type {
+  JsonSchema,
+  UserSchema} from '@libs/live-schema';
 import {
   DsqlConnection,
-  JsonSchema,
   LiveSchemaRepository,
   LiveUserSchemaRepository,
   SCHEMA_EXTRACTOR_DB_ROLE,
   UserIdHasher,
-  UserSchema,
   inferSchema,
   mergeSchemas,
   toUserShape,

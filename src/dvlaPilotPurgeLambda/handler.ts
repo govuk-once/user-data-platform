@@ -1,6 +1,7 @@
 import middy from '@middy/core';
+import type {
+  AttributeValue} from '@aws-sdk/client-dynamodb';
 import {
-  AttributeValue,
   DeleteItemCommand,
   DynamoDBClient,
   ScanCommand,

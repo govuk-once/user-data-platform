@@ -1,4 +1,5 @@
-import http, { RefinedResponse, ResponseType } from 'k6/http';
+import type { RefinedResponse, ResponseType } from 'k6/http';
+import http from 'k6/http';
 import { check } from 'k6';
 import { config } from '../config';
 import { signedHeaders } from './auth';
