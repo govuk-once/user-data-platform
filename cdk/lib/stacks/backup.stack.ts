@@ -1,11 +1,12 @@
-import { Duration, Stack, StackProps } from 'aws-cdk-lib';
+import type { StackProps } from 'aws-cdk-lib';
+import { Duration, Stack } from 'aws-cdk-lib';
+import type { CfnBackupVault } from 'aws-cdk-lib/aws-backup';
 import {
   BackupPlan,
   BackupPlanRule,
   BackupResource,
   BackupVault,
   BackupVaultEvents,
-  CfnBackupVault,
 } from 'aws-cdk-lib/aws-backup';
 import { Schedule } from 'aws-cdk-lib/aws-events';
 import {
@@ -22,7 +23,7 @@ import { Key } from 'aws-cdk-lib/aws-kms';
 import { Topic } from 'aws-cdk-lib/aws-sns';
 import { EmailSubscription } from 'aws-cdk-lib/aws-sns-subscriptions';
 import { getKmsDeletionWindowInDays, getRemovalPolicy } from '../constants/environment.js';
-import { Construct } from 'constructs';
+import type { Construct } from 'constructs';
 import { GovUKTag } from '@govuk-connect/tag';
 import { ContextHelper } from '../utils/context-helper.js';
 

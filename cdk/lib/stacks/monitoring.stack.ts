@@ -1,7 +1,8 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { Construct } from 'constructs';
-import { Stack, StackProps, Duration } from 'aws-cdk-lib';
+import type { Construct } from 'constructs';
+import type { StackProps } from 'aws-cdk-lib';
+import { Stack, Duration } from 'aws-cdk-lib';
 import * as cloudwatch from 'aws-cdk-lib/aws-cloudwatch';
 import * as sns from 'aws-cdk-lib/aws-sns';
 import * as dynamodb from 'aws-cdk-lib/aws-dynamodb';
@@ -15,7 +16,7 @@ import { SLO_MIN_REQUESTS } from '../constants/slo.js';
 import { routes } from '../../../libs/utils/schemas/index.js';
 import { AlarmRouting, AlarmSeverity } from '../constructs/alarm-routing.js';
 import { CriticalAlarms } from '../constructs/critical-alarms-construct.js';
-import { MonitoringInventory } from '../utils/discover-monitored-resources.js';
+import type { MonitoringInventory } from '../utils/discover-monitored-resources.js';
 import { GovUKTag } from '@govuk-connect/tag';
 import { ContextHelper } from '../utils/context-helper.js';
 

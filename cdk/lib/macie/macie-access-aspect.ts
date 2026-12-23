@@ -1,6 +1,6 @@
-import { IAspect } from 'aws-cdk-lib';
-import { IConstruct } from 'constructs';
-import * as kms from 'aws-cdk-lib/aws-kms';
+import type { IAspect } from 'aws-cdk-lib';
+import type { IConstruct } from 'constructs';
+import type * as kms from 'aws-cdk-lib/aws-kms';
 
 import { MacieAccess } from './macie-access.js';
 

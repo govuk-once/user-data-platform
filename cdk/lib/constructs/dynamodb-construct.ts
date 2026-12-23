@@ -1,6 +1,6 @@
 import { Construct } from 'constructs';
 import * as dynamodb from 'aws-cdk-lib/aws-dynamodb';
-import * as kms from 'aws-cdk-lib/aws-kms';
+import type * as kms from 'aws-cdk-lib/aws-kms';
 import { getRemovalPolicy, GovUkOnceEnvironments } from '../constants/environment.js';
 import { ContextHelper } from '../utils/context-helper.js';
 

@@ -13,7 +13,8 @@ import type { RouteConfig } from '../../../libs/utils/schemas/index.js';
 import { burnRateThresholdPercent, JOURNEY_SLOS, SLO_MIN_REQUESTS } from '../constants/slo.js';
 import { getRemovalPolicy } from '../constants/environment.js';
 import { SharedResources } from '../utils/shared-resources.js';
-import { AlarmRouting, AlarmSeverity } from './alarm-routing.js';
+import type { AlarmRouting } from './alarm-routing.js';
+import { AlarmSeverity } from './alarm-routing.js';
 import { ContextHelper } from '../utils/context-helper.js';
 
 const RUNBOOK_URL =

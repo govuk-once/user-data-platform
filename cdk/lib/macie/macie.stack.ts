@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
-import { Construct } from 'constructs';
-import { Duration, Stack, StackProps, RemovalPolicy, Token } from 'aws-cdk-lib';
+import type { Construct } from 'constructs';
+import type { StackProps } from 'aws-cdk-lib';
+import { Duration, Stack, RemovalPolicy, Token } from 'aws-cdk-lib';
 
 import * as iam from 'aws-cdk-lib/aws-iam';
 import * as kms from 'aws-cdk-lib/aws-kms';
