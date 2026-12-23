@@ -9,8 +9,8 @@ import type { Environment } from 'aws-cdk-lib';
 export const developerId: string | undefined = process.env.DEVELOPER_ID || undefined;
 
 export const awsEnv: Required<Environment> = {
-  account: process.env.CDK_DEFAULT_ACCOUNT!,
-  region: process.env.CDK_DEFAULT_REGION!,
+  account: process.env.CDK_DEFAULT_ACCOUNT,
+  region: process.env.CDK_DEFAULT_REGION,
 };
 
 /** Role the pipeline deploys with; SAR needs it to read results. */
