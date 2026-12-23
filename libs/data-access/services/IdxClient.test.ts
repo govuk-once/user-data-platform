@@ -19,7 +19,7 @@ vi.mock('@aws-sdk/credential-providers', () => ({
 }));
 
 describe('IdxClient', () => {
-  const configSecretArn = 'arn:aws:secretsmanager:eu-west-2:222222222222:secret:idx-config-AbCdEf';
+  const configSecretArn = 'arn:aws:secretsmanager:eu-west-2:222222222222:secret:idx-config-AbCdEf'; // pragma: allowlist secret
   const consumerConfig = {
     region: 'eu-west-2',
     apiAccountId: '222222222222',
