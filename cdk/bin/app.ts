@@ -11,34 +11,33 @@ import {
   LiveSchemaStack,
   UdpIdentifiersStack,
   MetricsStack,
-} from 'cdk/lib/stacks';
-import { GovUkOnceEnvironments, repoMetaData } from '../constants/environment';
-import { CheckovSuppressionAspect } from 'cdk/lib/checkov/checkov-suppression-aspect';
+} from '../lib/stacks/index.js';
+import { repoMetaData } from '../lib/constants/environment.js';
+import { ContextHelper } from '../lib/utils/context-helper.js';
+import {
+  awsEnv,
+  deploymentRoleArn,
+  developerId,
+  stackDescriptionSuffix as stackDescription,
+} from './app.const.js';
+import { CheckovSuppressionAspect } from '../lib/checkov/checkov-suppression-aspect.js';
 import { GovUKTag } from '@govuk-connect/tag';
-import { Macie } from 'cdk/lib/macie';
+import { Macie } from '../lib/macie/index.js';
 
 // App
 const app = new App();
 
-// Env
-const environment = app.node.tryGetContext('env') || 'dev';
-const isNotProd = environment !== GovUkOnceEnvironments.Prod;
-const isNotDev = environment !== GovUkOnceEnvironments.Dev;
-const isDev = environment === GovUkOnceEnvironments.Dev;
-const isStageOrProd =
-  environment === GovUkOnceEnvironments.Prod || environment === GovUkOnceEnvironments.Stag;
-const developerId = process.env.DEVELOPER_ID;
-
-// AWS Env
-const account = process.env.CDK_DEFAULT_ACCOUNT;
-const region = process.env.CDK_DEFAULT_REGION;
-const deploymentRoleArn = process.env.CDK_DEPLOYMENT_ROLE_ARN;
-const stackPrefix = developerId ? `${developerId}-${environment}` : environment;
-const stackDescription = developerId ? ` for ${developerId}` : '';
-const awsEnv = {
-  account,
-  region,
-};
+// Context: everything below reads the environment and developer ID from it.
+ContextHelper.setAll(app, {
+  environment: app.node.tryGetContext('env') || 'dev',
+  developerId,
+});
+const environment = ContextHelper.get(app, 'environment');
+const isNotProd = ContextHelper.get(app, 'isNotProd');
+const isNotDev = ContextHelper.get(app, 'isNotDev');
+const isDev = ContextHelper.get(app, 'isDev');
+const isStageOrProd = ContextHelper.get(app, 'isStageOrProd');
+const stackPrefix = ContextHelper.get(app, 'prefix');
 
 const crossAccountPrincipals: string[] = (() => {
   const ctx = app.node.tryGetContext('crossAccountPrincipals');
@@ -57,7 +56,6 @@ const skipMonitoringStack = app.node.tryGetContext('skipMonitoringStack') === 't
 
 // VPC Stack
 const vpcStack = new VpcStack(app, `${environment}-vpc`, {
-  environment,
   env: awsEnv,
   description: `Shared VPC Stack for ${environment} environment`,
 });
@@ -67,7 +65,6 @@ if (!skipMainStack) {
   // Macie stack and Aspect
   Macie(app, {
     env: awsEnv,
-    stackPrefix,
   });
 
   // udp_identifiers DSQL cluster. Not in prod until DSQL is approved there
@@ -78,9 +75,6 @@ if (!skipMainStack) {
   let udpIdentifiersStack;
   if (isDev) {
     udpIdentifiersStack = new UdpIdentifiersStack(app, `${stackPrefix}-udp-identifiers`, {
-      developerId,
-      environment,
-      stackPrefix,
       env: awsEnv,
       description: `udp_identifiers DSQL stack ${stackDescription}`,
       createDsqlVpcEndpoint: app.node.tryGetContext('udpIdentifiersDsqlEndpoint') === 'true',
@@ -92,9 +86,6 @@ if (!skipMainStack) {
 
   // Main stack
   const mainStack = new MainStack(app, `${stackPrefix}-main`, {
-    developerId,
-    environment,
-    stackPrefix,
     env: awsEnv,
     description: `Main infrastructure stack ${stackDescription}`,
     vpc: vpcStack.vpc,
@@ -116,9 +107,6 @@ if (!skipMainStack) {
 
   // SAR stack
   const sarStack = new SarStack(app, `${stackPrefix}-sar`, {
-    developerId,
-    environment,
-    stackPrefix,
     env: awsEnv,
     description: `DSAR procession stack ${stackDescription}`,
     table: mainStack.table,
@@ -137,9 +125,6 @@ if (!skipMainStack) {
   sarStack.node.addDependency(mainStack);
 
   const dvlaPilotStack = new DvlaPilotStack(app, `${stackPrefix}-dvla-pilot`, {
-    developerId,
-    environment,
-    stackPrefix,
     env: awsEnv,
     description: `DVLA pilot purge stack ${stackDescription}`,
     identityTable: mainStack.identityTable,
@@ -158,9 +143,6 @@ if (!skipMainStack) {
   let liveSchemaStack;
   if (isNotProd) {
     liveSchemaStack = new LiveSchemaStack(app, `${stackPrefix}-live-schema`, {
-      developerId,
-      environment,
-      stackPrefix,
       env: awsEnv,
       description: `Live schema extraction stack ${stackDescription}`,
       signingProfile: vpcStack.lambdaSigningProfile,
@@ -169,14 +151,11 @@ if (!skipMainStack) {
     liveSchemaStack.node.addDependency(mainStack);
   }
 
-  const kmsKeyPrefix = developerId ? `${developerId}-` : '';
-  const kmsKeyAlias = `${kmsKeyPrefix}encryption-${environment}`;
+  const kmsKeyAlias = ContextHelper.resourceName(app, 'encryption');
 
   // Testing
   if (isNotProd) {
     const e2eStack = new E2EStack(app, `${stackPrefix}-e2e`, {
-      developerId,
-      environment,
       env: awsEnv,
       description: `E2E testing stack ${stackDescription}`,
       vpc: vpcStack.vpc,
@@ -193,8 +172,6 @@ if (!skipMainStack) {
     e2eStack.node.addDependency(mainStack);
 
     const perStack = new PerfStack(app, `${stackPrefix}-perf`, {
-      developerId,
-      environment,
       env: awsEnv,
       description: `Performance test stack ${stackDescription}`,
       vpc: vpcStack.vpc,
@@ -212,9 +189,6 @@ if (!skipMainStack) {
   }
 
   const metricsStack = new MetricsStack(app, `${stackPrefix}-metrics`, {
-    developerId,
-    environment,
-    stackPrefix,
     env: awsEnv,
     description: `Metrics stack ${stackDescription}`,
     signingProfile: vpcStack.lambdaSigningProfile,
@@ -228,9 +202,6 @@ if (!skipMainStack) {
 // Monitoring
 if (!skipMonitoringStack) {
   new MonitoringStack(app, `${stackPrefix}-monitoring`, {
-    developerId,
-    environment,
-    stackPrefix,
     env: awsEnv,
     description: `Monitoring stack ${stackDescription}`,
     notificationEmails: [],
@@ -240,9 +211,6 @@ if (!skipMonitoringStack) {
 // Backup
 if (isNotDev) {
   new BackupStack(app, `${stackPrefix}-backup`, {
-    developerId,
-    environment,
-    stackPrefix,
     env: awsEnv,
     description: `Backup infrastructure stack ${stackDescription}`,
   });

@@ -1,27 +1,23 @@
-import type { Construct } from 'constructs';
-import type { StackProps } from 'aws-cdk-lib';
-import { Stack, Tags } from 'aws-cdk-lib';
-import type { Table } from 'aws-cdk-lib/aws-dynamodb';
-import type { ISecurityGroup, IVpc } from 'aws-cdk-lib/aws-ec2';
-import type { IKey } from 'aws-cdk-lib/aws-kms';
+import { Construct } from 'constructs';
+import { Stack, StackProps, Tags } from 'aws-cdk-lib';
+import { Table } from 'aws-cdk-lib/aws-dynamodb';
+import { ISecurityGroup, IVpc } from 'aws-cdk-lib/aws-ec2';
+import { IKey } from 'aws-cdk-lib/aws-kms';
 import { Queue, QueueEncryption } from 'aws-cdk-lib/aws-sqs';
 import { SqsEventSource } from 'aws-cdk-lib/aws-lambda-event-sources';
-import type { Function } from 'aws-cdk-lib/aws-lambda';
-import type { Bucket } from 'aws-cdk-lib/aws-s3';
-import { EventType } from 'aws-cdk-lib/aws-s3';
+import { Function } from 'aws-cdk-lib/aws-lambda';
+import { Bucket, EventType } from 'aws-cdk-lib/aws-s3';
 import { LambdaDestination } from 'aws-cdk-lib/aws-s3-notifications';
+import { ContextHelper } from '../utils/context-helper.js';
+import { createCodeSigningConfig } from '../utils/lambda.utils.js';
 
-import * as lambda from 'aws-cdk-lib/aws-lambda';
-import type * as signer from 'aws-cdk-lib/aws-signer';
-import { LambdaApiConstruct } from 'cdk/lib/constructs/lambda-construct';
-import { S3Construct } from 'cdk/lib/constructs/s3-construct';
-import { getLogRetentionPeriod } from 'cdk/constants/environment';
+import * as signer from 'aws-cdk-lib/aws-signer';
+import { LambdaApiConstruct } from '../constructs/lambda-construct.js';
+import { S3Construct } from '../constructs/s3-construct.js';
+import { getLogRetentionPeriod } from '../constants/environment.js';
 import { GovUKTag } from '@govuk-connect/tag';
 
 export interface SarStackProps extends StackProps {
-  developerId?: string;
-  environment: string;
-  stackPrefix: string;
   table: Table;
   identityTable: Table;
   kmsKey: IKey;
@@ -41,11 +37,9 @@ export class SarStack extends Stack {
 
   constructor(scope: Construct, id: string, props: SarStackProps) {
     super(scope, id, props);
+    const environment = ContextHelper.get(this, 'environment');
 
     const {
-      developerId,
-      environment,
-      stackPrefix,
       table,
       identityTable,
       kmsKey,
@@ -59,12 +53,9 @@ export class SarStack extends Stack {
       signingProfile,
     } = props;
 
-    const sarName = developerId ? `${developerId}-sar-${environment}` : `sar-${environment}`;
+    const sarName = ContextHelper.resourceName(this, 'sar');
 
-    const codeSigningConfig = new lambda.CodeSigningConfig(this, 'CodeSigningConfig', {
-      signingProfiles: [signingProfile],
-      untrustedArtifactOnDeployment: lambda.UntrustedArtifactOnDeployment.ENFORCE,
-    });
+    const codeSigningConfig = createCodeSigningConfig(this, signingProfile);
 
     const dsarDeleteDLQueue = new Queue(this, 'dsarDeleteDLQueue', {
       queueName: `${sarName}-delete-dl-queue`,
@@ -88,8 +79,6 @@ export class SarStack extends Stack {
     GovUKTag.of(dsarDeleteQueue).PII.FALSE().DataClassification.OFFICIAL().Exposure.INTERNAL();
 
     const dsarRequestLambda = new LambdaApiConstruct(this, 'dsarRequest', {
-      developerId,
-      environment,
       functionName: 'dsarRequestLambda',
       sourcePath: 'dsarRequestLambda',
       kmsKey,
@@ -101,7 +90,7 @@ export class SarStack extends Stack {
       sqsQueueUrl: dsarDeleteQueue.queueUrl,
       sqsQueueArn: dsarDeleteQueue.queueArn,
       environmentVariables: {
-        STACK: stackPrefix,
+        STACK: ContextHelper.get(this, 'prefix'),
         SERVICE_NAME: 'dsarRequest',
         ...(dynamoDbEndpointUrl ? { DYNAMODB_ENDPOINT: dynamoDbEndpointUrl } : {}),
       },
@@ -125,8 +114,6 @@ export class SarStack extends Stack {
     this.lambdas.push(dsarRequestLambda.function);
 
     const dsarDeleteLambda = new LambdaApiConstruct(this, 'dsarDelete', {
-      developerId,
-      environment,
       functionName: 'dsarDeleteLambda',
       sourcePath: 'dsarDeleteLambda',
       kmsKey,
@@ -136,7 +123,7 @@ export class SarStack extends Stack {
       identityDbTable: identityTable,
       identityDbActions: ['dynamodb:DeleteItem', 'dynamodb:Query', 'dynamodb:GetItem'],
       environmentVariables: {
-        STACK: stackPrefix,
+        STACK: ContextHelper.get(this, 'prefix'),
         SERVICE_NAME: 'dsarRequest',
         ...(dynamoDbEndpointUrl ? { DYNAMODB_ENDPOINT: dynamoDbEndpointUrl } : {}),
       },
@@ -171,8 +158,6 @@ export class SarStack extends Stack {
 
     // Create S3 bucket for SAR files
     const sarBucketConstruct = new S3Construct(this, 'sarBucket', {
-      developerId,
-      environment,
       bucketName: 'govuk-udpsar-bucket',
       kmsKey,
       vpcId: vpc?.vpcId,
@@ -189,8 +174,6 @@ export class SarStack extends Stack {
 
     // Create SAR file lambda
     const createSarFileLambda = new LambdaApiConstruct(this, 'createSarFile', {
-      developerId,
-      environment,
       functionName: 'createSarFileLambda',
       sourcePath: 'createSarFileLambda',
       kmsKey,
@@ -202,7 +185,7 @@ export class SarStack extends Stack {
       sqsQueueUrl: sarDLQueue.queueUrl,
       sqsQueueArn: sarDLQueue.queueArn,
       environmentVariables: {
-        STACK: stackPrefix,
+        STACK: ContextHelper.get(this, 'prefix'),
         SERVICE_NAME: 'createSarFile',
         BUCKET_NAME: this.sarBucket.bucketName,
         DLQ_URL: sarDLQueue.queueUrl,
@@ -235,8 +218,6 @@ export class SarStack extends Stack {
 
     // Create Generate SAR Pre-signed URL lambda
     const generateSarPresignedUrlLambda = new LambdaApiConstruct(this, 'generateSarPresignedUrl', {
-      developerId,
-      environment,
       functionName: 'generateSarPresignedUrlLambda',
       sourcePath: 'generateSarPresignedUrlLambda',
       kmsKey,
@@ -244,7 +225,7 @@ export class SarStack extends Stack {
       dynamoDBtable: table,
       dynamoDbActions: ['dynamodb:PutItem'],
       environmentVariables: {
-        STACK: stackPrefix,
+        STACK: ContextHelper.get(this, 'prefix'),
         SERVICE_NAME: 'generateSarPresignedUrl',
         ...(dynamoDbEndpointUrl ? { DYNAMODB_ENDPOINT: dynamoDbEndpointUrl } : {}),
       },

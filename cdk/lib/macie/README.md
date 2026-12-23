@@ -35,7 +35,6 @@ const awsEnv = {
 
 Macie(app, {
   env: awsEnv,
-  stackPrefix,
 });
 ```
 

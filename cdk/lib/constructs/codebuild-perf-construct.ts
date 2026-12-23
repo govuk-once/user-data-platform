@@ -1,6 +1,6 @@
 import { Duration, Stack } from 'aws-cdk-lib';
-import type { BuildEnvironmentVariableType } from 'aws-cdk-lib/aws-codebuild';
 import {
+  BuildEnvironmentVariableType,
   BuildSpec,
   Cache,
   ComputeType,
@@ -9,19 +9,16 @@ import {
   Project,
   Source,
 } from 'aws-cdk-lib/aws-codebuild';
-import type { ISecurityGroup, IVpc } from 'aws-cdk-lib/aws-ec2';
-import { SubnetType } from 'aws-cdk-lib/aws-ec2';
-import type { IRole } from 'aws-cdk-lib/aws-iam';
-import { PolicyStatement, Role, ServicePrincipal } from 'aws-cdk-lib/aws-iam';
+import { ISecurityGroup, IVpc, SubnetType } from 'aws-cdk-lib/aws-ec2';
+import { IRole, PolicyStatement, Role, ServicePrincipal } from 'aws-cdk-lib/aws-iam';
 import { LogGroup } from 'aws-cdk-lib/aws-logs';
 import { Bucket } from 'aws-cdk-lib/aws-s3';
-import { getLogRetentionPeriod, getRemovalPolicy } from 'cdk/constants/environment';
+import { getLogRetentionPeriod, getRemovalPolicy } from '../constants/environment.js';
 import { Construct } from 'constructs';
 import { GovUKTag } from '@govuk-connect/tag';
+import { ContextHelper } from '../utils/context-helper.js';
 
 export interface CodeBuildPerfConstructProps {
-  readonly developerId?: string;
-  readonly environment: string;
   readonly vpc: IVpc;
   readonly securityGroups: ISecurityGroup[];
   readonly apiEndpoint: string;
@@ -41,10 +38,9 @@ export class CodeBuildPerfConstruct extends Construct {
 
   constructor(scope: Construct, id: string, props: CodeBuildPerfConstructProps) {
     super(scope, id);
+    const environment = ContextHelper.get(this, 'environment');
 
     const {
-      developerId,
-      environment,
       vpc,
       securityGroups,
       apiEndpoint,
@@ -59,7 +55,7 @@ export class CodeBuildPerfConstruct extends Construct {
     } = props;
 
     const stack = Stack.of(this);
-    const resourcePrefix = developerId ? `${developerId}-${environment}` : environment;
+    const resourcePrefix = ContextHelper.get(this, 'prefix');
 
     this.logGroup = new LogGroup(this, 'BuildLogGroup', {
       logGroupName: `/aws/codebuild/${resourcePrefix}-perf-tests`,

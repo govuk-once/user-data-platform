@@ -1,8 +1,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import type { Construct } from 'constructs';
-import type { StackProps } from 'aws-cdk-lib';
-import { Stack, Duration } from 'aws-cdk-lib';
+import { Construct } from 'constructs';
+import { Stack, StackProps, Duration } from 'aws-cdk-lib';
 import * as cloudwatch from 'aws-cdk-lib/aws-cloudwatch';
 import * as sns from 'aws-cdk-lib/aws-sns';
 import * as dynamodb from 'aws-cdk-lib/aws-dynamodb';
@@ -10,20 +9,18 @@ import * as lambda from 'aws-cdk-lib/aws-lambda';
 import * as xray from 'aws-cdk-lib/aws-xray';
 import * as kms from 'aws-cdk-lib/aws-kms';
 import { StringParameter } from 'aws-cdk-lib/aws-ssm';
-import { GovUkOnceEnvironments } from 'cdk/constants/environment';
-import { NFR } from 'cdk/constants/nfr';
-import { SLO_MIN_REQUESTS } from 'cdk/constants/slo';
-import { routes } from '../../../libs/utils/schemas';
-import { AlarmRouting, AlarmSeverity } from '../constructs/alarm-routing';
-import { CriticalAlarms } from '../constructs/critical-alarms-construct';
-import type { MonitoringInventory } from '../utils/discover-monitored-resources';
+import { GovUkOnceEnvironments } from '../constants/environment.js';
+import { NFR } from '../constants/nfr.js';
+import { SLO_MIN_REQUESTS } from '../constants/slo.js';
+import { routes } from '../../../libs/utils/schemas/index.js';
+import { AlarmRouting, AlarmSeverity } from '../constructs/alarm-routing.js';
+import { CriticalAlarms } from '../constructs/critical-alarms-construct.js';
+import { MonitoringInventory } from '../utils/discover-monitored-resources.js';
 import { GovUKTag } from '@govuk-connect/tag';
+import { ContextHelper } from '../utils/context-helper.js';
 
 export interface MonitorStackProps extends StackProps {
-  readonly developerId?: string;
-  readonly environment: string;
   readonly notificationEmails?: string[];
-  readonly stackPrefix: string;
 }
 
 const mapEnvironments = {
@@ -43,8 +40,11 @@ export class MonitoringStack extends Stack {
 
   constructor(scope: Construct, id: string, props: MonitorStackProps) {
     super(scope, id, props);
+    const developerId = ContextHelper.get(this, 'developerId');
+    const environment = ContextHelper.get(this, 'environment');
+    const stackPrefix = ContextHelper.get(this, 'prefix');
 
-    const { developerId, environment, notificationEmails = [], stackPrefix } = props;
+    const { notificationEmails = [] } = props;
 
     const inventory = this.loadMonitoringInventory();
 
@@ -56,11 +56,11 @@ export class MonitoringStack extends Stack {
       lambda.Function.fromFunctionName(this, `MonitoredLambda-${name}`, name),
     );
 
-    const resourcePrefix = developerId ? `${developerId}-${environment}` : environment;
+    const resourcePrefix = ContextHelper.get(this, 'prefix');
 
-    const apiName = developerId ? `${developerId}-api-${environment}` : `api-${environment}`;
+    const apiName = ContextHelper.resourceName(this, 'api');
 
-    const kmsKeyPrefix = developerId ? `${developerId}-` : '';
+    const kmsKeyPrefix = ContextHelper.get(this, 'namePrefix');
     const kmsKeyAlias = `${kmsKeyPrefix}encryption-${environment}`;
     const kmsKey = kms.Alias.fromAliasName(this, 'EncryptionKey', `alias/${kmsKeyAlias}`);
 
@@ -124,8 +124,6 @@ export class MonitoringStack extends Stack {
     }
 
     this.routing = new AlarmRouting(this, 'AlarmRouting', {
-      environment,
-      developerId,
       criticalTopic: this.criticalTopic,
       warningTopic: this.warningTopic,
     });
@@ -133,9 +131,6 @@ export class MonitoringStack extends Stack {
     this.criticalAlarms = new CriticalAlarms(this, 'CriticalAlarms', {
       routing: this.routing,
       resourcePrefix,
-      stackPrefix,
-      developerId,
-      environment,
       apiAccessLogGroupName: `/aws/apigateway/${apiName}`,
       routes: Object.values(routes),
     });

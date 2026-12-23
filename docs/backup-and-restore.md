@@ -29,7 +29,7 @@ The platform uses [AWS Backup](https://docs.aws.amazon.com/aws-backup/latest/dev
 
 ### Infrastructure
 
-All backup resources are defined in `cdk/lib/stacks/backup-stack.ts`:
+All backup resources are defined in `cdk/lib/stacks/backup.stack.ts`:
 
 - **Backup Vault**: `{env}-backup-vault` — encrypted with a dedicated KMS key, locked with a 30-day minimum retention
 - **IAM Role**: `{env}-infra-backup` — assumed by the AWS Backup service

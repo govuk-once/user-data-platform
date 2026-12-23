@@ -2,12 +2,12 @@ import { Construct } from 'constructs';
 import * as kms from 'aws-cdk-lib/aws-kms';
 import * as iam from 'aws-cdk-lib/aws-iam';
 import { Duration, Stack } from 'aws-cdk-lib';
-import { getKmsDeletionWindowInDays, getRemovalPolicy } from 'cdk/constants/environment';
+import { getKmsDeletionWindowInDays, getRemovalPolicy } from '../constants/environment.js';
 import { GovUKTag } from '@govuk-connect/tag';
+import { ContextHelper } from '../utils/context-helper.js';
 
 export interface KmsConstructProps {
-  readonly developerId?: string;
-  readonly environment: string;
+  /** The alias is `[<developerId>-]<namePrefix>-<environment>`. */
   readonly namePrefix?: string;
   readonly deletionWindowInDays?: number;
   readonly enableKeyRotation?: boolean;
@@ -21,27 +21,26 @@ export class KmsConstruct extends Construct {
   constructor(scope: Construct, id: string, props: KmsConstructProps) {
     super(scope, id);
 
+    const environment = ContextHelper.get(this, 'environment');
     const {
-      developerId,
-      environment,
       namePrefix = 'encryption',
       deletionWindowInDays = getKmsDeletionWindowInDays(environment),
       enableKeyRotation = true,
       rotationPeriodInDays = 90,
     } = props;
 
-    const resourcePrefix = developerId ? `${developerId}-${namePrefix}` : namePrefix;
+    const keyName = ContextHelper.resourceName(this, namePrefix);
 
     const account = Stack.of(this).account;
     const region = Stack.of(this).region;
 
     this.key = new kms.Key(this, 'Key', {
-      description: `${resourcePrefix}-${environment} encryption key`,
+      description: `${keyName} encryption key`,
       enableKeyRotation,
       rotationPeriod: Duration.days(rotationPeriodInDays),
       pendingWindow: Duration.days(deletionWindowInDays),
       removalPolicy: getRemovalPolicy(environment),
-      alias: `${resourcePrefix}-${environment}`,
+      alias: keyName,
     });
     GovUKTag.of(this.key).DataClassification.OFFICIAL_SENSITIVE();
 

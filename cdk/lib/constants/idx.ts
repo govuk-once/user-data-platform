@@ -1,9 +1,8 @@
 import { Arn, ArnFormat } from 'aws-cdk-lib';
-import { environmentLongNames } from './environment';
 
 /**
  * Connection details for the identifier-exchange (IDX) service, which runs in
- * its own account. The SSM parameter (see idxParameterName) holds a single
+ * its own account. The SSM parameter (SharedResources.idxParameter) holds a single
  * value: the ARN of the consumer config secret IDX shares with us (its
  * `ConfigSecretArn` stack output, full ARN with suffix), e.g.
  *
@@ -22,9 +21,6 @@ export interface IdxConnectionConfig {
   readonly region: string;
   readonly accountId: string;
 }
-
-export const idxParameterName = (environment: string): string =>
-  `/${environmentLongNames[environment]}/udp-param/udp/idx`;
 
 /**
  * Parses the IDX SSM parameter value. Returns undefined when the parameter is

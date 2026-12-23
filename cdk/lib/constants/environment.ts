@@ -1,5 +1,5 @@
 import { Duration, RemovalPolicy } from 'aws-cdk-lib';
-import { name as serviceName, team, repository, version } from '../../package.json';
+import { name as serviceName, team, repository, version } from '../../../package.json';
 import { RetentionDays } from 'aws-cdk-lib/aws-logs';
 import { ObjectLockRetention } from 'aws-cdk-lib/aws-s3';
 
@@ -17,11 +17,14 @@ export const repoMetaData: RepoMetaData = {
   version: version,
 };
 
-export enum GovUkOnceEnvironments {
-  Dev = 'dev',
-  Stag = 'stag',
-  Prod = 'prod',
-}
+export const GovUkOnceEnvironments = {
+  Dev: 'dev',
+  Stag: 'stag',
+  Prod: 'prod',
+} as const;
+
+export type GovUkOnceEnvironments =
+  (typeof GovUkOnceEnvironments)[keyof typeof GovUkOnceEnvironments];
 
 export const environmentLongNames: Record<string, string> = {
   [GovUkOnceEnvironments.Dev]: 'development',

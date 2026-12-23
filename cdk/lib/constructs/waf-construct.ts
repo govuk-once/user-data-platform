@@ -1,9 +1,10 @@
 import { Construct } from 'constructs';
 import * as wafv2 from 'aws-cdk-lib/aws-wafv2';
 import * as logs from 'aws-cdk-lib/aws-logs';
-import type * as kms from 'aws-cdk-lib/aws-kms';
-import { getRemovalPolicy } from 'cdk/constants/environment';
+import * as kms from 'aws-cdk-lib/aws-kms';
+import { getRemovalPolicy } from '../constants/environment.js';
 import { GovUKTag } from '@govuk-connect/tag';
+import { ContextHelper } from '../utils/context-helper.js';
 
 export interface RateLimitingConfig {
   readonly enabled?: boolean;
@@ -16,8 +17,6 @@ export interface ManagedRuleConfig {
 }
 
 export interface WafConstructProps {
-  readonly developerId?: string;
-  readonly environment: string;
   readonly namePrefix?: string;
   readonly apiGatewayStageArn: string;
   readonly rateLimiting?: RateLimitingConfig;
@@ -36,9 +35,8 @@ export class WafConstruct extends Construct {
   constructor(scope: Construct, id: string, props: WafConstructProps) {
     super(scope, id);
 
+    const environment = ContextHelper.get(this, 'environment');
     const {
-      developerId,
-      environment,
       namePrefix = 'api',
       apiGatewayStageArn,
       rateLimiting = { enabled: true, limit: 10000 },
@@ -50,7 +48,7 @@ export class WafConstruct extends Construct {
       kmsKey,
     } = props;
 
-    const resourcePrefix = developerId ? `${developerId}-${namePrefix}` : namePrefix;
+    const resourcePrefix = `${ContextHelper.get(this, 'namePrefix')}${namePrefix}`;
 
     const webAclName = `${resourcePrefix}-waf-${environment}`;
 

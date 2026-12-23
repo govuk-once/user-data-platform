@@ -1,5 +1,6 @@
 import { Construct } from 'constructs';
 import * as appconfig from 'aws-cdk-lib/aws-appconfig';
+import { ContextHelper } from '../utils/context-helper.js';
 
 export type AppConfigFeatureFlags = {
   version: string;
@@ -21,8 +22,6 @@ export type AppConfigFeatureFlags = {
 };
 
 export interface AppConfigConstructProps {
-  readonly developerId?: string;
-  readonly environment: string;
   readonly applicationName: string;
   readonly configurationProfileName?: string;
   readonly deploymentStrategyName?: string;
@@ -39,10 +38,10 @@ export class AppConfigConstruct extends Construct {
 
   constructor(scope: Construct, id: string, props: AppConfigConstructProps) {
     super(scope, id);
+    const developerId = ContextHelper.get(this, 'developerId');
+    const environment = ContextHelper.get(this, 'environment');
 
     const {
-      developerId,
-      environment,
       applicationName,
       configurationProfileName = 'feature-flags',
       deploymentStrategyName = 'feature-flag-all-at-once',

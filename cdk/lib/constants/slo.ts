@@ -1,4 +1,4 @@
-import type { RouteConfig } from '../../libs/utils/schemas';
+import type { RouteConfig } from '../../../libs/utils/schemas/index.js';
 
 /**
  * Critical-alerting SLOs. See docs/critical-alerting.md.

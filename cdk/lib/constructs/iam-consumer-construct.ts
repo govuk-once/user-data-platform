@@ -1,16 +1,18 @@
 import { Annotations, CfnOutput, Stack } from 'aws-cdk-lib';
-import type { RestApi } from 'aws-cdk-lib/aws-apigateway';
-import type { IPrincipal, PrincipalBase } from 'aws-cdk-lib/aws-iam';
+import { RestApi } from 'aws-cdk-lib/aws-apigateway';
 import {
   AccountPrincipal,
   ArnPrincipal,
   Effect,
+  IPrincipal,
   PolicyStatement,
+  PrincipalBase,
   Role,
   ServicePrincipal,
 } from 'aws-cdk-lib/aws-iam';
 import { Construct } from 'constructs';
 import { GovUKTag } from '@govuk-connect/tag';
+import { ContextHelper } from '../utils/context-helper.js';
 
 export type Permission = 'read' | 'write' | 'delete';
 
@@ -28,8 +30,6 @@ export interface IamConsumerConfig {
 }
 
 export interface IamConsumerConstructProps {
-  readonly developerId?: string;
-  readonly environment: string;
   readonly api: RestApi;
   readonly consumers: Record<string, IamConsumerConfig>;
 }
@@ -45,11 +45,12 @@ export class IamConsumerConstruct extends Construct {
 
   constructor(scope: Construct, id: string, props: IamConsumerConstructProps) {
     super(scope, id);
+    const environment = ContextHelper.get(this, 'environment');
 
-    const { developerId, environment, api, consumers } = props;
+    const { api, consumers } = props;
 
     const stack = Stack.of(this);
-    const resourcePrefix = developerId ? `${developerId}-${environment}` : environment;
+    const resourcePrefix = ContextHelper.get(this, 'prefix');
 
     for (const [consumerName, consumerConfig] of Object.entries(consumers)) {
       const roleName = `${resourcePrefix}-consumer-${consumerName}-role`;

@@ -1,21 +1,19 @@
 import { Construct } from 'constructs';
 import * as lambda from 'aws-cdk-lib/aws-lambda';
 import * as logs from 'aws-cdk-lib/aws-logs';
-import type * as kms from 'aws-cdk-lib/aws-kms';
+import * as kms from 'aws-cdk-lib/aws-kms';
 import * as iam from 'aws-cdk-lib/aws-iam';
-import type * as dynamodb from 'aws-cdk-lib/aws-dynamodb';
+import * as dynamodb from 'aws-cdk-lib/aws-dynamodb';
 import * as apigateway from 'aws-cdk-lib/aws-apigateway';
 import * as ec2 from 'aws-cdk-lib/aws-ec2';
 import { Duration, Tags } from 'aws-cdk-lib';
-import * as path from 'node:path';
-import { existsSync } from 'node:fs';
-import { getRemovalPolicy } from 'cdk/constants/environment';
-import { Checkov } from 'cdk/lib/checkov/checkov';
-import { LAMBDA_BUILD_DIR } from 'cdk/lib/utils/path.utils';
+import { getRemovalPolicy } from '../constants/environment.js';
+import { Checkov } from '../checkov/checkov.js';
+import { ContextHelper } from '../utils/context-helper.js';
+import { lambdaCodePath } from '../utils/lambda.utils.js';
 
 export interface LambdaApiConstructProps {
-  readonly developerId?: string;
-  readonly environment: string;
+  /** Deployed as `[<developerId>-]<functionName>-<environment>`. */
   readonly functionName: string;
   readonly handler?: string;
   readonly runtime?: lambda.Runtime;
@@ -100,12 +98,10 @@ export class LambdaApiConstruct extends Construct {
   private applyPropDefaults(props: LambdaApiConstructProps): void {
     this.props = {
       ...props,
-      fullFunctionName: props.developerId
-        ? `${props.developerId}-${props.functionName}-${props.environment}`
-        : `${props.functionName}-${props.environment}`,
+      fullFunctionName: ContextHelper.resourceName(this, props.functionName),
       cachingEnabled: props.cachingEnabled ?? false,
       checkovSuppressAWS116: props.checkovSuppressAWS116 ?? true,
-      reservedConcurrentExecutions: props.environment === 'dev' ? 2 : 50,
+      reservedConcurrentExecutions: ContextHelper.get(this, 'isDev') ? 2 : 50,
     };
   }
 
@@ -202,12 +198,12 @@ export class LambdaApiConstruct extends Construct {
   }
 
   private createLogGroup(): void {
-    const { environment, kmsKey, logRetentionDays = logs.RetentionDays.ONE_YEAR } = this.props;
+    const { kmsKey, logRetentionDays = logs.RetentionDays.ONE_YEAR } = this.props;
 
     this.logGroup = new logs.LogGroup(this, 'LogGroup', {
       logGroupName: `/aws/lambda/${this.props.fullFunctionName}`,
       retention: logRetentionDays,
-      removalPolicy: getRemovalPolicy(environment),
+      removalPolicy: getRemovalPolicy(ContextHelper.get(this, 'environment')),
       encryptionKey: kmsKey,
     });
   }
@@ -225,14 +221,7 @@ export class LambdaApiConstruct extends Construct {
       reservedConcurrentExecutions,
     } = this.props;
 
-    // Sanitize sourcePath to prevent path traversal by using only the basename
-    const sanitizedSourcePath = path.basename(this.props.sourcePath);
-    // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal
-    const buildDir = path.resolve(LAMBDA_BUILD_DIR, sanitizedSourcePath);
-    // Use the signed zip produced by `pnpm sign:lambdas` when present (CI),
-    // otherwise fall back to the directory for local CDK synth without signing.
-    const signedZip = `${buildDir}.zip`;
-    const codePath = existsSync(signedZip) ? signedZip : buildDir;
+    const codePath = lambdaCodePath(this.props.sourcePath);
     const envVars: Record<string, string> = this.buildEnvironmentVariables(this.props);
 
     this.function = new lambda.Function(this, 'Function', {
@@ -288,10 +277,10 @@ export class LambdaApiConstruct extends Construct {
   }
 
   private buildEnvironmentVariables(props: LambdaApiConstructProps): Record<string, string> {
-    const { environment, environmentVariables = {} } = props;
+    const { environmentVariables = {} } = props;
 
     const envVars: Record<string, string> = {
-      NODE_ENV: environment,
+      NODE_ENV: ContextHelper.get(this, 'environment'),
       ...environmentVariables,
     };
     if (props.dynamoDBtable) {

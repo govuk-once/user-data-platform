@@ -1,21 +1,19 @@
-import type { StackProps } from 'aws-cdk-lib';
-import { Stack } from 'aws-cdk-lib';
-import type { Table } from 'aws-cdk-lib/aws-dynamodb';
-import type { ISecurityGroup, IVpc } from 'aws-cdk-lib/aws-ec2';
-import type { IKey } from 'aws-cdk-lib/aws-kms';
+import { Stack, StackProps } from 'aws-cdk-lib';
+import { Table } from 'aws-cdk-lib/aws-dynamodb';
+import { ISecurityGroup, IVpc } from 'aws-cdk-lib/aws-ec2';
+import { IKey } from 'aws-cdk-lib/aws-kms';
 import * as kms from 'aws-cdk-lib/aws-kms';
-import * as lambda from 'aws-cdk-lib/aws-lambda';
-import type * as signer from 'aws-cdk-lib/aws-signer';
-import type { Construct } from 'constructs';
+import * as signer from 'aws-cdk-lib/aws-signer';
+import { Construct } from 'constructs';
 import { Secret } from 'aws-cdk-lib/aws-secretsmanager';
-import { LambdaApiConstruct } from '../constructs/lambda-construct';
-import { environmentLongNames, getLogRetentionPeriod } from 'cdk/constants/environment';
+import { LambdaApiConstruct } from '../constructs/lambda-construct.js';
+import { getLogRetentionPeriod } from '../constants/environment.js';
+import { SharedResources } from '../utils/shared-resources.js';
 import { GovUKTag } from '@govuk-connect/tag';
+import { ContextHelper } from '../utils/context-helper.js';
+import { createCodeSigningConfig } from '../utils/lambda.utils.js';
 
 export interface DvlaPilotStackProps extends StackProps {
-  developerId?: string;
-  environment: string;
-  stackPrefix: string;
   identityTable: Table;
   kmsKey: IKey;
   dbKmsKey: IKey;
@@ -28,11 +26,9 @@ export interface DvlaPilotStackProps extends StackProps {
 export class DvlaPilotStack extends Stack {
   constructor(scope: Construct, id: string, props: DvlaPilotStackProps) {
     super(scope, id, props);
+    const environment = ContextHelper.get(this, 'environment');
 
     const {
-      developerId,
-      environment,
-      stackPrefix,
       identityTable,
       kmsKey,
       dbKmsKey,
@@ -42,10 +38,7 @@ export class DvlaPilotStack extends Stack {
       signingProfile,
     } = props;
 
-    const codeSigningConfig = new lambda.CodeSigningConfig(this, 'CodeSigningConfig', {
-      signingProfiles: [signingProfile],
-      untrustedArtifactOnDeployment: lambda.UntrustedArtifactOnDeployment.ENFORCE,
-    });
+    const codeSigningConfig = createCodeSigningConfig(this, signingProfile);
 
     const purgeKeySecret = Secret.fromSecretNameV2(
       this,
@@ -54,8 +47,6 @@ export class DvlaPilotStack extends Stack {
     );
 
     const dvlaPilotPurgeLambda = new LambdaApiConstruct(this, 'dvlaPilotPurge', {
-      developerId,
-      environment,
       functionName: 'dvla-pilot-purge',
       sourcePath: 'dvlaPilotPurgeLambda',
       kmsKey,
@@ -63,7 +54,7 @@ export class DvlaPilotStack extends Stack {
       identityDbTable: identityTable,
       identityDbActions: ['dynamodb:Scan', 'dynamodb:DeleteItem'],
       environmentVariables: {
-        STACK: stackPrefix,
+        STACK: ContextHelper.get(this, 'prefix'),
         SERVICE_NAME: 'dvlaPilotPurge',
         PURGE_KEY_SECRET_NAME: purgeKeySecret.secretName,
         ...(dynamoDbEndpointUrl ? { DYNAMODB_ENDPOINT: dynamoDbEndpointUrl } : {}),
@@ -83,7 +74,7 @@ export class DvlaPilotStack extends Stack {
     const udpParamsSecretsEncryptionKey = kms.Alias.fromAliasName(
       this,
       'UDPParamsSecretsEncryptionKey',
-      `alias/udp-params-secrets-encryption-key-${environmentLongNames[environment]}`,
+      SharedResources.paramsSecretsKeyAlias(this),
     );
 
     udpParamsSecretsEncryptionKey.grantDecrypt(dvlaPilotPurgeLambda.function);

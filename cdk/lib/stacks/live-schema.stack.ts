@@ -1,51 +1,44 @@
-import type { StackProps } from 'aws-cdk-lib';
-import { Aws, CfnOutput, Duration, Fn, Stack, Tags } from 'aws-cdk-lib';
+import { CfnOutput, Duration, Stack, StackProps, Tags } from 'aws-cdk-lib';
 import { CfnCluster } from 'aws-cdk-lib/aws-dsql';
 import * as lambda from 'aws-cdk-lib/aws-lambda';
-import type { IFunction } from 'aws-cdk-lib/aws-lambda';
-import { FilterCriteria, FilterRule, StartingPosition } from 'aws-cdk-lib/aws-lambda';
-import type * as signer from 'aws-cdk-lib/aws-signer';
-import type { IQueue } from 'aws-cdk-lib/aws-sqs';
-import { Queue, QueueEncryption } from 'aws-cdk-lib/aws-sqs';
-import type { Construct } from 'constructs';
-import { GovUkOnceEnvironments } from '../macie';
+import { FilterCriteria, FilterRule, IFunction, StartingPosition } from 'aws-cdk-lib/aws-lambda';
+import * as signer from 'aws-cdk-lib/aws-signer';
+import { IQueue, Queue, QueueEncryption } from 'aws-cdk-lib/aws-sqs';
+import { Construct } from 'constructs';
 import { StringParameter } from 'aws-cdk-lib/aws-ssm';
-import type { IKey } from 'aws-cdk-lib/aws-kms';
-import { Key, KeySpec, KeyUsage } from 'aws-cdk-lib/aws-kms';
+import { IKey, Key, KeySpec, KeyUsage } from 'aws-cdk-lib/aws-kms';
 import { Table } from 'aws-cdk-lib/aws-dynamodb';
-import type { IVpc, SubnetSelection } from 'aws-cdk-lib/aws-ec2';
 import {
   InterfaceVpcEndpoint,
-  InterfaceVpcEndpointService,
-  Peer,
-  Port,
+  IVpc,
   SecurityGroup,
+  SubnetSelection,
   SubnetType,
   Vpc,
 } from 'aws-cdk-lib/aws-ec2';
-import { getLogRetentionPeriod, getRemovalPolicy } from 'cdk/constants/environment';
-import { LambdaApiConstruct } from '../constructs/lambda-construct';
+import { getLogRetentionPeriod, getRemovalPolicy } from '../constants/environment.js';
+import { LambdaApiConstruct } from '../constructs/lambda-construct.js';
 import { PolicyStatement } from 'aws-cdk-lib/aws-iam';
-import { mainStackParameterNames } from 'cdk/constants/shared-parameters';
+import { SharedResources } from '../utils/shared-resources.js';
 import { SqsDlq } from 'aws-cdk-lib/aws-lambda-event-sources';
 import { GovUKTag } from '@govuk-connect/tag';
 import { Trigger } from 'aws-cdk-lib/triggers';
-import type { RetentionDays } from 'aws-cdk-lib/aws-logs';
-import { Checkov } from '../checkov/checkov';
-
-const DSQL_PORT = 5432;
+import { RetentionDays } from 'aws-cdk-lib/aws-logs';
+import { Checkov } from '../checkov/checkov.js';
+import { ContextHelper } from '../utils/context-helper.js';
+import {
+  addDsqlClientEgressRules,
+  createDsqlVpcEndpoint,
+  dsqlPrivateLinkHostname,
+} from '../utils/dsql.utils.js';
+import { createCodeSigningConfig, lambdaServiceEnvironment } from '../utils/lambda.utils.js';
 
 export interface LiveSchemaStackProps extends StackProps {
-  developerId?: string;
-  environment: string;
-  stackPrefix: string;
   createDsqlVpcEndpoint?: boolean;
   signingProfile: signer.SigningProfile;
 }
 
 export type CommonProps = {
-  developerId?: string;
-  environment: string;
   kmsKey: IKey;
   vpc: IVpc;
   vpcSubnets: SubnetSelection;
@@ -65,28 +58,22 @@ export class LiveSchemaStack extends Stack {
 
   constructor(scope: Construct, id: string, props: LiveSchemaStackProps) {
     super(scope, id, props);
+    const environment = ContextHelper.get(this, 'environment');
 
     const {
-      developerId,
-      environment,
-      stackPrefix,
-      createDsqlVpcEndpoint = !developerId,
+      // Shared environments only: one private-DNS endpoint per DSQL service per VPC.
+      createDsqlVpcEndpoint: withVpcEndpoint = !ContextHelper.get(this, 'developerId'),
       signingProfile,
     } = props;
 
-    const isStageOrProd =
-      environment === GovUkOnceEnvironments.Prod || environment === GovUkOnceEnvironments.Stag;
-
-    const namePrefix = developerId ? `${developerId}-` : '';
-
-    const params = mainStackParameterNames(stackPrefix);
+    const params = SharedResources.mainStackParameters(this);
     const resolve = (name: string) => StringParameter.valueForStringParameter(this, name);
 
     const kmsKey = Key.fromKeyArn(this, 'KmsKey', resolve(params.kmsKeyArn));
     const dbKmsKey = Key.fromKeyArn(this, 'DbKmsKey', resolve(params.dbKmsKeyArn));
 
     const dataTable = Table.fromTableAttributes(this, 'DataTable', {
-      tableName: `${namePrefix}udp-data-${environment}`,
+      tableName: ContextHelper.resourceName(this, 'udp-data'),
       tableStreamArn: resolve(params.dataTableStreamArn),
       encryptionKey: kmsKey,
     });
@@ -100,28 +87,32 @@ export class LiveSchemaStack extends Stack {
 
     const lambdaSecurityGroup = this.createLambdaSecurityGroup(
       vpc,
-      `${namePrefix}live-schema-lambda-dg-${environment}`,
+      ContextHelper.resourceName(this, 'live-schema-lambda-dg'),
     );
 
     this.cluster = new CfnCluster(this, 'Cluster', {
-      deletionProtectionEnabled: isStageOrProd,
-      tags: [{ key: 'Name', value: `${namePrefix}live-schema-${environment}` }],
+      deletionProtectionEnabled: ContextHelper.get(this, 'isStageOrProd'),
+      tags: [{ key: 'Name', value: ContextHelper.resourceName(this, 'live-schema') }],
     });
 
     this.cluster.applyRemovalPolicy(getRemovalPolicy(environment));
 
-    const dsqlEndpoint = createDsqlVpcEndpoint
-      ? this.createDsqlEndpoint(vpc, isolatedSubnets, environment)
+    const dsqlEndpoint = withVpcEndpoint
+      ? createDsqlVpcEndpoint(this, {
+          cluster: this.cluster,
+          vpc,
+          subnets: isolatedSubnets,
+          securityGroupId: 'DSQLEndpointSg',
+          endpointId: 'DSQLEndpoint',
+          // (sic) deployed name; renaming would replace the security group.
+          securityGroupName: `dsql-endpojnt-sg-${environment}`,
+          securityGroupDescription: 'DSQL VPC endpoint - Postgres from VPC CIDR',
+        })
       : undefined;
 
-    const codeSigningConfig = new lambda.CodeSigningConfig(this, 'CodeSigningConfig', {
-      signingProfiles: [signingProfile],
-      untrustedArtifactOnDeployment: lambda.UntrustedArtifactOnDeployment.ENFORCE,
-    });
+    const codeSigningConfig = createCodeSigningConfig(this, signingProfile);
 
     this.commonLambdaProps = {
-      developerId,
-      environment,
       kmsKey,
       vpc,
       vpcSubnets: isolatedSubnets,
@@ -131,10 +122,10 @@ export class LiveSchemaStack extends Stack {
     };
 
     const userIdHmacKey = new Key(this, 'UserIdHmacKey', {
-      description: `${namePrefix}live-user-id-hmac-${environment} udpUserId key`,
+      description: `${ContextHelper.resourceName(this, 'live-user-id-hmac')} udpUserId key`,
       keySpec: KeySpec.HMAC_256,
       keyUsage: KeyUsage.GENERATE_VERIFY_MAC,
-      alias: `${namePrefix}live-user-id-hmac-${environment}`,
+      alias: ContextHelper.resourceName(this, 'live-user-id-hmac'),
       removalPolicy: getRemovalPolicy(environment),
     });
 
@@ -148,7 +139,7 @@ export class LiveSchemaStack extends Stack {
       dbKmsKey,
       timeout: Duration.seconds(60),
       environmentVariables: {
-        ...this.lambdaEnv(stackPrefix, 'liveSchemaExtractor'),
+        ...this.lambdaEnv('liveSchemaExtractor'),
         DATA_TABLE_NAME: dataTable.tableName,
         DYNAMO_ENDPOINT: resolve(params.dynamoDbEndpointUrl),
         USER_ID_HMAC_KEY_ID: userIdHmacKey.keyArn,
@@ -164,13 +155,13 @@ export class LiveSchemaStack extends Stack {
 
     Tags.of(schemaExtractor).add('Monitor', 'true');
 
-    this.setupMigration(stackPrefix, dsqlEndpoint, schemaExtractor.role?.roleArn);
+    this.setupMigration(dsqlEndpoint, schemaExtractor.role?.roleArn);
 
     this.grantDsql(schemaExtractor, 'dsql:DbConnect');
     userIdHmacKey.grant(schemaExtractor, 'kms:GenerateMac');
 
     this.failureQueue = new Queue(this, 'StreamFailurQueue', {
-      queueName: `${namePrefix}live-schema-stream-failures-${environment}`,
+      queueName: ContextHelper.resourceName(this, 'live-schema-stream-failures'),
       encryption: QueueEncryption.KMS,
       encryptionMasterKey: kmsKey,
       retentionPeriod: Duration.days(14),
@@ -220,27 +211,21 @@ export class LiveSchemaStack extends Stack {
     });
   }
 
-  private lambdaEnv(stackPrefix: string, serviceName: string): Record<string, string> {
+  private lambdaEnv(serviceName: string): Record<string, string> {
     return {
-      STACK: stackPrefix,
-      SERVICE_NAME: serviceName,
-      POWERTOOLS_SERVICE_NAME: serviceName,
-      DSQL_ENDPOINT: this.privateLinkHostname(),
+      ...lambdaServiceEnvironment(this, serviceName),
+      DSQL_ENDPOINT: dsqlPrivateLinkHostname(this.cluster),
     };
   }
 
-  private setupMigration(
-    stackPrefix: string,
-    dsqlEndpoint?: InterfaceVpcEndpoint,
-    roleArn?: string,
-  ) {
+  private setupMigration(dsqlEndpoint?: InterfaceVpcEndpoint, roleArn?: string) {
     const migration = new LambdaApiConstruct(this, 'LiveSchemaMigration', {
       ...this.commonLambdaProps,
       functionName: 'liveSchemaMigrationLambda',
       sourcePath: 'liveSchemaMigrationLambda',
       timeout: Duration.minutes(5),
       environmentVariables: {
-        ...this.lambdaEnv(stackPrefix, 'liveSchemaMigration'),
+        ...this.lambdaEnv('liveSchemaMigration'),
         ...(roleArn && { SCHEMA_EXTRACTOR_ROLE_ARN: roleArn }),
       },
     });
@@ -258,11 +243,6 @@ export class LiveSchemaStack extends Stack {
     });
   }
 
-  private privateLinkHostname(): string {
-    const serviceIdentifier = Fn.select(3, Fn.split('.', this.cluster.attrVpcEndpointServiceName));
-    return `${this.cluster.attrIdentifier}.${serviceIdentifier}.${Aws.REGION}.on.aws`;
-  }
-
   private grantDsql(fn: IFunction, action: string): void {
     fn.addToRolePolicy(
       new PolicyStatement({
@@ -271,7 +251,6 @@ export class LiveSchemaStack extends Stack {
       }),
     );
   }
-
   private createLambdaSecurityGroup(vpc: IVpc, securityGroupName: string): SecurityGroup {
     const sg = new SecurityGroup(this, 'LambdaSg', {
       vpc,
@@ -279,42 +258,9 @@ export class LiveSchemaStack extends Stack {
       description: 'Live Schema lambdas - outbound to VPX endpoints and DSQL',
       allowAllOutbound: false,
     });
-
-    const vpcCidr = Peer.ipv4(vpc.vpcCidrBlock);
-    sg.addEgressRule(vpcCidr, Port.tcp(443), 'HTTPS to VPC endpoints');
-    sg.addEgressRule(vpcCidr, Port.tcp(DSQL_PORT), 'POSTgress tp DSQL');
-    sg.addEgressRule(vpcCidr, Port.udp(53), 'DNS (UDP) to VPC resolver');
-    sg.addEgressRule(vpcCidr, Port.tcp(53), 'DNS (TCP) to VPC resolver');
+    addDsqlClientEgressRules(sg, vpc, 'POSTgress tp DSQL');
     GovUKTag.of(sg).DataClassification.OFFICIAL_SENSITIVE().Exposure.ISOLATED();
 
     return sg;
-  }
-
-  private createDsqlEndpoint(
-    vpc: IVpc,
-    subnets: SubnetSelection,
-    environment: string,
-  ): InterfaceVpcEndpoint {
-    const sg = new SecurityGroup(this, 'DSQLEndpointSg', {
-      vpc,
-      securityGroupName: `dsql-endpojnt-sg-${environment}`,
-      description: `DSQL VPC endpoint - Postgres from VPC CIDR`,
-      allowAllOutbound: false,
-    });
-
-    sg.addIngressRule(Peer.ipv4(vpc.vpcCidrBlock), Port.tcp(DSQL_PORT), 'Postgres from VPC CIDR');
-    GovUKTag.of(sg).DataClassification.OFFICIAL_SENSITIVE().Exposure.ISOLATED();
-
-    const endpoint = new InterfaceVpcEndpoint(this, 'DSQLEndpoint', {
-      vpc,
-      service: new InterfaceVpcEndpointService(this.cluster.attrVpcEndpointServiceName, DSQL_PORT),
-      privateDnsEnabled: true,
-      subnets,
-      securityGroups: [sg],
-    });
-
-    GovUKTag.of(endpoint).DataClassification.OFFICIAL_SENSITIVE().Exposure.ISOLATED();
-
-    return endpoint;
   }
 }

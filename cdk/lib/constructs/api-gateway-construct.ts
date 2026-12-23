@@ -4,15 +4,14 @@ import * as apigateway from 'aws-cdk-lib/aws-apigateway';
 import * as logs from 'aws-cdk-lib/aws-logs';
 import * as iam from 'aws-cdk-lib/aws-iam';
 import * as ec2 from 'aws-cdk-lib/aws-ec2';
-import type * as kms from 'aws-cdk-lib/aws-kms';
+import * as kms from 'aws-cdk-lib/aws-kms';
+import { ContextHelper } from '../utils/context-helper.js';
 
-import { getLogRetentionPeriod, getRemovalPolicy } from 'cdk/constants/environment';
-import { Checkov } from 'cdk/lib/checkov/checkov';
+import { getLogRetentionPeriod, getRemovalPolicy } from '../constants/environment.js';
+import { Checkov } from '../checkov/checkov.js';
 import { GovUKTag } from '@govuk-connect/tag';
 
 export interface ApiGatewayConstructProps {
-  readonly developerId?: string;
-  readonly environment: string;
   readonly apiName?: string;
   readonly ownVpcEndpointId?: string;
   readonly policyVpcEndpointIds: string[];
@@ -33,10 +32,9 @@ export class ApiGatewayConstruct extends Construct {
 
   constructor(scope: Construct, id: string, props: ApiGatewayConstructProps) {
     super(scope, id);
+    const environment = ContextHelper.get(this, 'environment');
 
     const {
-      developerId,
-      environment,
       apiName = 'api',
       ownVpcEndpointId,
       policyVpcEndpointIds,
@@ -49,9 +47,7 @@ export class ApiGatewayConstruct extends Construct {
       cacheClusterSize = '0.5',
     } = props;
 
-    const fullApiName = developerId
-      ? `${developerId}-${apiName}-${environment}`
-      : `${apiName}-${environment}`;
+    const fullApiName = ContextHelper.resourceName(this, apiName);
 
     const policyStatements: iam.PolicyStatement[] = [
       // Deny all access not from VPC endpoints

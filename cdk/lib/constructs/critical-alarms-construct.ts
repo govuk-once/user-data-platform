@@ -8,13 +8,13 @@ import * as sqs from 'aws-cdk-lib/aws-sqs';
 import { StringParameter } from 'aws-cdk-lib/aws-ssm';
 import { Construct } from 'constructs';
 import { GovUKTag } from '@govuk-connect/tag';
-import { UDP_METRIC_NAMESPACE, UdpMetricNames } from '../../../libs/utils/metrics';
-import type { RouteConfig } from '../../../libs/utils/schemas';
-import { burnRateThresholdPercent, JOURNEY_SLOS, SLO_MIN_REQUESTS } from 'cdk/constants/slo';
-import { getRemovalPolicy } from 'cdk/constants/environment';
-import { mainStackParameterNames } from 'cdk/constants/shared-parameters';
-import type { AlarmRouting } from './alarm-routing';
-import { AlarmSeverity } from './alarm-routing';
+import { UDP_METRIC_NAMESPACE, UdpMetricNames } from '../../../libs/utils/metrics/index.js';
+import type { RouteConfig } from '../../../libs/utils/schemas/index.js';
+import { burnRateThresholdPercent, JOURNEY_SLOS, SLO_MIN_REQUESTS } from '../constants/slo.js';
+import { getRemovalPolicy } from '../constants/environment.js';
+import { SharedResources } from '../utils/shared-resources.js';
+import { AlarmRouting, AlarmSeverity } from './alarm-routing.js';
+import { ContextHelper } from '../utils/context-helper.js';
 
 const RUNBOOK_URL =
   'https://github.com/govuk-once/user-data-platform/blob/main/docs/critical-alerting.md';
@@ -23,10 +23,6 @@ export interface CriticalAlarmsProps {
   readonly routing: AlarmRouting;
   /** `<developerId>-<env>` or `<env>`, used to prefix alarm/metric names. */
   readonly resourcePrefix: string;
-  /** Value of the `STACK` Lambda env var, used as the EMF metric dimension. */
-  readonly stackPrefix: string;
-  readonly developerId?: string;
-  readonly environment: string;
   /** Name of the API Gateway access log group (`/aws/apigateway/<api>`). */
   readonly apiAccessLogGroupName: string;
   readonly routes: RouteConfig[];
@@ -69,8 +65,9 @@ export class CriticalAlarms extends Construct {
     );
 
     this.createJourneyAlarms(props.routes);
-    this.createDataIntegrityAlarm(props.stackPrefix);
-    this.createDataAtRiskAlarm(props);
+    // The `STACK` Lambda env var, used as the EMF metric dimension.
+    this.createDataIntegrityAlarm(ContextHelper.get(this, 'prefix'));
+    this.createDataAtRiskAlarm();
     this.createAuthFailureAlarm();
   }
 
@@ -148,16 +145,15 @@ export class CriticalAlarms extends Construct {
    * rules' TriggeredRules metric. Matched events are kept on an SQS queue so
    * responders can see exactly who changed what.
    */
-  private createDataAtRiskAlarm(props: CriticalAlarmsProps): void {
+  private createDataAtRiskAlarm(): void {
     const stack = Stack.of(this);
-    const params = mainStackParameterNames(props.stackPrefix);
+    const params = SharedResources.mainStackParameters(this);
     const keyArns = [params.kmsKeyArn, params.dbKmsKeyArn].map((name) =>
       StringParameter.valueForStringParameter(this, name),
     );
 
-    const tablePrefix = props.developerId ? `${props.developerId}-` : '';
-    const tableNames = ['udp-data', 'udp-identity'].map(
-      (table) => `${tablePrefix}${table}-${props.environment}`,
+    const tableNames = ['udp-data', 'udp-identity'].map((table) =>
+      ContextHelper.resourceName(this, table),
     );
     const tableIdentifiers = tableNames.flatMap((name) => [
       name,
@@ -175,7 +171,7 @@ export class CriticalAlarms extends Construct {
       enableKeyRotation: true,
       rotationPeriod: Duration.days(90),
       pendingWindow: Duration.days(30),
-      removalPolicy: getRemovalPolicy(props.environment),
+      removalPolicy: getRemovalPolicy(ContextHelper.get(this, 'environment')),
     });
     GovUKTag.of(auditKey).DataClassification.OFFICIAL();
 

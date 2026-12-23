@@ -3,18 +3,18 @@ import { CfnOutput, Fn, Stack } from 'aws-cdk-lib';
 import * as s3 from 'aws-cdk-lib/aws-s3';
 import * as ec2 from 'aws-cdk-lib/aws-ec2';
 import * as logs from 'aws-cdk-lib/aws-logs';
-import type * as kms from 'aws-cdk-lib/aws-kms';
+import * as kms from 'aws-cdk-lib/aws-kms';
 import * as iam from 'aws-cdk-lib/aws-iam';
-import { Checkov } from '../checkov/checkov';
+import { Checkov } from '../checkov/checkov.js';
 
 import {
   getS3ObjectLockDefaultRetentionPeriod,
   getRemovalPolicy,
   GovUkOnceEnvironments,
-} from 'cdk/constants/environment';
+} from '../constants/environment.js';
+import { ContextHelper } from '../utils/context-helper.js';
 
 export interface VpcConstructProps {
-  readonly environment: string;
   readonly vpcCidr?: string;
   readonly maxAzs?: number;
   readonly kmsKey?: kms.IKey;
@@ -72,7 +72,7 @@ export class VpcConstruct extends Construct {
 
     this.stack = Stack.of(this);
 
-    this.environment = props.environment;
+    this.environment = ContextHelper.get(this, 'environment');
     this.maxAzs = props.maxAzs ?? 2;
     this.vpcCidr = props.vpcCidr ?? '10.0.0.0/16'; // NOSONAR - safe default CIDR for internal VPC, overridable via props
     this.kmsKey = props.kmsKey;

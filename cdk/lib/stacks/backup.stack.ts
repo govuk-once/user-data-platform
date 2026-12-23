@@ -1,12 +1,11 @@
-import type { StackProps } from 'aws-cdk-lib';
-import { Duration, Stack } from 'aws-cdk-lib';
-import type { CfnBackupVault } from 'aws-cdk-lib/aws-backup';
+import { Duration, Stack, StackProps } from 'aws-cdk-lib';
 import {
   BackupPlan,
   BackupPlanRule,
   BackupResource,
   BackupVault,
   BackupVaultEvents,
+  CfnBackupVault,
 } from 'aws-cdk-lib/aws-backup';
 import { Schedule } from 'aws-cdk-lib/aws-events';
 import {
@@ -22,24 +21,23 @@ import {
 import { Key } from 'aws-cdk-lib/aws-kms';
 import { Topic } from 'aws-cdk-lib/aws-sns';
 import { EmailSubscription } from 'aws-cdk-lib/aws-sns-subscriptions';
-import { getKmsDeletionWindowInDays, getRemovalPolicy } from 'cdk/constants/environment';
-import type { Construct } from 'constructs';
+import { getKmsDeletionWindowInDays, getRemovalPolicy } from '../constants/environment.js';
+import { Construct } from 'constructs';
 import { GovUKTag } from '@govuk-connect/tag';
+import { ContextHelper } from '../utils/context-helper.js';
 
 export interface BackupStackProps extends StackProps {
-  readonly developerId?: string;
-  readonly environment: string;
-  readonly stackPrefix: string;
   readonly notificationEmail?: string;
 }
 
 export class BackupStack extends Stack {
   constructor(scope: Construct, id: string, props: BackupStackProps) {
     super(scope, id, props);
+    const environment = ContextHelper.get(this, 'environment');
 
-    const { developerId, environment, notificationEmail } = props;
+    const { notificationEmail } = props;
 
-    const resourcePrefix = developerId ? `${developerId}-${environment}` : environment;
+    const resourcePrefix = ContextHelper.get(this, 'prefix');
 
     // ---- IAM Role -------------------
 

@@ -9,13 +9,13 @@
     "module": "nodenext",
     "moduleResolution": "nodenext",
     "target": "es2022",
-    "lib": ["es2023"],
+    "lib": ["es2022"],
     "strict": true,
     "noImplicitAny": true,
     "strictNullChecks": true,
     "noImplicitThis": true
   },
-  "include": ["bin/**/*ts", "lib/**/*.ts", "constants/**/*.ts"],
+  "include": ["bin/**/*.ts", "lib/**/*.ts"],
   "exclude": ["node_modules", "dist", "cdk.out"],
   "paths": {
     "@libs/data-access": ["libs/data-access/index.ts"],

@@ -1,16 +1,15 @@
-import type { Construct } from 'constructs';
-import type { StackProps } from 'aws-cdk-lib';
-import { Stack, CfnOutput } from 'aws-cdk-lib';
-import type * as ec2 from 'aws-cdk-lib/aws-ec2';
+import { Construct } from 'constructs';
+import { Stack, StackProps, CfnOutput } from 'aws-cdk-lib';
+import * as ec2 from 'aws-cdk-lib/aws-ec2';
 import * as signer from 'aws-cdk-lib/aws-signer';
 import { StringParameter } from 'aws-cdk-lib/aws-ssm';
-import { VpcConstruct } from '../constructs/vpc-construct';
-import { KmsConstruct } from '../constructs/kms-construct';
+import { VpcConstruct } from '../constructs/vpc-construct.js';
+import { KmsConstruct } from '../constructs/kms-construct.js';
 import { GovUKTag } from '@govuk-connect/tag';
-import { environmentLongNames, GovUkOnceEnvironments } from 'cdk/constants/environment';
+import { ContextHelper } from '../utils/context-helper.js';
+import { SharedResources } from '../utils/shared-resources.js';
 
 export interface VpcStackProps extends StackProps {
-  readonly environment: string;
   readonly vpcCidr?: string;
   readonly maxAzs?: number;
   readonly enablePrivateLink?: boolean;
@@ -28,9 +27,10 @@ export class VpcStack extends Stack {
 
   constructor(scope: Construct, id: string, props: VpcStackProps) {
     super(scope, id, props);
+    // One VPC per environment, shared by every developer and PR deployment.
+    ContextHelper.shareAcrossDeployments(this);
 
     const {
-      environment,
       vpcCidr,
       maxAzs,
       // enablePrivateLink = false,
@@ -38,16 +38,14 @@ export class VpcStack extends Stack {
     } = props;
 
     const kmsConstruct = new KmsConstruct(this, 'kms', {
-      environment,
       namePrefix: 'vpc',
     });
 
     const vpcConstuct = new VpcConstruct(this, 'vpc', {
-      environment,
       vpcCidr,
       maxAzs,
       kmsKey: kmsConstruct.key,
-      socFlowLogBucketName: this.lookupSocFlowLogBucketName(environment),
+      socFlowLogBucketName: this.lookupSocFlowLogBucketName(),
     });
 
     GovUKTag.of(vpcConstuct).DataClassification.OFFICIAL_SENSITIVE().Exposure.ISOLATED().PII.TRUE();
@@ -66,7 +64,7 @@ export class VpcStack extends Stack {
     // Temporary migration safeguard: the currently deployed prod-sar stack
     // still imports this CDK-generated VPC ID export.
     // Remove once prod-sar has been updated and no longer imports it.
-    if (environment === GovUkOnceEnvironments.Prod) {
+    if (ContextHelper.get(this, 'isProd')) {
       this.exportValue(this.vpc.vpcId);
     }
 
@@ -117,8 +115,8 @@ export class VpcStack extends Stack {
    * (`{"bucketName": "..."}`). Looked up at synth time so the SOC flow log is
    * only created once the parameter is set.
    */
-  private lookupSocFlowLogBucketName(environment: string): string | undefined {
-    const param = `/${environmentLongNames[environment]}/udp-param/udp/socVpcFlowLogs`;
+  private lookupSocFlowLogBucketName(): string | undefined {
+    const param = SharedResources.socVpcFlowLogsParameter(this);
     const ssmValue = StringParameter.valueFromLookup(this, param, '{}');
 
     try {

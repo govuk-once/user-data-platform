@@ -1,5 +1,4 @@
-import type { RestApi } from 'aws-cdk-lib/aws-apigateway';
-import { ApiKey, UsagePlan } from 'aws-cdk-lib/aws-apigateway';
+import { ApiKey, RestApi, UsagePlan } from 'aws-cdk-lib/aws-apigateway';
 import { Effect, PolicyStatement } from 'aws-cdk-lib/aws-iam';
 import {
   AwsCustomResource,
@@ -7,6 +6,7 @@ import {
   PhysicalResourceId,
 } from 'aws-cdk-lib/custom-resources';
 import { Construct } from 'constructs';
+import { ContextHelper } from '../utils/context-helper.js';
 
 export interface ConsumerThrottleConfig {
   readonly rateLimit?: number;
@@ -14,8 +14,6 @@ export interface ConsumerThrottleConfig {
 }
 
 export interface ConsumerUsagePlanConstructProps {
-  readonly developerId?: string;
-  readonly environment: string;
   readonly api: RestApi;
   readonly consumers: Record<string, ConsumerThrottleConfig>;
   readonly defaultRateLimit?: number;
@@ -28,16 +26,9 @@ export class ConsumerUsagePlanConstruct extends Construct {
   constructor(scope: Construct, id: string, props: ConsumerUsagePlanConstructProps) {
     super(scope, id);
 
-    const {
-      developerId,
-      environment,
-      api,
-      consumers,
-      defaultBurstLimit = 10,
-      defaultRateLimit = 20,
-    } = props;
+    const { api, consumers, defaultBurstLimit = 10, defaultRateLimit = 20 } = props;
 
-    const prefix = developerId ? `${developerId}-${environment}` : environment;
+    const prefix = ContextHelper.get(this, 'prefix');
 
     for (const [consumerName, config] of Object.entries(consumers)) {
       const rateLimit = config.rateLimit ?? defaultRateLimit;
