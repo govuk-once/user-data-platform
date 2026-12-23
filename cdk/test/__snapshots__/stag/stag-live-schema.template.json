@@ -1323,7 +1323,7 @@
         }
       }
     },
-    "LiveSchemaMigrationFunctionCurrentVersion3E0B76DD0e7b5958402ace874bab0b6bec6d019e": {
+    "LiveSchemaMigrationFunctionCurrentVersion3E0B76DD<version-hash>": {
       "Type": "AWS::Lambda::Version",
       "Properties": {
         "FunctionName": {
@@ -1344,7 +1344,7 @@
           ]
         },
         "HandlerArn": {
-          "Ref": "LiveSchemaMigrationFunctionCurrentVersion3E0B76DD0e7b5958402ace874bab0b6bec6d019e"
+          "Ref": "LiveSchemaMigrationFunctionCurrentVersion3E0B76DD<version-hash>"
         },
         "InvocationType": "RequestResponse",
         "Timeout": "300000",

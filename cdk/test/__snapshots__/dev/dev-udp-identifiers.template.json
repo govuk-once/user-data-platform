@@ -820,7 +820,7 @@
         }
       }
     },
-    "UdpIdentifiersMigrationFunctionCurrentVersion2536BCDDac3c4e48df2195424f5710269e900472": {
+    "UdpIdentifiersMigrationFunctionCurrentVersion2536BCDD<version-hash>": {
       "Type": "AWS::Lambda::Version",
       "Properties": {
         "FunctionName": {
@@ -841,7 +841,7 @@
           ]
         },
         "HandlerArn": {
-          "Ref": "UdpIdentifiersMigrationFunctionCurrentVersion2536BCDDac3c4e48df2195424f5710269e900472"
+          "Ref": "UdpIdentifiersMigrationFunctionCurrentVersion2536BCDD<version-hash>"
         },
         "InvocationType": "RequestResponse",
         "Timeout": "300000",

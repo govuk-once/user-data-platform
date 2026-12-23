@@ -93,12 +93,15 @@ interface SynthResult {
 
 /**
  * Replaces what changes between builds without changing the infrastructure:
- * asset hashes (lambda bundle contents) and the package version, which
- * semantic-release bumps on every release.
+ * asset hashes (lambda bundle contents), the hash in a lambda version's
+ * logical ID (derived from the function's properties, asset hash included; the
+ * other properties are still compared on the function itself) and the package
+ * version, which semantic-release bumps on every release.
  */
 function normalise(text: string): string {
   return text
     .replace(/[a-f0-9]{64}/g, '<asset-hash>')
+    .replace(/(CurrentVersion[A-F0-9]{8})[a-f0-9]{32}/g, '$1<version-hash>')
     .split(version)
     .join('<package-version>');
 }
