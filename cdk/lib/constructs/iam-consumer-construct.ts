@@ -6,6 +6,7 @@ import {
   Effect,
   IPrincipal,
   PolicyStatement,
+  PrincipalBase,
   Role,
   ServicePrincipal,
 } from 'aws-cdk-lib/aws-iam';
@@ -182,7 +183,7 @@ export function assertPrincipalInAccount(arn: string, accountId: string) {
 export function consumerAccountPrincipals(
   accountId: string,
   principalArns?: string[],
-): IPrincipal[] {
+): PrincipalBase[] {
   return principalArns?.length
     ? principalArns.map((arn) => {
         assertPrincipalInAccount(arn, accountId);

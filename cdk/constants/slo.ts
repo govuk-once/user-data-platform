@@ -1,4 +1,4 @@
-import type { RouteConfig } from '@libs/utils';
+import type { RouteConfig } from '../../libs/utils/schemas';
 
 /**
  * Critical-alerting SLOs. See docs/critical-alerting.md.

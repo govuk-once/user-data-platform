@@ -1,0 +1,4 @@
+{
+  "lambdaNames": ["udp-get-data-snapshot", "udp-post-data-snapshot"],
+  "tableNames": ["udp-data-snapshot", "udp-identity-snapshot"]
+}

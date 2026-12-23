@@ -1,0 +1,51 @@
+{
+  "stacks": {
+    "prod-vpc": {
+      "dependencies": [],
+      "terminationProtection": false
+    },
+    "prod-macie": {
+      "dependencies": [],
+      "terminationProtection": false
+    },
+    "prod-main": {
+      "dependencies": [
+        "prod-vpc"
+      ],
+      "terminationProtection": false
+    },
+    "prod-sar": {
+      "dependencies": [
+        "prod-main",
+        "prod-vpc"
+      ],
+      "terminationProtection": false
+    },
+    "prod-dvla-pilot": {
+      "dependencies": [
+        "prod-main",
+        "prod-vpc"
+      ],
+      "terminationProtection": false
+    },
+    "prod-metrics": {
+      "dependencies": [
+        "prod-main",
+        "prod-vpc"
+      ],
+      "terminationProtection": false
+    },
+    "prod-monitoring": {
+      "dependencies": [],
+      "terminationProtection": false
+    },
+    "prod-backup": {
+      "dependencies": [],
+      "terminationProtection": false
+    }
+  },
+  "missing": [
+    "availability-zones:account=123456789012:region=eu-west-2",
+    "vpc-provider:account=123456789012:filter.tag:Name=udp-api-vpc-prod:filter.tag:aws:cloudformation:stack-name=prod-vpc:region=eu-west-2:returnAsymmetricSubnets=true"
+  ]
+}
