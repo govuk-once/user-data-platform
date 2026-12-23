@@ -1,16 +1,17 @@
 import { Annotations, CfnOutput, Stack } from 'aws-cdk-lib';
-import { RestApi } from 'aws-cdk-lib/aws-apigateway';
+import type { RestApi } from 'aws-cdk-lib/aws-apigateway';
+import type { IPrincipal, PrincipalBase } from 'aws-cdk-lib/aws-iam';
 import {
   AccountPrincipal,
   ArnPrincipal,
   Effect,
-  IPrincipal,
   PolicyStatement,
   Role,
   ServicePrincipal,
 } from 'aws-cdk-lib/aws-iam';
 import { Construct } from 'constructs';
 import { GovUKTag } from '@govuk-connect/tag';
+import { ContextHelper } from '../utils/context-helper.js';
 
 export type Permission = 'read' | 'write' | 'delete';
 
@@ -28,8 +29,6 @@ export interface IamConsumerConfig {
 }
 
 export interface IamConsumerConstructProps {
-  readonly developerId?: string;
-  readonly environment: string;
   readonly api: RestApi;
   readonly consumers: Record<string, IamConsumerConfig>;
 }
@@ -45,32 +44,29 @@ export class IamConsumerConstruct extends Construct {
 
   constructor(scope: Construct, id: string, props: IamConsumerConstructProps) {
     super(scope, id);
+    const environment = ContextHelper.get(this, 'environment');
 
-    const { developerId, environment, api, consumers } = props;
+    const { api, consumers } = props;
 
     const stack = Stack.of(this);
-    const resourcePrefix = developerId
-      ? `${developerId}-${environment}`
-      : environment;
+    const resourcePrefix = ContextHelper.get(this, 'prefix');
 
     for (const [consumerName, consumerConfig] of Object.entries(consumers)) {
       const roleName = `${resourcePrefix}-consumer-${consumerName}-role`;
 
-      const [trustPrincipal, ...additionalTrustPrincipals] =
-        consumerConfig.accountId
-          ? this.createCrossAccountTrustPrincipals(
-              consumerConfig.accountId,
-              consumerConfig.principalArns,
-              consumerConfig.externalId,
-            )
-          : [new ServicePrincipal('codebuild.amazonaws.com')];
+      const [trustPrincipal, ...additionalTrustPrincipals] = consumerConfig.accountId
+        ? this.createCrossAccountTrustPrincipals(
+            consumerConfig.accountId,
+            consumerConfig.principalArns,
+            consumerConfig.externalId,
+          )
+        : [new ServicePrincipal('codebuild.amazonaws.com')];
 
       const role = new Role(this, `ConsumerRole-${consumerName}`, {
         roleName,
         assumedBy: trustPrincipal,
         description:
-          consumerConfig.description ||
-          `API Consumer role for  ${consumerName} = ${environment}`,
+          consumerConfig.description || `API Consumer role for  ${consumerName} = ${environment}`,
       });
 
       for (const principal of additionalTrustPrincipals) {
@@ -89,11 +85,7 @@ export class IamConsumerConstruct extends Construct {
         );
       }
 
-      const apiResources = this.buildApiResourceArns(
-        stack,
-        api,
-        consumerConfig.permissions,
-      );
+      const apiResources = this.buildApiResourceArns(stack, api, consumerConfig.permissions);
 
       role.addToPolicy(
         new PolicyStatement({
@@ -141,11 +133,7 @@ export class IamConsumerConstruct extends Construct {
     );
   }
 
-  private buildApiResourceArns(
-    stack: Stack,
-    api: RestApi,
-    permissions: Permission[],
-  ): string[] {
+  private buildApiResourceArns(stack: Stack, api: RestApi, permissions: Permission[]): string[] {
     const resources: string[] = [];
 
     for (const permission of permissions) {
@@ -168,9 +156,7 @@ export class IamConsumerConstruct extends Construct {
 export function assertPrincipalInAccount(arn: string, accountId: string) {
   const arnAccount = arn.split(':')[4];
   if (arnAccount !== accountId) {
-    throw new Error(
-      `Consumer principal ${arn} is not in consumer account ${accountId}`,
-    );
+    throw new Error(`Consumer principal ${arn} is not in consumer account ${accountId}`);
   }
 }
 
@@ -182,7 +168,7 @@ export function assertPrincipalInAccount(arn: string, accountId: string) {
 export function consumerAccountPrincipals(
   accountId: string,
   principalArns?: string[],
-): IPrincipal[] {
+): PrincipalBase[] {
   return principalArns?.length
     ? principalArns.map((arn) => {
         assertPrincipalInAccount(arn, accountId);

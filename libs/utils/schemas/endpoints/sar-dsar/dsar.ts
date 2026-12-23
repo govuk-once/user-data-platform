@@ -11,8 +11,7 @@ extendZodWithOpenApi(z);
 export const startDsarHeaderSchema = z
   .object({
     'requesting-service': z.string('is required').min(1).openapi({
-      description:
-        'The name of the requesting service - often the One Login relying-party name',
+      description: 'The name of the requesting service - often the One Login relying-party name',
       example: 'GOVUKAPP',
     }),
     'requesting-service-user-id': z.string('is required').min(1).openapi({

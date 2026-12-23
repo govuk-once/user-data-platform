@@ -1,6 +1,6 @@
 import { Stack } from 'aws-cdk-lib';
-import { Construct } from 'constructs';
-import * as kms from 'aws-cdk-lib/aws-kms';
+import type { Construct } from 'constructs';
+import type * as kms from 'aws-cdk-lib/aws-kms';
 import * as iam from 'aws-cdk-lib/aws-iam';
 
 export class MacieAccess {

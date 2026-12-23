@@ -1,6 +1,6 @@
 import type { MiddlewareObj, Request } from '@middy/core';
 import type { APIGatewayProxyEventV2 } from 'aws-lambda';
-import { Logger } from '../logger/Logger';
+import type { Logger } from '../logger/Logger';
 import {
   BaseUDPError,
   DataRecordNotFoundError,
@@ -9,7 +9,7 @@ import {
   SarNotFoundError,
   ZodValidationError,
 } from '../Errors';
-import {
+import type {
   BadRequestResponse,
   ConflictResponse,
   DataNotFoundResponse,
@@ -20,9 +20,7 @@ import {
 
 type APIGatewayRequest = Request<APIGatewayProxyEventV2, object, Error>;
 
-export function udpErrorHandling(
-  logger: Logger,
-): MiddlewareObj<APIGatewayProxyEventV2> {
+export function udpErrorHandling(logger: Logger): MiddlewareObj<APIGatewayProxyEventV2> {
   return {
     onError: (request: APIGatewayRequest) => {
       if (request.response !== undefined) {

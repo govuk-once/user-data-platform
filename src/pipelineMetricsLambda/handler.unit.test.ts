@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { Context } from 'aws-lambda';
+import type { Context } from 'aws-lambda';
 import { handler } from './handler';
 
 import { DynamoDBDocumentClient, ScanCommand } from '@aws-sdk/lib-dynamodb';
@@ -16,8 +16,7 @@ describe('pipelineMetricsLambda handler', () => {
     callbackWaitsForEmptyEventLoop: true,
     functionName: 'pipelineMetricsLambda',
     functionVersion: '1',
-    invokedFunctionArn:
-      'arn:aws:lambda:us-east-1:123456789012:function:pipelineMetricsLambda',
+    invokedFunctionArn: 'arn:aws:lambda:us-east-1:123456789012:function:pipelineMetricsLambda',
     memoryLimitInMB: '128',
     awsRequestId: 'test-request-id',
     logGroupName: '/aws/lambda/pipelineMetricsLambda',

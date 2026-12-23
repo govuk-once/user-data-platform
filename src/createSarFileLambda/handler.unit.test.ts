@@ -10,8 +10,7 @@ vi.hoisted(() => {
   process.env['TABLE_NAME'] = 'test-data-table';
   process.env['IDENTITY_TABLE_NAME'] = 'test-identity-table';
   process.env['BUCKET_NAME'] = 'test-bucket';
-  process.env['DLQ_URL'] =
-    'https://sqs.eu-west-2.amazonaws.com/123345/test-dlq';
+  process.env['DLQ_URL'] = 'https://sqs.eu-west-2.amazonaws.com/123345/test-dlq';
   process.env['KMS_KEY_ID'] = 'test-kms-key';
 });
 
@@ -24,8 +23,7 @@ describe('createSarFileLambda', () => {
     callbackWaitsForEmptyEventLoop: true,
     functionName: 'createSarFileLambda',
     functionVersion: '1',
-    invokedFunctionArn:
-      'arn:aws:lambda:eu-west-2:123456789012:function:createSarFileLambda',
+    invokedFunctionArn: 'arn:aws:lambda:eu-west-2:123456789012:function:createSarFileLambda',
     memoryLimitInMB: '512',
     awsRequestId: 'test-request-id',
     logGroupName: '/aws/lambda/createSarFileLambda',

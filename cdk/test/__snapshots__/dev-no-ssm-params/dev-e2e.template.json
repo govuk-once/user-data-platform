@@ -1,0 +1,1071 @@
+{
+  "Description": "E2E testing stack ",
+  "Resources": {
+    "SourceBucketDDD2130A": {
+      "Type": "AWS::S3::Bucket",
+      "Properties": {
+        "BucketEncryption": {
+          "ServerSideEncryptionConfiguration": [
+            {
+              "ServerSideEncryptionByDefault": {
+                "SSEAlgorithm": "AES256"
+              }
+            }
+          ]
+        },
+        "BucketName": "dev-e2e-source-123456789012",
+        "LifecycleConfiguration": {
+          "Rules": [
+            {
+              "ExpirationInDays": 7,
+              "Status": "Enabled"
+            }
+          ]
+        },
+        "PublicAccessBlockConfiguration": {
+          "BlockPublicAcls": true,
+          "BlockPublicPolicy": true,
+          "IgnorePublicAcls": true,
+          "RestrictPublicBuckets": true
+        },
+        "Tags": [
+          {
+            "Key": "aws-cdk:auto-delete-objects",
+            "Value": "true"
+          },
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "DataClassification",
+            "Value": "OFFICIAL"
+          },
+          {
+            "Key": "Environment",
+            "Value": "development"
+          },
+          {
+            "Key": "Exposure",
+            "Value": "internal"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "PII",
+            "Value": "true"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ]
+      },
+      "UpdateReplacePolicy": "Delete",
+      "DeletionPolicy": "Delete",
+      "Metadata": {
+        "checkov": {
+          "skip": [
+            {
+              "id": "CKV_AWS_18",
+              "comment": "Access logging not required for this bucket"
+            },
+            {
+              "id": "CKV_AWS_21",
+              "comment": "Versioning not required for this bucket"
+            }
+          ]
+        }
+      }
+    },
+    "SourceBucketPolicy703DFBF9": {
+      "Type": "AWS::S3::BucketPolicy",
+      "Properties": {
+        "Bucket": {
+          "Ref": "SourceBucketDDD2130A"
+        },
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "s3:*",
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false"
+                }
+              },
+              "Effect": "Deny",
+              "Principal": {
+                "AWS": "*"
+              },
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "SourceBucketDDD2130A",
+                    "Arn"
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "SourceBucketDDD2130A",
+                          "Arn"
+                        ]
+                      },
+                      "/*"
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "Action": [
+                "s3:DeleteObject*",
+                "s3:GetBucket*",
+                "s3:List*",
+                "s3:PutBucketPolicy"
+              ],
+              "Effect": "Allow",
+              "Principal": {
+                "AWS": {
+                  "Fn::GetAtt": [
+                    "CustomS3AutoDeleteObjectsCustomResourceProviderRole3B1BD092",
+                    "Arn"
+                  ]
+                }
+              },
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "SourceBucketDDD2130A",
+                    "Arn"
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "SourceBucketDDD2130A",
+                          "Arn"
+                        ]
+                      },
+                      "/*"
+                    ]
+                  ]
+                }
+              ]
+            }
+          ],
+          "Version": "2012-10-17"
+        }
+      }
+    },
+    "SourceBucketAutoDeleteObjectsCustomResourceC68FC040": {
+      "Type": "Custom::S3AutoDeleteObjects",
+      "Properties": {
+        "ServiceToken": {
+          "Fn::GetAtt": [
+            "CustomS3AutoDeleteObjectsCustomResourceProviderHandler9D90184F",
+            "Arn"
+          ]
+        },
+        "BucketName": {
+          "Ref": "SourceBucketDDD2130A"
+        }
+      },
+      "DependsOn": [
+        "SourceBucketPolicy703DFBF9"
+      ],
+      "UpdateReplacePolicy": "Delete",
+      "DeletionPolicy": "Delete"
+    },
+    "CustomS3AutoDeleteObjectsCustomResourceProviderRole3B1BD092": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com"
+              }
+            }
+          ]
+        },
+        "ManagedPolicyArns": [
+          {
+            "Fn::Sub": "arn:${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+          }
+        ]
+      }
+    },
+    "CustomS3AutoDeleteObjectsCustomResourceProviderHandler9D90184F": {
+      "Type": "AWS::Lambda::Function",
+      "Properties": {
+        "Code": {
+          "S3Bucket": "cdk-hnb659fds-assets-123456789012-eu-west-2",
+          "S3Key": "<asset-hash>.zip"
+        },
+        "Timeout": 900,
+        "MemorySize": 128,
+        "Handler": "index.handler",
+        "Role": {
+          "Fn::GetAtt": [
+            "CustomS3AutoDeleteObjectsCustomResourceProviderRole3B1BD092",
+            "Arn"
+          ]
+        },
+        "Runtime": "nodejs24.x",
+        "Description": {
+          "Fn::Join": [
+            "",
+            [
+              "Lambda function for auto-deleting objects in ",
+              {
+                "Ref": "SourceBucketDDD2130A"
+              },
+              " S3 bucket."
+            ]
+          ]
+        }
+      },
+      "DependsOn": [
+        "CustomS3AutoDeleteObjectsCustomResourceProviderRole3B1BD092"
+      ],
+      "Metadata": {
+        "checkov": {
+          "skip": [
+            {
+              "id": "CKV_AWS_115",
+              "comment": "CDK-internal provider lambda - cannot set reserved concurrency"
+            },
+            {
+              "id": "CKV_AWS_116",
+              "comment": "CDK-internal provider lambda - DLQ not applicable"
+            },
+            {
+              "id": "CKV_AWS_117",
+              "comment": "CDK-internal provider lambda - cannot place in VPC"
+            }
+          ]
+        }
+      }
+    },
+    "CodeBuildBuildLogGroup41CC3400": {
+      "Type": "AWS::Logs::LogGroup",
+      "Properties": {
+        "LogGroupName": "/aws/codebuild/dev-e2e-cucumber-tests",
+        "RetentionInDays": 30,
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "DataClassification",
+            "Value": "OFFICIAL"
+          },
+          {
+            "Key": "Environment",
+            "Value": "development"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "PII",
+            "Value": "false"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ]
+      },
+      "UpdateReplacePolicy": "Delete",
+      "DeletionPolicy": "Delete",
+      "Metadata": {
+        "checkov": {
+          "skip": [
+            {
+              "id": "CKV_AWS_158",
+              "comment": "Ephemeral CodeBuild test logs - CMK not required"
+            }
+          ]
+        }
+      }
+    },
+    "CodeBuildCodeBuildRoleBA9C6D5C": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "codebuild.amazonaws.com"
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "Description": "IAM role for E2E Codebuild Project - dev",
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "DataClassification",
+            "Value": "OFFICIAL"
+          },
+          {
+            "Key": "Environment",
+            "Value": "development"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ]
+      }
+    },
+    "CodeBuildCodeBuildRoleDefaultPolicyB26F3F0B": {
+      "Type": "AWS::IAM::Policy",
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "logs:CreateLogGroup",
+                "logs:CreateLogStream",
+                "logs:PutLogEvents"
+              ],
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "CodeBuildBuildLogGroup41CC3400",
+                    "Arn"
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "CodeBuildBuildLogGroup41CC3400",
+                          "Arn"
+                        ]
+                      },
+                      ":*"
+                    ]
+                  ]
+                }
+              ],
+              "Sid": "CloudwatchLogs"
+            },
+            {
+              "Action": [
+                "ec2:CreateNetworkInterface",
+                "ec2:DeleteNetworkInterface",
+                "ec2:DescribeDhcpOptions",
+                "ec2:DescribeNetworkInterfaces",
+                "ec2:DescribeSecurityGroups",
+                "ec2:DescribeSubnets",
+                "ec2:DescribeVpcs"
+              ],
+              "Effect": "Allow",
+              "Resource": "*",
+              "Sid": "VpcNetworking"
+            },
+            {
+              "Action": "ec2:CreateNetworkInterfacePermission",
+              "Condition": {
+                "StringEquals": {
+                  "ec2:AuthorizedService": "codebuild.amazonaws.com"
+                }
+              },
+              "Effect": "Allow",
+              "Resource": "arn:aws:ec2:eu-west-2:123456789012:network-interface/*",
+              "Sid": "CreateNetworkInterfacePermission"
+            },
+            {
+              "Action": "execute-api:Invoke",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:aws:execute-api:eu-west-2:123456789012:",
+                    {
+                      "Fn::ImportValue": "dev-main:ExportsOutputRefApiHttpApi4C294DC0B896E62F"
+                    },
+                    "/*"
+                  ]
+                ]
+              },
+              "Sid": "ApiGatewayInvoke"
+            },
+            {
+              "Action": [
+                "dynamodb:DeleteItem",
+                "dynamodb:Query"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:aws:dynamodb:eu-west-2:123456789012:table/",
+                    {
+                      "Fn::ImportValue": "dev-main:ExportsOutputRefIdentityDynamoDbTableE10ABB0E1BDB2896"
+                    }
+                  ]
+                ]
+              },
+              "Sid": "DynamoDBCleanup"
+            },
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::ImportValue": "dev-main:ExportsOutputFnGetAttIamConsumersConsumerRoletest2605E940ArnC03FEA40"
+              },
+              "Sid": "AssumeE2ETestRole"
+            },
+            {
+              "Action": [
+                "kms:Decrypt",
+                "kms:DescribeKey",
+                "kms:GenerateDataKey*"
+              ],
+              "Effect": "Allow",
+              "Resource": "*",
+              "Sid": "KMSDecrypt"
+            },
+            {
+              "Action": "kms:RotateKeyOnDemand",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::ImportValue": "dev-main:ExportsOutputFnGetAttKmsKeyF138A6A4Arn471BA330"
+              },
+              "Sid": "KMSRotateKey"
+            },
+            {
+              "Action": "ecr:GetAuthorizationToken",
+              "Effect": "Allow",
+              "Resource": "*",
+              "Sid": "ECRAuth"
+            },
+            {
+              "Action": [
+                "ecr:BatchCheckLayerAvailability",
+                "ecr:BatchGetImage",
+                "ecr:GetDownloadUrlForLayer"
+              ],
+              "Effect": "Allow",
+              "Resource": "*",
+              "Sid": "ECRPull"
+            },
+            {
+              "Action": [
+                "codebuild:BatchPutCodeCoverages",
+                "codebuild:BatchTestCases",
+                "codebuild:CreateReport",
+                "codebuild:CreateReportGroup",
+                "codebuild:UpdateReport"
+              ],
+              "Effect": "Allow",
+              "Resource": "arn:aws:codebuild:eu-west-2:123456789012:report-group/dev-e2e-*",
+              "Sid": "CodeBuildReports"
+            },
+            {
+              "Action": [
+                "s3:GetObject",
+                "s3:GetObjectVersion"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:aws:s3:::",
+                    {
+                      "Ref": "SourceBucketDDD2130A"
+                    },
+                    "/*"
+                  ]
+                ]
+              },
+              "Sid": "S3SourceAccess"
+            },
+            {
+              "Action": [
+                "s3:GetBucketLocation",
+                "s3:ListBucket"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:aws:s3:::",
+                    {
+                      "Ref": "SourceBucketDDD2130A"
+                    }
+                  ]
+                ]
+              },
+              "Sid": "S3BucketAccess"
+            },
+            {
+              "Action": [
+                "s3:GetBucket*",
+                "s3:GetObject*",
+                "s3:List*"
+              ],
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:aws:s3:::",
+                      {
+                        "Ref": "SourceBucketDDD2130A"
+                      },
+                      "/dev/source.zip"
+                    ]
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:aws:s3:::",
+                      {
+                        "Ref": "SourceBucketDDD2130A"
+                      }
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "CodeBuildBuildLogGroup41CC3400",
+                  "Arn"
+                ]
+              }
+            },
+            {
+              "Action": "ec2:CreateNetworkInterfacePermission",
+              "Condition": {
+                "StringEquals": {
+                  "ec2:Subnet": [
+                    {
+                      "Fn::Join": [
+                        "",
+                        [
+                          "arn:",
+                          {
+                            "Ref": "AWS::Partition"
+                          },
+                          ":ec2:",
+                          {
+                            "Ref": "AWS::Region"
+                          },
+                          ":",
+                          {
+                            "Ref": "AWS::AccountId"
+                          },
+                          ":subnet/",
+                          {
+                            "Fn::ImportValue": "dev-vpc:ExportsOutputRefvpcprivateSubnet1SubnetC9CE8AA05BB99590"
+                          }
+                        ]
+                      ]
+                    },
+                    {
+                      "Fn::Join": [
+                        "",
+                        [
+                          "arn:",
+                          {
+                            "Ref": "AWS::Partition"
+                          },
+                          ":ec2:",
+                          {
+                            "Ref": "AWS::Region"
+                          },
+                          ":",
+                          {
+                            "Ref": "AWS::AccountId"
+                          },
+                          ":subnet/",
+                          {
+                            "Fn::ImportValue": "dev-vpc:ExportsOutputRefvpcprivateSubnet2Subnet6F5347409E7B7216"
+                          }
+                        ]
+                      ]
+                    }
+                  ],
+                  "ec2:AuthorizedService": "codebuild.amazonaws.com"
+                }
+              },
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:",
+                    {
+                      "Ref": "AWS::Partition"
+                    },
+                    ":ec2:",
+                    {
+                      "Ref": "AWS::Region"
+                    },
+                    ":",
+                    {
+                      "Ref": "AWS::AccountId"
+                    },
+                    ":network-interface/*"
+                  ]
+                ]
+              }
+            },
+            {
+              "Action": [
+                "logs:CreateLogGroup",
+                "logs:CreateLogStream",
+                "logs:PutLogEvents"
+              ],
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:aws:logs:eu-west-2:123456789012:log-group:/aws/codebuild/",
+                      {
+                        "Ref": "CodeBuildE2eProject56241376"
+                      },
+                      ":*"
+                    ]
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:aws:logs:eu-west-2:123456789012:log-group:/aws/codebuild/",
+                      {
+                        "Ref": "CodeBuildE2eProject56241376"
+                      }
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "Action": [
+                "codebuild:BatchPutCodeCoverages",
+                "codebuild:BatchPutTestCases",
+                "codebuild:CreateReport",
+                "codebuild:CreateReportGroup",
+                "codebuild:UpdateReport"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:aws:codebuild:eu-west-2:123456789012:report-group/",
+                    {
+                      "Ref": "CodeBuildE2eProject56241376"
+                    },
+                    "-*"
+                  ]
+                ]
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PolicyName": "CodeBuildCodeBuildRoleDefaultPolicyB26F3F0B",
+        "Roles": [
+          {
+            "Ref": "CodeBuildCodeBuildRoleBA9C6D5C"
+          }
+        ]
+      },
+      "Metadata": {
+        "checkov": {
+          "skip": [
+            {
+              "id": "CKV_AWS_111",
+              "comment": "CDK-generated CodeBuild policy — VPC ENI / build wildcards required; non-prod test infra"
+            }
+          ]
+        }
+      }
+    },
+    "CodeBuildE2eProject56241376": {
+      "Type": "AWS::CodeBuild::Project",
+      "Properties": {
+        "Artifacts": {
+          "Type": "NO_ARTIFACTS"
+        },
+        "Cache": {
+          "Modes": [
+            "LOCAL_SOURCE_CACHE"
+          ],
+          "Type": "LOCAL"
+        },
+        "Description": "Runs Cucumber E2E tests in VPC for dev",
+        "EncryptionKey": "alias/aws/s3",
+        "Environment": {
+          "ComputeType": "BUILD_GENERAL1_SMALL",
+          "EnvironmentVariables": [
+            {
+              "Name": "API_BASE_URL",
+              "Type": "PLAINTEXT",
+              "Value": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "https://",
+                    {
+                      "Fn::ImportValue": "dev-main:ExportsOutputRefApiHttpApi4C294DC0B896E62F"
+                    },
+                    ".execute-api.eu-west-2.",
+                    {
+                      "Ref": "AWS::URLSuffix"
+                    },
+                    "/",
+                    {
+                      "Fn::ImportValue": "dev-main:ExportsOutputRefApiHttpApiDeploymentStagedevB0202F99894ECD7B"
+                    },
+                    "/"
+                  ]
+                ]
+              }
+            },
+            {
+              "Name": "AWS_REGION",
+              "Type": "PLAINTEXT",
+              "Value": "eu-west-2"
+            },
+            {
+              "Name": "IDENTITY_TABLE_NAME",
+              "Type": "PLAINTEXT",
+              "Value": {
+                "Fn::ImportValue": "dev-main:ExportsOutputRefIdentityDynamoDbTableE10ABB0E1BDB2896"
+              }
+            },
+            {
+              "Name": "DEBUG",
+              "Type": "PLAINTEXT",
+              "Value": "false"
+            },
+            {
+              "Name": "API_KEY",
+              "Type": "PLAINTEXT",
+              "Value": {
+                "Fn::ImportValue": "dev-main:ExportsOutputFnGetAttUsagePlansGetApiKeyValuetest8D41CAE2value4BCB6E7A"
+              }
+            },
+            {
+              "Name": "KMS_KEY_ARN",
+              "Type": "PLAINTEXT",
+              "Value": {
+                "Fn::ImportValue": "dev-main:ExportsOutputFnGetAttKmsKeyF138A6A4Arn471BA330"
+              }
+            }
+          ],
+          "Image": "aws/codebuild/standard:7.0",
+          "ImagePullCredentialsType": "CODEBUILD",
+          "PrivilegedMode": false,
+          "Type": "LINUX_CONTAINER"
+        },
+        "LogsConfig": {
+          "CloudWatchLogs": {
+            "GroupName": {
+              "Ref": "CodeBuildBuildLogGroup41CC3400"
+            },
+            "Status": "ENABLED"
+          }
+        },
+        "Name": "dev-e2e-cucumber-tests",
+        "ServiceRole": {
+          "Fn::GetAtt": [
+            "CodeBuildCodeBuildRoleBA9C6D5C",
+            "Arn"
+          ]
+        },
+        "Source": {
+          "BuildSpec": "cdk/buildspec.yml",
+          "Location": {
+            "Fn::Join": [
+              "",
+              [
+                {
+                  "Ref": "SourceBucketDDD2130A"
+                },
+                "/dev/source.zip"
+              ]
+            ]
+          },
+          "Type": "S3"
+        },
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "Environment",
+            "Value": "development"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ],
+        "TimeoutInMinutes": 30,
+        "VpcConfig": {
+          "SecurityGroupIds": [
+            {
+              "Fn::ImportValue": "dev-vpc:ExportsOutputFnGetAttvpcCodeBuildSGBD911DD1GroupIdFEF92BE4"
+            }
+          ],
+          "Subnets": [
+            {
+              "Fn::ImportValue": "dev-vpc:ExportsOutputRefvpcprivateSubnet1SubnetC9CE8AA05BB99590"
+            },
+            {
+              "Fn::ImportValue": "dev-vpc:ExportsOutputRefvpcprivateSubnet2Subnet6F5347409E7B7216"
+            }
+          ],
+          "VpcId": {
+            "Fn::ImportValue": "dev-vpc:ExportsOutputRefvpc4346410E5D3AE3EA"
+          }
+        }
+      },
+      "DependsOn": [
+        "CodeBuildE2eProjectPolicyDocument16148C1C"
+      ]
+    },
+    "CodeBuildE2eProjectPolicyDocument16148C1C": {
+      "Type": "AWS::IAM::Policy",
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "ec2:CreateNetworkInterface",
+                "ec2:DeleteNetworkInterface",
+                "ec2:DescribeDhcpOptions",
+                "ec2:DescribeNetworkInterfaces",
+                "ec2:DescribeSecurityGroups",
+                "ec2:DescribeSubnets",
+                "ec2:DescribeVpcs"
+              ],
+              "Effect": "Allow",
+              "Resource": "*"
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PolicyName": "CodeBuildE2eProjectPolicyDocument16148C1C",
+        "Roles": [
+          {
+            "Ref": "CodeBuildCodeBuildRoleBA9C6D5C"
+          }
+        ]
+      },
+      "Metadata": {
+        "checkov": {
+          "skip": [
+            {
+              "id": "CKV_AWS_111",
+              "comment": "CDK-generated CodeBuild policy — VPC ENI / build wildcards required; non-prod test infra"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "Outputs": {
+    "CodeBuildProjectName": {
+      "Description": "Codebuild project name for E2E tests",
+      "Value": {
+        "Ref": "CodeBuildE2eProject56241376"
+      },
+      "Export": {
+        "Name": "dev-e2e-CodeBuildProjectName"
+      }
+    },
+    "CodeBuildProjectArn": {
+      "Description": "Codebuild project ARN for E2E tests",
+      "Value": {
+        "Fn::GetAtt": [
+          "CodeBuildE2eProject56241376",
+          "Arn"
+        ]
+      },
+      "Export": {
+        "Name": "dev-e2e-CodeBuildProjectArn"
+      }
+    },
+    "SourceBucketName": {
+      "Description": "s3 Bucket for codebuild source",
+      "Value": {
+        "Ref": "SourceBucketDDD2130A"
+      },
+      "Export": {
+        "Name": "dev-e2e-SourceBucketName"
+      }
+    },
+    "SourcePath": {
+      "Description": "s3 Codebuild Source path",
+      "Value": "dev/source.zip",
+      "Export": {
+        "Name": "dev-e2e-SourcePath"
+      }
+    },
+    "ExportsOutputRefSourceBucketDDD2130AFF6DDDA5": {
+      "Value": {
+        "Ref": "SourceBucketDDD2130A"
+      },
+      "Export": {
+        "Name": "dev-e2e:ExportsOutputRefSourceBucketDDD2130AFF6DDDA5"
+      }
+    }
+  },
+  "Parameters": {
+    "BootstrapVersion": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/cdk-bootstrap/hnb659fds/version",
+      "Description": "Version of the CDK Bootstrap resources in this environment, automatically retrieved from SSM Parameter Store. [cdk:skip]"
+    }
+  },
+  "Rules": {
+    "CheckBootstrapVersion": {
+      "Assertions": [
+        {
+          "Assert": {
+            "Fn::Not": [
+              {
+                "Fn::Contains": [
+                  [
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5"
+                  ],
+                  {
+                    "Ref": "BootstrapVersion"
+                  }
+                ]
+              }
+            ]
+          },
+          "AssertDescription": "CDK bootstrap stack version 6 required. Please run 'cdk bootstrap' with a recent version of the CDK CLI."
+        }
+      ]
+    }
+  }
+}

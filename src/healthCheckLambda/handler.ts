@@ -11,8 +11,7 @@ import {
 } from '@libs/utils';
 import { ServiceFactory } from '@libs/data-access';
 
-const { STACK: stack, SERVICE_NAME: serviceName = 'udpHealthCheck' } =
-  process.env;
+const { STACK: stack, SERVICE_NAME: serviceName = 'udpHealthCheck' } = process.env;
 
 const tracer = getTracer({ serviceName });
 const logger = getLogger({
@@ -24,10 +23,7 @@ let factory: ServiceFactory | undefined;
 
 function getFactory(): ServiceFactory {
   if (!factory) {
-    const { TABLE_NAME, IDENTITY_TABLE_NAME } = requireEnvVars(
-      'TABLE_NAME',
-      'IDENTITY_TABLE_NAME',
-    );
+    const { TABLE_NAME, IDENTITY_TABLE_NAME } = requireEnvVars('TABLE_NAME', 'IDENTITY_TABLE_NAME');
 
     factory = new ServiceFactory({
       tableName: TABLE_NAME,
@@ -116,8 +112,7 @@ export const handler = middy()
       serializers: [
         {
           regex: /^application\/json$/,
-          serializer: ({ body }) =>
-            body && typeof body === 'object' ? JSON.stringify(body) : '',
+          serializer: ({ body }) => (body && typeof body === 'object' ? JSON.stringify(body) : ''),
         },
       ],
       defaultContentType: 'application/json',

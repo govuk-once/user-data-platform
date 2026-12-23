@@ -1,39 +1,16 @@
-import {
-  DataRecordNotFoundError,
-  OutOfSequenceError,
-  UDP_ERROR_TYPES,
-} from '../Errors';
-import {
-  withWriteRetry,
-  isAlreadyDeleted,
-  isOwnSequencedWrite,
-} from './withWriteRetry';
+import { DataRecordNotFoundError, OutOfSequenceError, UDP_ERROR_TYPES } from '../Errors';
+import { withWriteRetry, isAlreadyDeleted, isOwnSequencedWrite } from './withWriteRetry';
 
 const noSleep = () => Promise.resolve();
-const transient = () =>
-  Object.assign(new Error('timeout'), { name: 'TimeoutError' });
+const transient = () => Object.assign(new Error('timeout'), { name: 'TimeoutError' });
 const outOfSequence = (lastUpdated: string, requestedAt: string) =>
-  new OutOfSequenceError(
-    'oos',
-    UDP_ERROR_TYPES.CONFLICT,
-    lastUpdated,
-    requestedAt,
-  );
+  new OutOfSequenceError('oos', UDP_ERROR_TYPES.CONFLICT, lastUpdated, requestedAt);
 const notFound = () =>
-  new DataRecordNotFoundError(
-    'nf',
-    UDP_ERROR_TYPES.DATA_NOT_FOUND,
-    'app',
-    'a1',
-    'path',
-  );
+  new DataRecordNotFoundError('nf', UDP_ERROR_TYPES.DATA_NOT_FOUND, 'app', 'a1', 'path');
 
 describe('withWriteRetry', () => {
   it('retries a transient failure and returns the result', async () => {
-    const fn = vi
-      .fn()
-      .mockRejectedValueOnce(transient())
-      .mockResolvedValue('saved');
+    const fn = vi.fn().mockRejectedValueOnce(transient()).mockResolvedValue('saved');
 
     await expect(
       withWriteRetry('w', fn, {
@@ -55,8 +32,7 @@ describe('withWriteRetry', () => {
     await expect(
       withWriteRetry('w', fn, {
         sleep: noSleep,
-        alreadyApplied: (e) =>
-          isOwnSequencedWrite(e, requestedAt) ? readBack() : undefined,
+        alreadyApplied: (e) => (isOwnSequencedWrite(e, requestedAt) ? readBack() : undefined),
       }),
     ).resolves.toBe('stored');
   });
@@ -69,8 +45,7 @@ describe('withWriteRetry', () => {
     await expect(
       withWriteRetry('w', fn, {
         sleep: noSleep,
-        alreadyApplied: (e) =>
-          isOwnSequencedWrite(e, requestedAt) ? 'x' : undefined,
+        alreadyApplied: (e) => (isOwnSequencedWrite(e, requestedAt) ? 'x' : undefined),
       }),
     ).rejects.toBe(error);
     expect(fn).toHaveBeenCalledTimes(1);
@@ -78,10 +53,7 @@ describe('withWriteRetry', () => {
 
   it('rethrows errors alreadyApplied does not recognise', async () => {
     const error = new Error('boom');
-    const fn = vi
-      .fn()
-      .mockRejectedValueOnce(transient())
-      .mockRejectedValue(error);
+    const fn = vi.fn().mockRejectedValueOnce(transient()).mockRejectedValue(error);
 
     await expect(
       withWriteRetry('w', fn, {
@@ -96,9 +68,7 @@ describe('isOwnSequencedWrite', () => {
   it('matches only an out-of-sequence error at exactly our timestamp', () => {
     expect(isOwnSequencedWrite(outOfSequence('t1', 't1'), 't1')).toBe(true);
     expect(isOwnSequencedWrite(outOfSequence('t2', 't1'), 't1')).toBe(false);
-    expect(isOwnSequencedWrite(outOfSequence('t1', 't1'), undefined)).toBe(
-      false,
-    );
+    expect(isOwnSequencedWrite(outOfSequence('t1', 't1'), undefined)).toBe(false);
     expect(isOwnSequencedWrite(new Error('x'), 't1')).toBe(false);
   });
 });

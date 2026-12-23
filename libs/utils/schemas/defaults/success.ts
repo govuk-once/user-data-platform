@@ -10,6 +10,4 @@ export const defaultSuccessResponseSchema = z.object({
   }),
 });
 
-export type DefaultSuccessResponse = z.infer<
-  typeof defaultSuccessResponseSchema
->;
+export type DefaultSuccessResponse = z.infer<typeof defaultSuccessResponseSchema>;

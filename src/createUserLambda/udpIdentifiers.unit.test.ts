@@ -23,25 +23,22 @@ describe('getOrCreateUdpId', () => {
   it('inserts a new event source and returns the candidate', async () => {
     const { db } = fakeDb();
 
-    await expect(
-      getOrCreateUdpId(db as never, 'app#a1', UDP_ID),
-    ).resolves.toEqual({
+    await expect(getOrCreateUdpId(db as never, 'app#a1', UDP_ID)).resolves.toEqual({
       udpId: UDP_ID,
       created: true,
     });
     expect(db.query).toHaveBeenCalledTimes(1);
-    expect(db.query.mock.calls[0][0]).toContain(
-      'ON CONFLICT (event_source) DO NOTHING',
-    );
+    expect(db.query.mock.calls[0][0]).toContain('ON CONFLICT (event_source) DO NOTHING');
   });
 
   it('returns the stored udpId on replay, ignoring the new candidate', async () => {
     const { db } = fakeDb();
     await getOrCreateUdpId(db as never, 'app#a1', UDP_ID);
 
-    await expect(
-      getOrCreateUdpId(db as never, 'app#a1', OTHER_UDP_ID),
-    ).resolves.toEqual({ udpId: UDP_ID, created: false });
+    await expect(getOrCreateUdpId(db as never, 'app#a1', OTHER_UDP_ID)).resolves.toEqual({
+      udpId: UDP_ID,
+      created: false,
+    });
   });
 
   it('gives concurrent callers the same udpId', async () => {
@@ -63,25 +60,24 @@ describe('getOrCreateUdpId', () => {
       .mockRejectedValueOnce(Object.assign(new Error('dup'), { code: '23505' }))
       .mockResolvedValueOnce({ rows: [{ udp_id: UDP_ID }], rowCount: 1 });
 
-    await expect(
-      getOrCreateUdpId({ query } as never, 'app#a1', OTHER_UDP_ID),
-    ).resolves.toEqual({ udpId: UDP_ID, created: false });
+    await expect(getOrCreateUdpId({ query } as never, 'app#a1', OTHER_UDP_ID)).resolves.toEqual({
+      udpId: UDP_ID,
+      created: false,
+    });
   });
 
   it('rethrows other database errors', async () => {
     const error = Object.assign(new Error('occ'), { code: '40001' });
     const query = vi.fn().mockRejectedValue(error);
 
-    await expect(
-      getOrCreateUdpId({ query } as never, 'app#a1', UDP_ID),
-    ).rejects.toBe(error);
+    await expect(getOrCreateUdpId({ query } as never, 'app#a1', UDP_ID)).rejects.toBe(error);
   });
 
   it('throws if the row vanishes between insert and read', async () => {
     const query = vi.fn().mockResolvedValue({ rows: [], rowCount: 0 });
 
-    await expect(
-      getOrCreateUdpId({ query } as never, 'app#a1', UDP_ID),
-    ).rejects.toThrow('udp_identifiers row missing after insert conflict');
+    await expect(getOrCreateUdpId({ query } as never, 'app#a1', UDP_ID)).rejects.toThrow(
+      'udp_identifiers row missing after insert conflict',
+    );
   });
 });

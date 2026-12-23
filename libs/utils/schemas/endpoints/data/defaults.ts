@@ -1,17 +1,13 @@
 import { extendZodWithOpenApi } from '@asteasolutions/zod-to-openapi';
 import z from 'zod';
-import {
-  dataNotFoundResponseSchema,
-  identityNotFoundResponseSchema,
-} from '../../defaults/errors';
+import { dataNotFoundResponseSchema, identityNotFoundResponseSchema } from '../../defaults/errors';
 
 extendZodWithOpenApi(z);
 
 export const dataEndpointHeaderSchema = z
   .object({
     'requesting-service': z.string('is required').min(1).openapi({
-      description:
-        'The name of the requesting service - often the One Login relying-party name',
+      description: 'The name of the requesting service - often the One Login relying-party name',
       example: 'GOVUKAPP',
     }),
     'requesting-service-user-id': z.string('is required').min(1).openapi({
@@ -42,10 +38,6 @@ export const dataEndpointNotFoundResponseSchema = z.union([
 ]);
 
 export type DataEndpointHeaders = z.infer<typeof dataEndpointHeaderSchema>;
-export type DataWriteEndpointHeaders = z.infer<
-  typeof dataWriteEndpointHeaderSchema
->;
+export type DataWriteEndpointHeaders = z.infer<typeof dataWriteEndpointHeaderSchema>;
 export type DataEndpointPathParmeters = z.infer<typeof dataEndpointPathSchema>;
-export type DataEndpointNotFoundResponse = z.infer<
-  typeof dataEndpointNotFoundResponseSchema
->;
+export type DataEndpointNotFoundResponse = z.infer<typeof dataEndpointNotFoundResponseSchema>;

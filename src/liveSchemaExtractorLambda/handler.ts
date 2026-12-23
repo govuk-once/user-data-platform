@@ -2,7 +2,6 @@ import middy from '@middy/core';
 import type {
   AttributeValue as StreamAttributeValue,
   DynamoDBBatchResponse,
-  DynamoDBRecord,
   DynamoDBStreamEvent,
 } from 'aws-lambda';
 import { DynamoDBClient, type AttributeValue } from '@aws-sdk/client-dynamodb';
@@ -16,27 +15,25 @@ import {
   injectLambdaContext,
   requireEnvVars,
 } from '@libs/utils';
+import type { JsonSchema, UserSchema } from '@libs/live-schema';
 import {
   DsqlConnection,
-  JsonSchema,
   LiveSchemaRepository,
   LiveUserSchemaRepository,
   SCHEMA_EXTRACTOR_DB_ROLE,
   UserIdHasher,
-  UserSchema,
   inferSchema,
   mergeSchemas,
   toUserShape,
 } from '@libs/live-schema';
 import { EncryptionService } from '@libs/data-access';
 
-const { DSQL_ENDPOINT, AWS_REGION, DATA_TABLE_NAME, USER_ID_HMAC_KEY_ID } =
-  requireEnvVars(
-    'DSQL_ENDPOINT',
-    'AWS_REGION',
-    'DATA_TABLE_NAME',
-    'USER_ID_HMAC_KEY_ID',
-  );
+const { DSQL_ENDPOINT, AWS_REGION, DATA_TABLE_NAME, USER_ID_HMAC_KEY_ID } = requireEnvVars(
+  'DSQL_ENDPOINT',
+  'AWS_REGION',
+  'DATA_TABLE_NAME',
+  'USER_ID_HMAC_KEY_ID',
+);
 
 const {
   STACK: stack,
@@ -59,14 +56,9 @@ const dsql = new DsqlConnection({
 const repository = new LiveSchemaRepository(dsql);
 const userRepository = new LiveUserSchemaRepository(dsql);
 
-const hasher = new UserIdHasher(
-  USER_ID_HMAC_KEY_ID,
-  tracer.captureAWSv3Client(new KMSClient({})),
-);
+const hasher = new UserIdHasher(USER_ID_HMAC_KEY_ID, tracer.captureAWSv3Client(new KMSClient({})));
 
-const encryption = kmsKeyId
-  ? new EncryptionService({ kmsKeyId, tracer })
-  : undefined;
+const encryption = kmsKeyId ? new EncryptionService({ kmsKeyId, tracer }) : undefined;
 
 const dynamo = DynamoDBDocumentClient.from(
   tracer.captureAWSv3Client(
@@ -85,16 +77,13 @@ interface StreamItem {
 }
 
 /** The resource path is the UDP topic; normalise to a single leading slash. */
-const toUdpKey = (resourcePath: string) =>
-  `/${resourcePath.replace(/^\/+/, '')}`;
+const toUdpKey = (resourcePath: string) => `/${resourcePath.replace(/^\/+/, '')}`;
 
-const readRecord = async (record: DynamoDBRecord): Promise<StreamItem> => {
-  const image = unmarshall(
-    record.dynamodb!.NewImage as Record<string, StreamAttributeValue> as Record<
-      string,
-      AttributeValue
-    >,
-  );
+const readRecord = async (
+  newImage: Record<string, StreamAttributeValue>,
+  sequenceNumber: string,
+): Promise<StreamItem> => {
+  const image = unmarshall(newImage as Record<string, AttributeValue>);
   const { pk, sk, data, __dataKey } = image as {
     pk: string;
     sk: string;
@@ -108,7 +97,7 @@ const readRecord = async (record: DynamoDBRecord): Promise<StreamItem> => {
       : data;
 
   return {
-    sequenceNumber: record.dynamodb!.SequenceNumber!,
+    sequenceNumber,
     pk,
     sk,
     udpKey: toUdpKey(sk),
@@ -143,9 +132,7 @@ const stamp = async (item: StreamItem, version: string) => {
         ExpressionAttributeValues: {
           ':version': version,
           ':evaluated': false,
-          ...(item.storedData === undefined
-            ? {}
-            : { ':data': item.storedData }),
+          ...(item.storedData === undefined ? {} : { ':data': item.storedData }),
         },
       }),
     );
@@ -200,22 +187,23 @@ const groupBy = (items: StreamItem[], keyOf: (item: StreamItem) => string) => {
   return groups;
 };
 
-export const lambdaHandler = async (
-  event: DynamoDBStreamEvent,
-): Promise<DynamoDBBatchResponse> => {
+export const lambdaHandler = async (event: DynamoDBStreamEvent): Promise<DynamoDBBatchResponse> => {
   const failed = new Set<string>();
   const items: StreamItem[] = [];
 
   for (const record of event.Records) {
-    if (!record.dynamodb?.NewImage) continue;
+    // SequenceNumber is optional only in the types. If it were ever missing, an
+    // empty identifier makes Lambda retry the whole batch rather than lose the record.
+    const { NewImage: newImage, SequenceNumber: sequenceNumber = '' } = record.dynamodb ?? {};
+    if (!newImage) continue;
     try {
-      items.push(await readRecord(record));
+      items.push(await readRecord(newImage, sequenceNumber));
     } catch (error) {
       logger.error('Failed to read stream record', {
-        sequenceNumber: record.dynamodb.SequenceNumber,
+        sequenceNumber,
         error,
       });
-      failed.add(record.dynamodb.SequenceNumber!);
+      failed.add(sequenceNumber);
     }
   }
 

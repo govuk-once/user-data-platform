@@ -24,14 +24,15 @@ brew install pre-commit detect-secrets
 pip install pre-commit detect-secrets
 ```
 
-3. Install the git hook scripts:
+3. Install the git hook scripts. `pnpm install` runs `prepare`, which points
+   git at `.githooks/`. Those hooks run the shared `@govuk-connect/dev` chain,
+   then UDP's own checks in `.githooks/pre-push.extend.sh`.
 
 ```bash
-# Install pre-commit hooks
-pre-commit install
+pnpm install
 
-# Install pre-push hooks (runs the full build, including tests)
-pre-commit install --hook-type pre-push
+# After changing pre-commit.extend.yaml, regenerate .pre-commit-config.yaml
+pnpm exec dev sync
 ```
 
 ### Pre-commit Hooks
@@ -47,8 +48,8 @@ The project uses pre-commit hooks to maintain code quality. Hooks run automatica
 - Merge conflict detection
 - Private key detection
 - **Secret detection** (passwords, API keys, tokens via `detect-secrets`)
-- Prettier formatting
-- ESLint linting
+- oxfmt formatting (`pnpm format:write`)
+- oxlint linting (`pnpm lint:all`)
 - TypeScript type checking
 
 ## pre-commit
@@ -60,7 +61,7 @@ To run all hooks manually:
 pre-commit run --all-files
 
 # Run specific hook
-pre-commit run eslint --all-files
+pre-commit run dev-lint --all-files
 pre-commit run detect-secrets --all-files
 ```
 
@@ -168,7 +169,7 @@ command: pnpm e2e will run the tests against currently deployed code.
 
 .checkov
 .semgrep
-.prettier
+.oxfmtrc.json / .oxlintrc.json
 
 .pre-commit
 
@@ -313,10 +314,7 @@ Share the secret ARN with the consumer.
 Use cross-account `secretsmanager:GetSecretValue` to retrieve the secret from the ARN provided by the UDP team:
 
 ```typescript
-import {
-  SecretsManagerClient,
-  GetSecretValueCommand,
-} from '@aws-sdk/client-secrets-manager';
+import { SecretsManagerClient, GetSecretValueCommand } from '@aws-sdk/client-secrets-manager';
 
 interface ConsumerConfig {
   region: string;
@@ -331,9 +329,7 @@ async function getConsumerConfig(secretArn: string): Promise<ConsumerConfig> {
     region: process.env.AWS_REGION || 'eu-west-2',
   });
 
-  const response = await client.send(
-    new GetSecretValueCommand({ SecretId: secretArn }),
-  );
+  const response = await client.send(new GetSecretValueCommand({ SecretId: secretArn }));
 
   if (!response.SecretString) {
     throw new Error('Consumer config secret is empty');
@@ -353,12 +349,7 @@ import { SignatureV4 } from '@smithy/signature-v4';
 import { HttpRequest } from '@smithy/protocol-http';
 import { fromTemporaryCredentials } from '@aws-sdk/credential-providers';
 
-async function callApi(
-  config: ConsumerConfig,
-  method: string,
-  path: string,
-  body?: unknown,
-) {
+async function callApi(config: ConsumerConfig, method: string, path: string, body?: unknown) {
   const url = new URL(path, config.apiUrl);
   const bodyString = body ? JSON.stringify(body) : undefined;
 

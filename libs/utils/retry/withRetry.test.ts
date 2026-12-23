@@ -15,34 +15,27 @@ describe('withRetry', () => {
     const logger = { warn: vi.fn() };
     const fn = vi
       .fn()
-      .mockRejectedValueOnce(
-        new IdxRequestError('boom', 'link', { statusCode: 503 }),
-      )
+      .mockRejectedValueOnce(new IdxRequestError('boom', 'link', { statusCode: 503 }))
       .mockRejectedValueOnce(Object.assign(new Error('occ'), { code: '40001' }))
       .mockResolvedValue('ok');
 
-    await expect(
-      withRetry('op', fn, { sleep: noSleep, logger: logger as never }),
-    ).resolves.toBe('ok');
-    expect(fn).toHaveBeenCalledTimes(3);
-    expect(logger.warn).toHaveBeenCalledWith(
-      'Retrying after transient failure',
-      {
-        operation: 'op',
-        attempt: 1,
-        maxAttempts: 3,
-        errorName: 'IdxRequestError',
-      },
+    await expect(withRetry('op', fn, { sleep: noSleep, logger: logger as never })).resolves.toBe(
+      'ok',
     );
+    expect(fn).toHaveBeenCalledTimes(3);
+    expect(logger.warn).toHaveBeenCalledWith('Retrying after transient failure', {
+      operation: 'op',
+      attempt: 1,
+      maxAttempts: 3,
+      errorName: 'IdxRequestError',
+    });
   });
 
   it('gives up after maxAttempts and throws the last error', async () => {
     const error = new IdxRequestError('down', 'link');
     const fn = vi.fn().mockRejectedValue(error);
 
-    await expect(
-      withRetry('op', fn, { sleep: noSleep, maxAttempts: 4 }),
-    ).rejects.toBe(error);
+    await expect(withRetry('op', fn, { sleep: noSleep, maxAttempts: 4 })).rejects.toBe(error);
     expect(fn).toHaveBeenCalledTimes(4);
   });
 

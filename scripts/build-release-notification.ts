@@ -28,15 +28,8 @@ export interface ReleaseMessageInput {
   url: string;
 }
 
-export function buildReleaseMessage({
-  title,
-  notesMarkdown,
-  url,
-}: ReleaseMessageInput) {
-  const notes = githubMarkdownToSlackMarkdown(notesMarkdown).slice(
-    0,
-    MAX_NOTES_LENGTH,
-  );
+export function buildReleaseMessage({ title, notesMarkdown, url }: ReleaseMessageInput) {
+  const notes = githubMarkdownToSlackMarkdown(notesMarkdown).slice(0, MAX_NOTES_LENGTH);
   const link = `<${url}|View release>`;
 
   return {
@@ -59,7 +52,5 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   }
 
   const notesMarkdown = readFileSync(STDIN_FD, 'utf8');
-  process.stdout.write(
-    JSON.stringify(buildReleaseMessage({ title, notesMarkdown, url })),
-  );
+  process.stdout.write(JSON.stringify(buildReleaseMessage({ title, notesMarkdown, url })));
 }

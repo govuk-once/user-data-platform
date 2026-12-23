@@ -8,19 +8,14 @@ import * as sqs from 'aws-cdk-lib/aws-sqs';
 import { StringParameter } from 'aws-cdk-lib/aws-ssm';
 import { Construct } from 'constructs';
 import { GovUKTag } from '@govuk-connect/tag';
-import {
-  UDP_METRIC_NAMESPACE,
-  UdpMetricNames,
-  type RouteConfig,
-} from '@libs/utils';
-import {
-  burnRateThresholdPercent,
-  JOURNEY_SLOS,
-  SLO_MIN_REQUESTS,
-} from 'cdk/constants/slo';
-import { getRemovalPolicy } from 'cdk/constants/environment';
-import { mainStackParameterNames } from 'cdk/constants/shared-parameters';
-import { AlarmRouting, AlarmSeverity } from './alarm-routing';
+import { UDP_METRIC_NAMESPACE, UdpMetricNames } from '../../../libs/utils/metrics/index.js';
+import type { RouteConfig } from '../../../libs/utils/schemas/index.js';
+import { burnRateThresholdPercent, JOURNEY_SLOS, SLO_MIN_REQUESTS } from '../constants/slo.js';
+import { getRemovalPolicy } from '../constants/environment.js';
+import { SharedResources } from '../utils/shared-resources.js';
+import type { AlarmRouting } from './alarm-routing.js';
+import { AlarmSeverity } from './alarm-routing.js';
+import { ContextHelper } from '../utils/context-helper.js';
 
 const RUNBOOK_URL =
   'https://github.com/govuk-once/user-data-platform/blob/main/docs/critical-alerting.md';
@@ -29,10 +24,6 @@ export interface CriticalAlarmsProps {
   readonly routing: AlarmRouting;
   /** `<developerId>-<env>` or `<env>`, used to prefix alarm/metric names. */
   readonly resourcePrefix: string;
-  /** Value of the `STACK` Lambda env var, used as the EMF metric dimension. */
-  readonly stackPrefix: string;
-  readonly developerId?: string;
-  readonly environment: string;
   /** Name of the API Gateway access log group (`/aws/apigateway/<api>`). */
   readonly apiAccessLogGroupName: string;
   readonly routes: RouteConfig[];
@@ -75,8 +66,9 @@ export class CriticalAlarms extends Construct {
     );
 
     this.createJourneyAlarms(props.routes);
-    this.createDataIntegrityAlarm(props.stackPrefix);
-    this.createDataAtRiskAlarm(props);
+    // The `STACK` Lambda env var, used as the EMF metric dimension.
+    this.createDataIntegrityAlarm(ContextHelper.get(this, 'prefix'));
+    this.createDataAtRiskAlarm();
     this.createAuthFailureAlarm();
   }
 
@@ -95,18 +87,11 @@ export class CriticalAlarms extends Construct {
         ),
       );
 
-      const total = this.accessLogMetric(
-        `${key}Requests`,
-        `Journey-${key}-Requests`,
-        routeFilter,
-      );
+      const total = this.accessLogMetric(`${key}Requests`, `Journey-${key}-Requests`, routeFilter);
       const bad = this.accessLogMetric(
         `${key}ServerErrors`,
         `Journey-${key}-ServerErrors`,
-        logs.FilterPattern.all(
-          routeFilter,
-          logs.FilterPattern.stringValue('$.status', '=', '5*'),
-        ),
+        logs.FilterPattern.all(routeFilter, logs.FilterPattern.stringValue('$.status', '=', '5*')),
       );
 
       const thresholdPercent = burnRateThresholdPercent(slo);
@@ -148,8 +133,7 @@ export class CriticalAlarms extends Construct {
       }),
       threshold: 1,
       evaluationPeriods: 1,
-      comparisonOperator:
-        cloudwatch.ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
+      comparisonOperator: cloudwatch.ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
       treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
     });
     this.routing.route(alarm, AlarmSeverity.Critical);
@@ -162,16 +146,15 @@ export class CriticalAlarms extends Construct {
    * rules' TriggeredRules metric. Matched events are kept on an SQS queue so
    * responders can see exactly who changed what.
    */
-  private createDataAtRiskAlarm(props: CriticalAlarmsProps): void {
+  private createDataAtRiskAlarm(): void {
     const stack = Stack.of(this);
-    const params = mainStackParameterNames(props.stackPrefix);
+    const params = SharedResources.mainStackParameters(this);
     const keyArns = [params.kmsKeyArn, params.dbKmsKeyArn].map((name) =>
       StringParameter.valueForStringParameter(this, name),
     );
 
-    const tablePrefix = props.developerId ? `${props.developerId}-` : '';
-    const tableNames = ['udp-data', 'udp-identity'].map(
-      (table) => `${tablePrefix}${table}-${props.environment}`,
+    const tableNames = ['udp-data', 'udp-identity'].map((table) =>
+      ContextHelper.resourceName(this, table),
     );
     const tableIdentifiers = tableNames.flatMap((name) => [
       name,
@@ -189,7 +172,7 @@ export class CriticalAlarms extends Construct {
       enableKeyRotation: true,
       rotationPeriod: Duration.days(90),
       pendingWindow: Duration.days(30),
-      removalPolicy: getRemovalPolicy(props.environment),
+      removalPolicy: getRemovalPolicy(ContextHelper.get(this, 'environment')),
     });
     GovUKTag.of(auditKey).DataClassification.OFFICIAL();
 
@@ -200,10 +183,7 @@ export class CriticalAlarms extends Construct {
       enforceSSL: true,
       retentionPeriod: Duration.days(14),
     });
-    GovUKTag.of(auditQueue)
-      .DataClassification.OFFICIAL()
-      .PII.FALSE()
-      .Exposure.ISOLATED();
+    GovUKTag.of(auditQueue).DataClassification.OFFICIAL().PII.FALSE().Exposure.ISOLATED();
 
     const cloudTrailEvent = (
       source: string,
@@ -282,8 +262,7 @@ export class CriticalAlarms extends Construct {
       }),
       threshold: 1,
       evaluationPeriods: 1,
-      comparisonOperator:
-        cloudwatch.ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
+      comparisonOperator: cloudwatch.ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
       treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
     });
     this.routing.route(alarm, AlarmSeverity.Critical);
@@ -337,8 +316,7 @@ export class CriticalAlarms extends Construct {
         }),
         threshold: config.thresholdPercent,
         evaluationPeriods: 1,
-        comparisonOperator:
-          cloudwatch.ComparisonOperator.GREATER_THAN_THRESHOLD,
+        comparisonOperator: cloudwatch.ComparisonOperator.GREATER_THAN_THRESHOLD,
         treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
       });
     };
@@ -382,11 +360,7 @@ export class CriticalAlarms extends Construct {
     return (period) => filter.metric({ statistic: 'Sum', period });
   }
 
-  private description(
-    alertText: string,
-    detail: string,
-    anchor: string,
-  ): string {
+  private description(alertText: string, detail: string, anchor: string): string {
     const text = `${alertText}\n${detail}\nRunbook: ${RUNBOOK_URL}#${anchor}`;
     // CloudWatch rejects "restricted XML characters" (emoji and other
     // characters outside the Basic Multilingual Plane, markup characters) in

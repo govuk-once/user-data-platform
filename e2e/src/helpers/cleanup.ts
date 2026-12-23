@@ -1,15 +1,10 @@
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
-import {
-  DeleteCommand,
-  DynamoDBDocumentClient,
-  QueryCommand,
-} from '@aws-sdk/lib-dynamodb';
+import { DeleteCommand, DynamoDBDocumentClient, QueryCommand } from '@aws-sdk/lib-dynamodb';
 import { config } from './config';
 
-const client = DynamoDBDocumentClient.from(
-  new DynamoDBClient({ region: config.awsRegion }),
-  { marshallOptions: { removeUndefinedValues: true } },
-);
+const client = DynamoDBDocumentClient.from(new DynamoDBClient({ region: config.awsRegion }), {
+  marshallOptions: { removeUndefinedValues: true },
+});
 
 const createdUserPks: string[] = [];
 

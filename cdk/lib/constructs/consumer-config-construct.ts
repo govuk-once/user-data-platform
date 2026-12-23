@@ -1,10 +1,12 @@
 import { CfnOutput, SecretValue } from 'aws-cdk-lib';
-import { Effect, PolicyStatement, Role } from 'aws-cdk-lib/aws-iam';
+import type { Role } from 'aws-cdk-lib/aws-iam';
+import { Effect, PolicyStatement } from 'aws-cdk-lib/aws-iam';
 import { Key } from 'aws-cdk-lib/aws-kms';
 import { Secret } from 'aws-cdk-lib/aws-secretsmanager';
 import { Construct } from 'constructs';
 import { GovUKTag } from '@govuk-connect/tag';
-import { consumerAccountPrincipals } from './iam-consumer-construct';
+import { consumerAccountPrincipals } from './iam-consumer-construct.js';
+import { ContextHelper } from '../utils/context-helper.js';
 
 export interface ExternalConsumerConfig {
   readonly accountId: string;
@@ -18,8 +20,6 @@ export interface ExternalConsumerConfig {
 }
 
 export interface ConsumerConfigProps {
-  readonly developerId?: string;
-  readonly environment: string;
   readonly region: string;
   readonly accountId: string;
   readonly consumerRoles: Map<string, Role>;
@@ -33,17 +33,10 @@ export class ConsumerConfigConstruct extends Construct {
 
   constructor(scope: Construct, id: string, props: ConsumerConfigProps) {
     super(scope, id);
+    const developerId = ContextHelper.get(this, 'developerId');
+    const environment = ContextHelper.get(this, 'environment');
 
-    const {
-      developerId,
-      environment,
-      region,
-      accountId,
-      consumerRoles,
-      externalConsumers,
-      apiUrl,
-      apiKeyValues,
-    } = props;
+    const { region, accountId, consumerRoles, externalConsumers, apiUrl, apiKeyValues } = props;
 
     const secretPathPrefix = developerId
       ? `/udp/${developerId}/${environment}`
@@ -55,9 +48,7 @@ export class ConsumerConfigConstruct extends Construct {
     });
     GovUKTag.of(key).DataClassification.OFFICIAL_SENSITIVE();
 
-    for (const [consumerName, consumerConfig] of Object.entries(
-      externalConsumers,
-    )) {
+    for (const [consumerName, consumerConfig] of Object.entries(externalConsumers)) {
       const principals = consumerAccountPrincipals(
         consumerConfig.accountId,
         consumerConfig.principalArns,
@@ -88,9 +79,7 @@ export class ConsumerConfigConstruct extends Construct {
       };
 
       if (consumerConfig.externalId) {
-        secretValue.externalId = SecretValue.unsafePlainText(
-          consumerConfig.externalId,
-        );
+        secretValue.externalId = SecretValue.unsafePlainText(consumerConfig.externalId);
       }
       const apiKeyValue = apiKeyValues?.get(consumerName);
       if (apiKeyValue) {

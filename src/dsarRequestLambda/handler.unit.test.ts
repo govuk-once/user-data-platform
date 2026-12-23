@@ -1,13 +1,12 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { Context, SQSEvent } from 'aws-lambda';
+import type { Context, SQSEvent } from 'aws-lambda';
 import { SQSClient, SendMessageCommand } from '@aws-sdk/client-sqs';
 import { DynamoDBDocumentClient, QueryCommand } from '@aws-sdk/lib-dynamodb';
 import { mockClient } from 'aws-sdk-client-mock';
 import { handler } from './handler';
 
 vi.hoisted(() => {
-  process.env['QUEUE_URL'] =
-    'https://sqs.eu-west-2.amazonaws.com/123345/12223343432312/test-queue';
+  process.env['QUEUE_URL'] = 'https://sqs.eu-west-2.amazonaws.com/123345/12223343432312/test-queue';
   process.env['TABLE_NAME'] = 'test-data-table';
   process.env['IDENTITY_TABLE_NAME'] = 'test-identity-table';
 });
@@ -25,8 +24,7 @@ describe('dsarRequestLambda handler', () => {
     callbackWaitsForEmptyEventLoop: true,
     functionName: 'startDsarLambda',
     functionVersion: '1',
-    invokedFunctionArn:
-      'arn:aws:lambda:us-east-1:123456789012:function:dsarRequestLambda',
+    invokedFunctionArn: 'arn:aws:lambda:us-east-1:123456789012:function:dsarRequestLambda',
     memoryLimitInMB: '512',
     awsRequestId: 'test-request-id',
     logGroupName: '/aws/lambda/startDsarLambda',
@@ -49,9 +47,7 @@ describe('dsarRequestLambda handler', () => {
     serviceUserId: mockRequestingServiceUserId,
   };
 
-  const createSQSEvent = (
-    body: Record<string, unknown> = defaultSQSBody,
-  ): SQSEvent => ({
+  const createSQSEvent = (body: Record<string, unknown> = defaultSQSBody): SQSEvent => ({
     Records: [
       {
         messageId: 'msg-1',
@@ -245,9 +241,7 @@ describe('dsarRequestLambda handler', () => {
         .rejects(new Error('DynamoDB Error'));
 
       const event = createSQSEvent();
-      await expect(handler(event, mockContext)).rejects.toThrow(
-        'DynamoDB Error',
-      );
+      await expect(handler(event, mockContext)).rejects.toThrow('DynamoDB Error');
     });
 
     it('should throw when sqs sed fails', async () => {

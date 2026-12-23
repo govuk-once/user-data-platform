@@ -35,7 +35,6 @@ const awsEnv = {
 
 Macie(app, {
   env: awsEnv,
-  stackPrefix,
 });
 ```
 
@@ -61,9 +60,7 @@ created:
 ```ts
 import { MacieAccess } from '<your-lib>/macie';
 
-const key = new kms.Key(this, 'Key', {
-  /* ... */
-});
+const key = new kms.Key(this, 'Key', {/* ... */});
 
 MacieAccess.markKMSKeyForAccess(key);
 ```
@@ -98,9 +95,7 @@ bucket.addToResourcePolicy(
     sid: 'DenyAccessFromOutsideVPC',
     effect: iam.Effect.DENY,
     principals: [new iam.AnyPrincipal()],
-    actions: [
-      /* ... */
-    ],
+    actions: [/* ... */],
     resources: [bucket.bucketArn, `${bucket.bucketArn}/*`],
     conditions: {
       StringNotEquals: {

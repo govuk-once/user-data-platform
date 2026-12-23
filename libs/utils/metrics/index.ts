@@ -14,8 +14,7 @@ export const UdpMetricNames = {
   DecryptionFailure: 'DecryptionFailure',
 } as const;
 
-export type UdpMetricName =
-  (typeof UdpMetricNames)[keyof typeof UdpMetricNames];
+export type UdpMetricName = (typeof UdpMetricNames)[keyof typeof UdpMetricNames];
 
 /**
  * Emits a Count metric dimensioned by `Stack`. Alarms filter on the stack

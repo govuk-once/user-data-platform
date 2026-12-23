@@ -1,4 +1,5 @@
-import { signRequest, SignedRequestOptions } from './sigv4-signer';
+import type { SignedRequestOptions } from './sigv4-signer';
+import { signRequest } from './sigv4-signer';
 import { config } from './config.js';
 
 export interface ApiResponse<T = unknown> {
@@ -25,11 +26,7 @@ export class ApiClient {
   private readonly defaultRoleArn?: string;
   private readonly defaultExternalId?: string;
 
-  constructor(
-    baseUrl: string = config.apiBaseUrl,
-    roleArn?: string,
-    externalId?: string,
-  ) {
+  constructor(baseUrl: string = config.apiBaseUrl, roleArn?: string, externalId?: string) {
     this.baseUrl = baseUrl;
     this.defaultRoleArn = roleArn;
     this.defaultExternalId = externalId;
@@ -77,13 +74,11 @@ export class ApiClient {
       requestHeaders['X-Amz-Date'] = signed.headers['x-amz-date'];
 
       if (signed.headers['x-amz-security-token']) {
-        requestHeaders['X-Amz-Security-Token'] =
-          signed.headers['x-amz-security-token'];
+        requestHeaders['X-Amz-Security-Token'] = signed.headers['x-amz-security-token'];
       }
 
       if (signed.headers['x-amz-content-sha256']) {
-        requestHeaders['X-Amz-Content-Sha256'] =
-          signed.headers['x-amz-content-sha256'];
+        requestHeaders['X-Amz-Content-Sha256'] = signed.headers['x-amz-content-sha256'];
       }
     }
 
@@ -104,7 +99,7 @@ export class ApiClient {
     } catch (error) {
       clearTimeout(timeoutId);
       if (error instanceof Error && error.name === 'AbortError') {
-        throw new Error(`API request timmed out after ${timeout}ms`);
+        throw new Error(`API request timmed out after ${timeout}ms`, { cause: error });
       }
       throw error;
     }

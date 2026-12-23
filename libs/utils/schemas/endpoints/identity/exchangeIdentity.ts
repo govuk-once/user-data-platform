@@ -10,8 +10,7 @@ extendZodWithOpenApi(z);
 export const exchangeIdentityHeaderSchema = z
   .object({
     'requesting-service': z.string('is required').min(1).openapi({
-      description:
-        'The name of the requesting service - often the One Login relying-party name',
+      description: 'The name of the requesting service - often the One Login relying-party name',
       example: 'GOVUKAPP',
     }),
     'requesting-service-user-id': z.string('is required').min(1).openapi({
@@ -29,7 +28,5 @@ export const exchangeIdentityQuerySchama = z.object({
   }),
 });
 
-export type ExchangeIdentityHeaders = z.infer<
-  typeof exchangeIdentityHeaderSchema
->;
+export type ExchangeIdentityHeaders = z.infer<typeof exchangeIdentityHeaderSchema>;
 export type ExchangeIdentityQuery = z.infer<typeof exchangeIdentityQuerySchama>;

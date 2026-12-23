@@ -1,15 +1,6 @@
-import { Tracer } from '@aws-lambda-powertools/tracer';
-import {
-  DecryptCommand,
-  GenerateDataKeyCommand,
-  KMSClient,
-} from '@aws-sdk/client-kms';
-import {
-  emitCountMetric,
-  EncryptionError,
-  UDP_ERROR_TYPES,
-  UdpMetricNames,
-} from '@libs/utils';
+import type { Tracer } from '@aws-lambda-powertools/tracer';
+import { DecryptCommand, GenerateDataKeyCommand, KMSClient } from '@aws-sdk/client-kms';
+import { emitCountMetric, EncryptionError, UDP_ERROR_TYPES, UdpMetricNames } from '@libs/utils';
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 
 const ALGORITHM = 'aes-256-gcm';
@@ -34,9 +25,7 @@ export class EncryptionService {
     this.kmsKeyId = config.kmsKeyId;
     this.kmsClient =
       config.kmsClient ??
-      (config.tracer
-        ? config.tracer.captureAWSv3Client(new KMSClient({}))
-        : new KMSClient({}));
+      (config.tracer ? config.tracer.captureAWSv3Client(new KMSClient({})) : new KMSClient({}));
   }
 
   async encryptFields<T extends Record<string, unknown>>(
@@ -50,12 +39,8 @@ export class EncryptionService {
     for (const field of fieldsToEncrypt) {
       if (field in data && data[field] !== undefined && data[field] !== null) {
         const value = data[field];
-        const stringvalue =
-          typeof value === 'string' ? value : JSON.stringify(value);
-        (encryptedData as Record<string, unknown>)[field] = this.encrypt(
-          stringvalue,
-          plaintextKey,
-        );
+        const stringvalue = typeof value === 'string' ? value : JSON.stringify(value);
+        (encryptedData as Record<string, unknown>)[field] = this.encrypt(stringvalue, plaintextKey);
       }
     }
 
@@ -80,9 +65,7 @@ export class EncryptionService {
     const decryptedData = { ...rest };
 
     for (const field of fieldsToDecrypt) {
-      const encryptedValue = decryptedData[
-        field as keyof typeof decryptedData
-      ] as string;
+      const encryptedValue = decryptedData[field as keyof typeof decryptedData] as string;
       const decryptedValue = encryptedValue
         ? await this.withIntegrityMetric('cipher', async () =>
             this.decrypt(encryptedValue, plaintextKey),
@@ -90,8 +73,7 @@ export class EncryptionService {
         : undefined;
 
       try {
-        (decryptedData as Record<string, unknown>)[field] =
-          JSON.parse(decryptedValue);
+        (decryptedData as Record<string, unknown>)[field] = JSON.parse(decryptedValue);
       } catch {
         (decryptedData as Record<string, unknown>)[field] = decryptedValue;
       }
@@ -105,10 +87,7 @@ export class EncryptionService {
    * unwrap the data key or to pass the AES-GCM auth tag check, then rethrows
    * the original error so the API response is unchanged.
    */
-  private async withIntegrityMetric<R>(
-    stage: 'kms' | 'cipher',
-    fn: () => Promise<R>,
-  ): Promise<R> {
+  private async withIntegrityMetric<R>(stage: 'kms' | 'cipher', fn: () => Promise<R>): Promise<R> {
     try {
       return await fn();
     } catch (error) {
@@ -166,10 +145,7 @@ export class EncryptionService {
     const iv = randomBytes(IV_LENGTH);
     const cipher = createCipheriv(ALGORITHM, key, iv);
 
-    const encrypted = Buffer.concat([
-      cipher.update(plainText, 'utf-8'),
-      cipher.final(),
-    ]);
+    const encrypted = Buffer.concat([cipher.update(plainText, 'utf-8'), cipher.final()]);
 
     const authTag = cipher.getAuthTag();
 
@@ -189,10 +165,7 @@ export class EncryptionService {
     });
     decipher.setAuthTag(authTag);
 
-    const decrypted = Buffer.concat([
-      decipher.update(encrypted),
-      decipher.final(),
-    ]);
+    const decrypted = Buffer.concat([decipher.update(encrypted), decipher.final()]);
 
     return decrypted.toString('utf-8');
   }
