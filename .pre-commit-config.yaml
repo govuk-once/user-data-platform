@@ -18,6 +18,7 @@ repos:
         args: [--unsafe]
       - id: check-json
         name: Check JSON
+        exclude: ^\.oxlintrc\.json$ # JSON with comments
       - id: check-added-large-files
         name: Check Added Large Files
       - id: check-merge-conflict
