@@ -54,7 +54,7 @@ export const lambdaHandler = async () => {
   } while (exclusiveStartKey);
 
   const linkTypes = Object.entries(counts)
-    .sort(([, a], [, b]) => b - a)
+    .toSorted(([, a], [, b]) => b - a)
     .map(([serviceName, count]) => ({ serviceName, count }));
 
   logger.info('Identity table scan complete', { totalRecords, linkTypes });

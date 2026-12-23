@@ -81,9 +81,9 @@ function parseConfig(): Config {
     restoredTable: `${table}-restored`,
     restoreTime: values['restore-time'],
     recoveryPointArn: values['recovery-point-arn'],
-    vault: values.vault!,
-    region: values.region!,
-    swap: values.swap!,
+    vault: values.vault,
+    region: values.region,
+    swap: values.swap,
   };
 }
 
@@ -180,6 +180,9 @@ async function waitForRestoreJob(backupClient: BackupClient, jobId: string): Pro
 // ── PITR Restore ────────────────────────────────────────────────────────────
 
 async function restorePitr(dynamo: DynamoDBClient, config: Config): Promise<void> {
+  if (!config.restoreTime) {
+    throw new Error('---restore-time is. required for PITR mode');
+  }
   console.log('Starting PITR restore...');
 
   const backupsResult = await dynamo.send(
@@ -202,7 +205,7 @@ async function restorePitr(dynamo: DynamoDBClient, config: Config): Promise<void
     new RestoreTableToPointInTimeCommand({
       SourceTableName: config.sourceTable,
       TargetTableName: config.restoredTable,
-      RestoreDateTime: new Date(config.restoreTime!),
+      RestoreDateTime: new Date(config.restoreTime),
     }),
   );
 
@@ -218,6 +221,9 @@ async function restoreFromBackup(
   iamClient: IAMClient,
   config: Config,
 ): Promise<void> {
+  if (!config.recoveryPointArn) {
+    throw new Error('---recovery-point-arn is required for backup mode');
+  }
   console.log('Starting AWS Backup restore...');
 
   // Derive role name from vault: "stag-backup-vault" → "stag-infra-backup"
@@ -235,7 +241,7 @@ async function restoreFromBackup(
 
   const restoreResult = await backupClient.send(
     new StartRestoreJobCommand({
-      RecoveryPointArn: config.recoveryPointArn!,
+      RecoveryPointArn: config.recoveryPointArn,
       IamRoleArn: roleArn,
       Metadata: {
         targetTableName: config.restoredTable,

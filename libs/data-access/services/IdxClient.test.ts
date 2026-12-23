@@ -2,11 +2,11 @@ import { IdxRequestError } from '@libs/utils';
 import { IdxClient } from './IdxClient';
 
 const { mockGetSecret, mockFromTemporaryCredentials, mockCredentialProvider } = vi.hoisted(() => {
-  const mockCredentialProvider = vi.fn();
+  const credentialProvider = vi.fn();
   return {
     mockGetSecret: vi.fn(),
-    mockCredentialProvider,
-    mockFromTemporaryCredentials: vi.fn(() => mockCredentialProvider),
+    mockCredentialProvider: credentialProvider,
+    mockFromTemporaryCredentials: vi.fn(() => credentialProvider),
   };
 });
 

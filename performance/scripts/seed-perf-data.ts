@@ -6,8 +6,8 @@ const SEED_NAMESPACE = '7e4fde74-7ca7-4d33-b6aa-77c83b8d0a25';
 
 const config = {
   awsRegion: process.env.AWS_REGION || 'eu-west-2',
-  identityTableName: process.env.IDENTITY_TABLE_NAME,
-  dataTableName: process.env.DYNAMODB_TABLE_NAME,
+  identityTableName: process.env.IDENTITY_TABLE_NAME ?? '',
+  dataTableName: process.env.DYNAMODB_TABLE_NAME ?? '',
   testPrefix: process.env.TEST_PREFIX || 'per-stress-reads',
   vuCount: parseInt(process.env.SEED_VU_COUNT || '500', 10),
   resourcePath: process.env.RESOURCE_PATH || 'topics',
@@ -74,7 +74,7 @@ async function batchWriteWithRetry(
         const unprocessed = response.UnprocessedItems?.[tableName];
 
         if (unprocessed && unprocessed.length > 0) {
-          unprocessedItems = unprocessed.map((req) => req.PutRequest!.Item!);
+          unprocessedItems = unprocessed.flatMap((req) => req.PutRequest?.Item ?? []);
           retryCount++;
           stats.retries++;
 
@@ -197,14 +197,14 @@ async function seedData(): Promise<void> {
       `Generated ${identityRecords.length} identity records (${config.vuCount} app + ${config.vuCount} ${config.linkedServiceName})`,
     );
 
-    await batchWriteWithRetry(config.identityTableName!, identityRecords, 'identity');
+    await batchWriteWithRetry(config.identityTableName, identityRecords, 'identity');
     console.log(`✓ Successfully wrote ${stats.identitiesWritten} identity records`);
     console.log('');
 
     const dataRecords = generateDataRecords();
     console.log(`Generated ${dataRecords.length} data records on path '${config.resourcePath}'`);
 
-    await batchWriteWithRetry(config.dataTableName!, dataRecords, 'data');
+    await batchWriteWithRetry(config.dataTableName, dataRecords, 'data');
     console.log(`✓ Successfully wrote ${stats.dataRecordsWritten} data records`);
     console.log('');
 

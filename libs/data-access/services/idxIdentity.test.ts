@@ -20,7 +20,7 @@ vi.mock('@aws-lambda-powertools/parameters/secrets', () => ({
 }));
 
 vi.mock('@libs/utils', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@libs/utils')>()),
+  ...(await importOriginal<object>()),
   isFeatureEnabled: mockIsFeatureEnabled,
 }));
 

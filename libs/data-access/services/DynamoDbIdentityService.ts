@@ -166,10 +166,10 @@ export class DynamoDBIdentityService {
     const identity = await this.getByServiceId(serviceName, serviceId);
     const identities = await this.queryBySk(identity.udpId);
     const linkedServices = identities
-      .filter((identity) => !identity.ttl || identity.ttl >= this.getCurrentTTL())
-      .map((identity) => ({
-        serviceName: identity.serviceName,
-        ...(identity.ttl !== undefined && { ttl: identity.ttl }),
+      .filter((linked) => !linked.ttl || linked.ttl >= this.getCurrentTTL())
+      .map((linked) => ({
+        serviceName: linked.serviceName,
+        ...(linked.ttl !== undefined && { ttl: linked.ttl }),
       }));
 
     if (linkedServices.length === 0) {

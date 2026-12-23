@@ -81,7 +81,7 @@ describe('LiveSchemaRepository', () => {
 
     expect(result).toEqual({ version: '1.2', created: true });
     const stored = JSON.parse(inserts()[0][1][3]);
-    expect(Object.keys(stored.schemaDefinition.properties).sort()).toEqual([
+    expect(Object.keys(stored.schemaDefinition.properties).toSorted()).toEqual([
       'sornStatus',
       'vehicleRegistration',
     ]);
@@ -98,7 +98,7 @@ describe('LiveSchemaRepository', () => {
 
     expect(result).toEqual({ version: '1.3', created: true });
     const stored = JSON.parse(inserts()[1][1][3]);
-    expect(Object.keys(stored.schemaDefinition.properties).sort()).toEqual(['a', 'b', 'c']);
+    expect(Object.keys(stored.schemaDefinition.properties).toSorted()).toEqual(['a', 'b', 'c']);
   });
 
   it('parses dcatSchema returned as text', async () => {

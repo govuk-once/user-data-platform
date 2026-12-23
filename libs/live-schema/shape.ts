@@ -95,7 +95,10 @@ const mergeOptional = (left?: JsonSchema, right?: JsonSchema): JsonSchema | unde
 const mergeProperties = (a: JsonSchema, b: JsonSchema): Record<string, JsonSchema> => {
   const keys = new Set([...Object.keys(a.properties ?? {}), ...Object.keys(b.properties ?? {})]);
   return Object.fromEntries(
-    [...keys].map((key) => [key, mergeOptional(a.properties?.[key], b.properties?.[key])!]),
+    [...keys].flatMap((key) => {
+      const merged = mergeOptional(a.properties?.[key], b.properties?.[key]);
+      return merged ? [[key, merged] as const] : [];
+    }),
   );
 };
 
@@ -109,7 +112,7 @@ const mergeRequired = (a: JsonSchema, b: JsonSchema): string[] => {
     isObject(a) && isObject(b)
       ? (a.required ?? []).filter((k) => (b.required ?? []).includes(k))
       : [...((isObject(a) ? a.required : b.required) ?? [])];
-  return [...new Set(required)].sort(byString);
+  return [...new Set(required)].toSorted(byString);
 };
 
 /**
@@ -145,7 +148,7 @@ const stableStringify = (value: unknown): string => {
   if (Array.isArray(value)) return `[${value.map(stableStringify).join(',')}]`;
   if (value && typeof value === 'object') {
     const entries = Object.keys(value)
-      .sort(byString)
+      .toSorted(byString)
       .map((k) => `${JSON.stringify(k)}:${stableStringify((value as Record<string, unknown>)[k])}`);
     return `{${entries.join(',')}}`;
   }

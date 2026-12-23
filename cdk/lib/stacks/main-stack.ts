@@ -133,7 +133,7 @@ export class MainStack extends Stack {
 
     const consumerVpcEndpointIds: string[] = Object.values(externalConsumers)
       .map((c) => c.vpcEndpointId)
-      .filter((id): id is string => !!id);
+      .filter((endpointId): endpointId is string => !!endpointId);
 
     cdk.Tags.of(this).add('ServiceName', serviceName || 'UnknownService');
     cdk.Tags.of(this).add('TeamName', teamName || 'UnknownTeam');
@@ -729,7 +729,7 @@ export class MainStack extends Stack {
   private publishSharedParameters(stackPrefix: string, dynamoDbEndpointUrl?: string): void {
     const names = mainStackParameterNames(stackPrefix);
     const values: Partial<Record<keyof typeof names, string>> = {
-      dataTableStreamArn: this.table.tableStreamArn!,
+      dataTableStreamArn: this.table.tableStreamArn,
       kmsKeyArn: this.kmsKey.keyArn,
       dbKmsKeyArn: this.dbKmsKey.keyArn,
       ...(dynamoDbEndpointUrl && { dynamoDbEndpointUrl }),

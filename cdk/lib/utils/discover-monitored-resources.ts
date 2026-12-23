@@ -35,8 +35,8 @@ export async function discoverMonitoredResources(
   }
 
   return {
-    lambdaNames: [...new Set(lambdaNames)].sort((a, b) => a.localeCompare(b)),
-    tableNames: [...new Set(tableNames)].sort((a, b) => a.localeCompare(b)),
+    lambdaNames: [...new Set(lambdaNames)].toSorted((a, b) => a.localeCompare(b)),
+    tableNames: [...new Set(tableNames)].toSorted((a, b) => a.localeCompare(b)),
   };
 }
 

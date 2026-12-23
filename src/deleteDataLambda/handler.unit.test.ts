@@ -24,7 +24,7 @@ const idxMocks = vi.hoisted(() => {
 });
 
 vi.mock('@libs/utils', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@libs/utils')>()),
+  ...(await importOriginal<object>()),
   isFeatureEnabled: idxMocks.isFeatureEnabled,
 }));
 

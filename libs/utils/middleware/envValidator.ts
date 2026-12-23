@@ -137,9 +137,9 @@ export function createEnvValidator<
     optional: optional,
   });
 
-  const origialBefore = middleware.before!;
+  const originalBefore = middleware.before;
   middleware.before = async (request) => {
-    await origialBefore(request);
+    await originalBefore?.(request);
     const reqWithEnv = request as unknown as RequestWithEnv;
     cachedEnv = reqWithEnv.internal[VALIDATED_ENV_KEY]?.getAll() ?? null;
   };

@@ -151,7 +151,7 @@ async function synth(c: SynthCase): Promise<SynthResult> {
     stacks[id] = {
       dependencies: (artifact.dependencies ?? [])
         .filter((d: string) => !d.endsWith('.assets'))
-        .sort(),
+        .toSorted(),
       terminationProtection: artifact.properties.terminationProtection,
       tags: artifact.properties.tags,
     };
@@ -160,7 +160,7 @@ async function synth(c: SynthCase): Promise<SynthResult> {
   // Lookups that weren't given a value. Expected ones (VPC lookups) synth
   // with CDK's dummy values; an SSM fixture showing up here means its
   // context key is wrong.
-  const missing = (manifest.missing ?? []).map((m: { key: string }) => m.key).sort();
+  const missing = (manifest.missing ?? []).map((m: { key: string }) => m.key).toSorted();
 
   fs.rmSync(outdir, { recursive: true, force: true });
 
@@ -197,9 +197,9 @@ describe.each(cases)('$name', (c) => {
           .readdirSync(path.join(SNAPSHOT_DIR, c.name))
           .filter((f) => f.endsWith('.template.json'))
           .map((f) => f.replace('.template.json', ''))
-          .sort()
+          .toSorted()
       : [];
-    const synthesised = Object.keys(results.get(c.name)!.templates).sort();
+    const synthesised = Object.keys(results.get(c.name)!.templates).toSorted();
 
     // On the first run, or with -u, the template tests below write them.
     if (snapshotted.length === 0) return;

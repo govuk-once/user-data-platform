@@ -27,11 +27,11 @@ const isNotDev = environment !== GovUkOnceEnvironments.Dev;
 const isDev = environment == GovUkOnceEnvironments.Dev;
 const isStageOrProd =
   environment === GovUkOnceEnvironments.Prod || environment === GovUkOnceEnvironments.Stag;
-const developerId = process.env.DEVELOPER_ID!;
+const developerId = process.env.DEVELOPER_ID;
 
 // AWS Env
-const account = process.env.CDK_DEFAULT_ACCOUNT!;
-const region = process.env.CDK_DEFAULT_REGION!;
+const account = process.env.CDK_DEFAULT_ACCOUNT;
+const region = process.env.CDK_DEFAULT_REGION;
 const deploymentRoleArn = process.env.CDK_DEPLOYMENT_ROLE_ARN;
 const stackPrefix = developerId ? `${developerId}-${environment}` : environment;
 const stackDescription = developerId ? ` for ${developerId}` : '';

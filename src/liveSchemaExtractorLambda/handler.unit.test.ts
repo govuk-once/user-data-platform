@@ -69,7 +69,7 @@ const fakeDsql = async (sql: string, values: unknown[] = []) => {
     const [udpKey] = values;
     const rows = [...store.values()]
       .filter((r) => r.udpKey === udpKey)
-      .sort((a, b) => Number(b.version) - Number(a.version))
+      .toSorted((a, b) => Number(b.version) - Number(a.version))
       .slice(0, 1);
     return { rowCount: rows.length, rows };
   }
@@ -118,7 +118,7 @@ const storedProperties = (udpKey: string, version: string) =>
         schemaDefinition: { properties: object };
       }
     ).schemaDefinition.properties,
-  ).sort();
+  ).toSorted();
 
 /** Fake KMS HMAC, so tests can derive the expected udpUserIdHash. */
 const hashOf = (udpUserId: string) => Buffer.from(`mac:${udpUserId}`).toString('hex');
@@ -265,7 +265,7 @@ describe('liveSchemaExtractorLambda handler', () => {
       await streamRecord('INSERT', 'travel-alerts', { route: 'M1' }),
     );
 
-    expect([...store.keys()].sort()).toEqual(['/dvla/state@1.1', '/travel-alerts@1.1']);
+    expect([...store.keys()].toSorted()).toEqual(['/dvla/state@1.1', '/travel-alerts@1.1']);
     expect(storedProperties('/dvla/state', '1.1')).toEqual(['a', 'b']);
     expect(stamps()).toHaveLength(3);
   });

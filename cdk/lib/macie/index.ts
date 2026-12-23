@@ -1,4 +1,4 @@
-import type { App } from 'aws-cdk-lib';
+import type { App, Environment } from 'aws-cdk-lib';
 import { Aspects } from 'aws-cdk-lib';
 
 import { MacieStack } from './macie-stack';
@@ -11,7 +11,7 @@ export enum GovUkOnceEnvironments {
 }
 
 export interface MacieInstallProps {
-  env: { account: string; region: string };
+  env: Environment;
   stackPrefix: string;
   description?: string;
 }

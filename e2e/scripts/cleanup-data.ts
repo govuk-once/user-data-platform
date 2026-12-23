@@ -4,8 +4,8 @@ import { BatchWriteCommand, DynamoDBDocumentClient, ScanCommand } from '@aws-sdk
 // Configuration from environment variables
 const config = {
   awsRegion: process.env.AWS_REGION || 'eu-west-2',
-  identityTableName: process.env.IDENTITY_TABLE_NAME,
-  dataTableName: process.env.DYNAMODB_TABLE_NAME,
+  identityTableName: process.env.IDENTITY_TABLE_NAME ?? '',
+  dataTableName: process.env.DYNAMODB_TABLE_NAME ?? '',
   testPrefix: process.env.TEST_PREFIX || 'perf',
   batchSize: 25, // DynamoDB BatchWrite limit
   maxRetries: 5,
@@ -86,10 +86,11 @@ async function batchDeleteWithRetry(
         const unprocessed = response.UnprocessedItems?.[tableName];
 
         if (unprocessed && unprocessed.length > 0) {
-          unprocessedItems = unprocessed.map((req) => ({
-            pk: req.DeleteRequest!.Key!.pk as string,
-            sk: req.DeleteRequest!.Key!.sk as string,
-          }));
+          unprocessedItems = unprocessed.flatMap(({ DeleteRequest }) =>
+            DeleteRequest?.Key
+              ? [{ pk: DeleteRequest.Key.pk as string, sk: DeleteRequest.Key.sk as string }]
+              : [],
+          );
           retryCount++;
           stats.retries++;
 
@@ -211,12 +212,12 @@ async function cleanupData(): Promise<void> {
   try {
     // Scan and delete from identity table
     console.log('Scanning identity table...');
-    const identityItems = await scanTableForPrefix(config.identityTableName!, config.testPrefix);
+    const identityItems = await scanTableForPrefix(config.identityTableName, config.testPrefix);
     stats.identitiesScanned = identityItems.length;
     console.log('');
 
     if (identityItems.length > 0) {
-      await batchDeleteWithRetry(config.identityTableName!, identityItems, 'identity');
+      await batchDeleteWithRetry(config.identityTableName, identityItems, 'identity');
       console.log(`✅ Successfully deleted ${stats.identitiesDeleted} identity records`);
     } else {
       console.log('No identity records found to delete');
@@ -225,12 +226,12 @@ async function cleanupData(): Promise<void> {
 
     // Scan and delete from data table
     console.log('Scanning data table...');
-    const dataItems = await scanTableForPrefix(config.dataTableName!, config.testPrefix);
+    const dataItems = await scanTableForPrefix(config.dataTableName, config.testPrefix);
     stats.dataScanned = dataItems.length;
     console.log('');
 
     if (dataItems.length > 0) {
-      await batchDeleteWithRetry(config.dataTableName!, dataItems, 'data');
+      await batchDeleteWithRetry(config.dataTableName, dataItems, 'data');
       console.log(`✓ Successfully deleted ${stats.dataDeleted} data records`);
     } else {
       console.log('No data records found to delete');

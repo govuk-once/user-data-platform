@@ -5,8 +5,8 @@ import { v4 as uuidv4 } from 'uuid';
 // Configuration from environment variables
 const config = {
   awsRegion: process.env.AWS_REGION || 'eu-west-2',
-  identityTableName: process.env.IDENTITY_TABLE_NAME,
-  dataTableName: process.env.DYNAMODB_TABLE_NAME,
+  identityTableName: process.env.IDENTITY_TABLE_NAME ?? '',
+  dataTableName: process.env.DYNAMODB_TABLE_NAME ?? '',
   identityCount: parseInt(process.env.SEED_IDENTITY_COUNT || '10000', 10),
   dataCount: parseInt(process.env.SEED_DATA_COUNT || '50000', 10),
   testPrefix: process.env.TEST_PREFIX || 'perf',
@@ -81,7 +81,7 @@ async function batchWriteWithRetry(
         const unprocessed = response.UnprocessedItems?.[tableName];
 
         if (unprocessed && unprocessed.length > 0) {
-          unprocessedItems = unprocessed.map((req) => req.PutRequest!.Item!);
+          unprocessedItems = unprocessed.flatMap((req) => req.PutRequest?.Item ?? []);
           retryCount++;
           stats.retries++;
 
@@ -211,7 +211,7 @@ async function seedData(): Promise<void> {
     console.log('');
 
     // Write identity records
-    await batchWriteWithRetry(config.identityTableName!, identityRecords, 'identity');
+    await batchWriteWithRetry(config.identityTableName, identityRecords, 'identity');
     console.log(`✓ Successfully wrote ${stats.identitiesWritten} identity records`);
     console.log('');
 
@@ -222,7 +222,7 @@ async function seedData(): Promise<void> {
     console.log('');
 
     // Write data records
-    await batchWriteWithRetry(config.dataTableName!, dataRecords, 'data');
+    await batchWriteWithRetry(config.dataTableName, dataRecords, 'data');
     console.log(`✓ Successfully wrote ${stats.dataRecordsWritten} data records`);
     console.log('');
 

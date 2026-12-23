@@ -15,8 +15,6 @@ export interface CommonLogFields {
   requestId?: string;
 }
 
-let logger;
-
 export class Logger extends PowerToolLogger {
   private readonly redactedFields: string[];
   private readonly commonFields: CommonLogFields;
@@ -84,4 +82,4 @@ export class Logger extends PowerToolLogger {
   }
 }
 
-export const getLogger = (options) => logger ?? new Logger(options);
+export const getLogger = (options) => new Logger(options);

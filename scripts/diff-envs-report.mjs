@@ -240,7 +240,7 @@ function compare(from, to, { fromDeployed = false } = {}) {
   let lambdaCode = 0;
   let lambdaVersions = 0;
 
-  for (const name of [...new Set([...from.keys(), ...to.keys()])].sort()) {
+  for (const name of [...new Set([...from.keys(), ...to.keys()])].toSorted()) {
     const a = from.get(name);
     const b = to.get(name);
     if (!a) {
@@ -401,7 +401,7 @@ section(
 
 // 2. What deploying head would do to the deployed stacks.
 if (!args.offline) {
-  const names = [...new Set([...head.keys(), ...base.keys()])].sort();
+  const names = [...new Set([...head.keys(), ...base.keys()])].toSorted();
   const deployed = loadDeployed(names);
   const deployFindings = compare(deployed.stacks, head, { fromDeployed: true });
   const fromBase = new Set(

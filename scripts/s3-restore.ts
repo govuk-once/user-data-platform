@@ -72,8 +72,8 @@ function parseConfig(): Config {
     bucket,
     recoveryPointArn: values['recovery-point-arn'],
     restoreTime: values['restore-time'],
-    vault: values.vault!,
-    region: values.region!,
+    vault: values.vault,
+    region: values.region,
     newBucket: values['new-bucket'],
   };
 }
@@ -196,6 +196,9 @@ async function restoreFromBackup(
   iamClient: IAMClient,
   config: Config,
 ): Promise<void> {
+  if (!config.recoveryPointArn) {
+    throw new Error('---recovery-point-arn is required for backup mode');
+  }
   const targetBucket = config.newBucket ?? config.bucket;
 
   console.log('Starting S3 backup restore...');
@@ -238,7 +241,7 @@ async function restoreFromBackup(
 
   const restoreResult = await backupClient.send(
     new StartRestoreJobCommand({
-      RecoveryPointArn: config.recoveryPointArn!,
+      RecoveryPointArn: config.recoveryPointArn,
       IamRoleArn: roleArn,
       Metadata: metadata,
     }),
