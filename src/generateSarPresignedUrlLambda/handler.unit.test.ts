@@ -136,9 +136,7 @@ describe('generateSarPresignedUrlLambda', () => {
     const dynamoCall = dynamoMock.call(0);
     const dynamoInput = dynamoCall.args[0].input as any;
 
-    const expectedNow = Math.floor(
-      new Date('2024-01-01T00:00:00.000Z').getTime() / 1000,
-    );
+    const expectedNow = Math.floor(new Date('2024-01-01T00:00:00.000Z').getTime() / 1000);
     const expected7DaysExpiry = expectedNow + 7 * 24 * 60 * 60;
     const expected90DaysExpiry = expectedNow + 90 * 24 * 60 * 60;
 
@@ -221,9 +219,7 @@ describe('generateSarPresignedUrlLambda', () => {
 
     const event = createS3Event(mockBucket, `${mockSarId}.json`);
 
-    await expect(handler(event, mockContext)).rejects.toThrow(
-      'S3 access denied',
-    );
+    await expect(handler(event, mockContext)).rejects.toThrow('S3 access denied');
 
     // Verify DynamoDB was NOT called
     expect(dynamoMock.calls()).toHaveLength(0);
@@ -242,15 +238,11 @@ describe('generateSarPresignedUrlLambda', () => {
     });
 
     // Mock getSignedUrl to fail
-    mockGetSignedUrl.mockRejectedValue(
-      new Error('Failed to generate presigned URL'),
-    );
+    mockGetSignedUrl.mockRejectedValue(new Error('Failed to generate presigned URL'));
 
     const event = createS3Event(mockBucket, `${mockSarId}.json`);
 
-    await expect(handler(event, mockContext)).rejects.toThrow(
-      'Failed to generate presigned URL',
-    );
+    await expect(handler(event, mockContext)).rejects.toThrow('Failed to generate presigned URL');
 
     // Verify DynamoDB was NOT called
     expect(dynamoMock.calls()).toHaveLength(0);
@@ -340,9 +332,7 @@ describe('generateSarPresignedUrlLambda', () => {
     const dynamoCall = dynamoMock.call(0);
     const dynamoInput = dynamoCall.args[0].input as any;
 
-    const expectedNow = Math.floor(
-      new Date('2024-01-01T00:00:00.000Z').getTime() / 1000,
-    );
+    const expectedNow = Math.floor(new Date('2024-01-01T00:00:00.000Z').getTime() / 1000);
     const expected7Days = 7 * 24 * 60 * 60;
     const expected90Days = 90 * 24 * 60 * 60;
 
@@ -350,8 +340,6 @@ describe('generateSarPresignedUrlLambda', () => {
     expect(dynamoInput.Item.ttl).toBe(expectedNow + expected90Days);
 
     // expiresAt for presigned URL (7 days, with milliseconds)
-    expect(dynamoInput.Item.expiresAt).toBe(
-      (expectedNow + expected7Days) * 1000,
-    );
+    expect(dynamoInput.Item.expiresAt).toBe((expectedNow + expected7Days) * 1000);
   });
 });

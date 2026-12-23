@@ -25,10 +25,7 @@ async function main() {
     tableNames,
   };
 
-  const outputPath = path.resolve(
-    process.cwd(),
-    'cdk/.generated/monitoring-inventory.json',
-  );
+  const outputPath = path.resolve(process.cwd(), 'cdk/.generated/monitoring-inventory.json');
 
   fs.mkdirSync(path.dirname(outputPath), { recursive: true });
   fs.writeFileSync(outputPath, JSON.stringify(inventory, null, 2));

@@ -1,5 +1,6 @@
 import { CfnOutput, SecretValue } from 'aws-cdk-lib';
-import { Effect, PolicyStatement, Role } from 'aws-cdk-lib/aws-iam';
+import type { Role } from 'aws-cdk-lib/aws-iam';
+import { Effect, PolicyStatement } from 'aws-cdk-lib/aws-iam';
 import { Key } from 'aws-cdk-lib/aws-kms';
 import { Secret } from 'aws-cdk-lib/aws-secretsmanager';
 import { Construct } from 'constructs';
@@ -55,9 +56,7 @@ export class ConsumerConfigConstruct extends Construct {
     });
     GovUKTag.of(key).DataClassification.OFFICIAL_SENSITIVE();
 
-    for (const [consumerName, consumerConfig] of Object.entries(
-      externalConsumers,
-    )) {
+    for (const [consumerName, consumerConfig] of Object.entries(externalConsumers)) {
       const principals = consumerAccountPrincipals(
         consumerConfig.accountId,
         consumerConfig.principalArns,
@@ -88,9 +87,7 @@ export class ConsumerConfigConstruct extends Construct {
       };
 
       if (consumerConfig.externalId) {
-        secretValue.externalId = SecretValue.unsafePlainText(
-          consumerConfig.externalId,
-        );
+        secretValue.externalId = SecretValue.unsafePlainText(consumerConfig.externalId);
       }
       const apiKeyValue = apiKeyValues?.get(consumerName);
       if (apiKeyValue) {

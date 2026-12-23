@@ -1,6 +1,6 @@
-import { IConstruct } from 'constructs';
+import type { IConstruct } from 'constructs';
 import { CfnResource } from 'aws-cdk-lib';
-import { Policy } from 'aws-cdk-lib/aws-iam';
+import type { Policy } from 'aws-cdk-lib/aws-iam';
 import { RestApi } from 'aws-cdk-lib/aws-apigateway';
 
 export class Checkov {
@@ -12,19 +12,14 @@ export class Checkov {
     CKV_AWS_111:
       'CDK-generated CodeBuild role — wildcards required for build reporting/networking; non-prod test infra',
     CKV_AWS_115: 'Reserved concurrency not required for this function',
-    CKV_AWS_116:
-      'Synchronous API handler — DLQ applies only to async invocations',
+    CKV_AWS_116: 'Synchronous API handler — DLQ applies only to async invocations',
     CKV_AWS_117: 'Function does not require VPC placement',
     CKV_AWS_120: 'API Gateway caching not required for this stage',
     CKV_AWS_158: 'CMK encryption not required for this log group',
   };
 
   /** Suppress one or more Checkov checks on a construct's L1 resource. Merges with existing skips. */
-  static suppress(
-    scope: IConstruct,
-    ids: string | string[],
-    disabled = false,
-  ): void {
+  static suppress(scope: IConstruct, ids: string | string[], disabled = false): void {
     if (disabled) {
       return;
     }
@@ -35,13 +30,11 @@ export class Checkov {
 
     if (ids.length === 0) return;
 
-    const cfn = (
-      scope instanceof CfnResource ? scope : scope.node.defaultChild
-    ) as CfnResource | undefined;
+    const cfn = (scope instanceof CfnResource ? scope : scope.node.defaultChild) as
+      | CfnResource
+      | undefined;
     if (!cfn) {
-      throw new Error(
-        `Checkov: ${scope.node.path} has no CfnResource to annotate`,
-      );
+      throw new Error(`Checkov: ${scope.node.path} has no CfnResource to annotate`);
     }
 
     const skips = ids.map((id) => {
@@ -96,17 +89,12 @@ export class Checkov {
   }
 
   /** CKV_AWS_111 — Default IAM policy allows write access without constraints. */
-  static suppressAWS111DefaultPolicy(
-    scope: IConstruct,
-    disabled = false,
-  ): void {
+  static suppressAWS111DefaultPolicy(scope: IConstruct, disabled = false): void {
     if (disabled) {
       return;
     }
 
-    const defaultPolicy = scope.node.tryFindChild('DefaultPolicy') as
-      | Policy
-      | undefined;
+    const defaultPolicy = scope.node.tryFindChild('DefaultPolicy') as Policy | undefined;
 
     if (defaultPolicy) {
       Checkov.suppressAWS111(defaultPolicy.node.defaultChild as CfnResource);

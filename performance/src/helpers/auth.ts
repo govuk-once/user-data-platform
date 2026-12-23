@@ -75,13 +75,10 @@ export function signedHeaders(
   }
 
   const signedHeadersStr = canonicalEntries.map(([k]) => k).join(';');
-  const canonicalHeaders =
-    canonicalEntries.map(([k, v]) => `${k}:${v.trim()}`).join('\n') + '\n';
+  const canonicalHeaders = canonicalEntries.map(([k, v]) => `${k}:${v.trim()}`).join('\n') + '\n';
 
   const payloadHash = sha256Hex(bodyStr);
-  const canonicalQuerystring = parsedUrl.search
-    ? parsedUrl.search.slice(1)
-    : '';
+  const canonicalQuerystring = parsedUrl.search ? parsedUrl.search.slice(1) : '';
 
   const canonicalRequest = [
     method,
@@ -101,12 +98,7 @@ export function signedHeaders(
     sha256Hex(canonicalRequest),
   ].join('\n');
 
-  const signingKey = getSignatureKey(
-    credentials.secretAccessKey,
-    dateStamp,
-    region,
-    service,
-  );
+  const signingKey = getSignatureKey(credentials.secretAccessKey, dateStamp, region, service);
 
   const signature = crypto.hmac('sha256', signingKey, stringToSign, 'hex');
 

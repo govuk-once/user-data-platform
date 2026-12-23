@@ -1,4 +1,4 @@
-import type { RouteConfig } from '@libs/utils';
+import type { RouteConfig } from '../../libs/utils/schemas';
 
 /**
  * Critical-alerting SLOs. See docs/critical-alerting.md.
@@ -34,26 +34,22 @@ export const JOURNEY_SLOS: Record<JourneyKey, JourneySlo> = {
     journey: 'J1 - Read user data',
     alarmSlug: 'c1-reads-degraded',
     errorBudgetPercent: 0.5, // 99.5% -> 7.2% threshold
-    alertText:
-      'READS DEGRADED: User data reads are failing at a critical rate.',
+    alertText: 'READS DEGRADED: User data reads are failing at a critical rate.',
     matches: (route) => isDataRoute(route) && route.method === 'GET',
   },
   writes: {
     journey: 'J2 - Update user data',
     alarmSlug: 'c2-writes-degraded',
     errorBudgetPercent: 0.1, // 99.9% -> 1.44% threshold
-    alertText:
-      'WRITES DEGRADED: User data updates are failing at a critical rate.',
+    alertText: 'WRITES DEGRADED: User data updates are failing at a critical rate.',
     matches: (route) => isDataRoute(route) && route.method !== 'GET',
   },
   identity: {
     journey: 'J3 - Identity and linking',
     alarmSlug: 'c3-identity-degraded',
     errorBudgetPercent: 0.5, // 99.5% -> 7.2% threshold
-    alertText:
-      'IDENTITY DEGRADED: Identity requests are failing at a critical rate.',
-    matches: (route) =>
-      route.tags.includes('identity') || route.tags.includes('user'),
+    alertText: 'IDENTITY DEGRADED: Identity requests are failing at a critical rate.',
+    matches: (route) => route.tags.includes('identity') || route.tags.includes('user'),
   },
 };
 

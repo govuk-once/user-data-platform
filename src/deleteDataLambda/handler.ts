@@ -2,6 +2,7 @@ import middy from '@middy/core';
 import httpResponseSerializer from '@middy/http-response-serializer';
 import type { APIGatewayProxyEventV2 } from 'aws-lambda';
 import { ServiceFactory, createIdentityLookup } from '@libs/data-access';
+import type { DeleteDataResponse } from '@libs/utils';
 import {
   getLogger,
   injectLambdaContext,
@@ -9,7 +10,6 @@ import {
   captureLambdaHandler,
   udpErrorHandling,
   zodValidator,
-  DeleteDataResponse,
   requireEnvVars,
   withWriteRetry,
   isAlreadyDeleted,
@@ -24,10 +24,7 @@ const logger = getLogger({
   environment: stack,
 });
 
-const { TABLE_NAME, IDENTITY_TABLE_NAME } = requireEnvVars(
-  'TABLE_NAME',
-  'IDENTITY_TABLE_NAME',
-);
+const { TABLE_NAME, IDENTITY_TABLE_NAME } = requireEnvVars('TABLE_NAME', 'IDENTITY_TABLE_NAME');
 
 const factory = new ServiceFactory({
   tableName: TABLE_NAME,
@@ -39,8 +36,7 @@ const factory = new ServiceFactory({
 });
 
 const getIdentity = createIdentityLookup({
-  legacy: (service, id) =>
-    factory.getService('identity').getByServiceId(service, id),
+  legacy: (service, id) => factory.getService('identity').getByServiceId(service, id),
   logger,
   roleSessionName: serviceName,
 });

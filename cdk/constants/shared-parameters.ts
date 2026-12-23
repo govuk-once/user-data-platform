@@ -1,5 +1,4 @@
-const mainStackParameterBase = (stackPrefix: string) =>
-  `/udp/${stackPrefix}/main`;
+const mainStackParameterBase = (stackPrefix: string) => `/udp/${stackPrefix}/main`;
 
 export const identifierExchangeConsumerParameterName = (stackPrefix: string) =>
   `${mainStackParameterBase(stackPrefix)}/identifier-exchange-consumer`;
@@ -27,7 +26,5 @@ export const udpIdentifiersParameterNames = (stackPrefix: string) => {
 };
 
 /** Name of the createUser Lambda's execution role (fixed, for IAM mappings). */
-export const createUserRoleName = (
-  developerId: string | undefined,
-  environment: string,
-) => `${developerId ? `${developerId}-` : ''}createUser-lambda-${environment}`;
+export const createUserRoleName = (developerId: string | undefined, environment: string) =>
+  `${developerId ? `${developerId}-` : ''}createUser-lambda-${environment}`;

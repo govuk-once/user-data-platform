@@ -1,16 +1,13 @@
-import { Duration, Stack, StackProps } from 'aws-cdk-lib';
+import type { StackProps } from 'aws-cdk-lib';
+import { Duration, Stack } from 'aws-cdk-lib';
 import * as lambda from 'aws-cdk-lib/aws-lambda';
-import * as signer from 'aws-cdk-lib/aws-signer';
-import { Construct } from 'constructs';
+import type * as signer from 'aws-cdk-lib/aws-signer';
+import type { Construct } from 'constructs';
 import { StringParameter } from 'aws-cdk-lib/aws-ssm';
 import { Key } from 'aws-cdk-lib/aws-kms';
 import { Table } from 'aws-cdk-lib/aws-dynamodb';
-import {
-  SecurityGroup,
-  SubnetSelection,
-  SubnetType,
-  Vpc,
-} from 'aws-cdk-lib/aws-ec2';
+import type { SubnetSelection } from 'aws-cdk-lib/aws-ec2';
+import { SecurityGroup, SubnetType, Vpc } from 'aws-cdk-lib/aws-ec2';
 import { getLogRetentionPeriod } from 'cdk/constants/environment';
 import { LambdaApiConstruct } from '../constructs/lambda-construct';
 import { mainStackParameterNames } from 'cdk/constants/shared-parameters';
@@ -33,8 +30,7 @@ export class MetricsStack extends Stack {
     const namePrefix = developerId ? `${developerId}-` : '';
 
     const params = mainStackParameterNames(stackPrefix);
-    const resolve = (name: string) =>
-      StringParameter.valueForStringParameter(this, name);
+    const resolve = (name: string) => StringParameter.valueForStringParameter(this, name);
 
     const kmsKey = Key.fromKeyArn(this, 'KmsKey', resolve(params.kmsKeyArn));
     const dynamoDbEndpointUrl = resolve(params.dynamoDbEndpointUrl);
@@ -58,15 +54,10 @@ export class MetricsStack extends Stack {
       securityGroupName: `${namePrefix}metrics-lambda-sg-${environment}`,
     });
 
-    const codeSigningConfig = new lambda.CodeSigningConfig(
-      this,
-      'CodeSigningConfig',
-      {
-        signingProfiles: [signingProfile],
-        untrustedArtifactOnDeployment:
-          lambda.UntrustedArtifactOnDeployment.ENFORCE,
-      },
-    );
+    const codeSigningConfig = new lambda.CodeSigningConfig(this, 'CodeSigningConfig', {
+      signingProfiles: [signingProfile],
+      untrustedArtifactOnDeployment: lambda.UntrustedArtifactOnDeployment.ENFORCE,
+    });
 
     const metricsConstruct = new LambdaApiConstruct(this, 'Metrics', {
       developerId,

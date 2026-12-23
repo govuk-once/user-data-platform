@@ -24,15 +24,14 @@ const app = new App();
 const environment = app.node.tryGetContext('env') || 'dev';
 const isNotProd = environment !== GovUkOnceEnvironments.Prod;
 const isNotDev = environment !== GovUkOnceEnvironments.Dev;
-const isDev = environment == GovUkOnceEnvironments.Dev;
+const isDev = environment === GovUkOnceEnvironments.Dev;
 const isStageOrProd =
-  environment === GovUkOnceEnvironments.Prod ||
-  environment === GovUkOnceEnvironments.Stag;
-const developerId = process.env.DEVELOPER_ID!;
+  environment === GovUkOnceEnvironments.Prod || environment === GovUkOnceEnvironments.Stag;
+const developerId = process.env.DEVELOPER_ID;
 
 // AWS Env
-const account = process.env.CDK_DEFAULT_ACCOUNT!;
-const region = process.env.CDK_DEFAULT_REGION!;
+const account = process.env.CDK_DEFAULT_ACCOUNT;
+const region = process.env.CDK_DEFAULT_REGION;
 const deploymentRoleArn = process.env.CDK_DEPLOYMENT_ROLE_ARN;
 const stackPrefix = developerId ? `${developerId}-${environment}` : environment;
 const stackDescription = developerId ? ` for ${developerId}` : '';
@@ -54,8 +53,7 @@ const crossAccountPrincipals: string[] = (() => {
 
 // Setup
 const skipMainStack = app.node.tryGetContext('skipMainStack') === 'true';
-const skipMonitoringStack =
-  app.node.tryGetContext('skipMonitoringStack') === 'true';
+const skipMonitoringStack = app.node.tryGetContext('skipMonitoringStack') === 'true';
 
 // VPC Stack
 const vpcStack = new VpcStack(app, `${environment}-vpc`, {
@@ -79,20 +77,15 @@ if (!skipMainStack) {
   // the endpoint is only created with -c udpIdentifiersDsqlEndpoint=true.
   let udpIdentifiersStack;
   if (isDev) {
-    udpIdentifiersStack = new UdpIdentifiersStack(
-      app,
-      `${stackPrefix}-udp-identifiers`,
-      {
-        developerId,
-        environment,
-        stackPrefix,
-        env: awsEnv,
-        description: `udp_identifiers DSQL stack ${stackDescription}`,
-        createDsqlVpcEndpoint:
-          app.node.tryGetContext('udpIdentifiersDsqlEndpoint') === 'true',
-        signingProfile: vpcStack.lambdaSigningProfile,
-      },
-    );
+    udpIdentifiersStack = new UdpIdentifiersStack(app, `${stackPrefix}-udp-identifiers`, {
+      developerId,
+      environment,
+      stackPrefix,
+      env: awsEnv,
+      description: `udp_identifiers DSQL stack ${stackDescription}`,
+      createDsqlVpcEndpoint: app.node.tryGetContext('udpIdentifiersDsqlEndpoint') === 'true',
+      signingProfile: vpcStack.lambdaSigningProfile,
+    });
 
     udpIdentifiersStack.node.addDependency(vpcStack);
   }
@@ -229,10 +222,7 @@ if (!skipMainStack) {
 
   metricsStack.node.addDependency(mainStack);
 
-  GovUKTag.of(metricsStack)
-    .PII.FALSE()
-    .DataClassification.OFFICIAL()
-    .Exposure.INTERNAL();
+  GovUKTag.of(metricsStack).PII.FALSE().DataClassification.OFFICIAL().Exposure.INTERNAL();
 }
 
 // Monitoring

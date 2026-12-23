@@ -3,7 +3,7 @@ import { CfnOutput, Fn, Stack } from 'aws-cdk-lib';
 import * as s3 from 'aws-cdk-lib/aws-s3';
 import * as ec2 from 'aws-cdk-lib/aws-ec2';
 import * as logs from 'aws-cdk-lib/aws-logs';
-import * as kms from 'aws-cdk-lib/aws-kms';
+import type * as kms from 'aws-cdk-lib/aws-kms';
 import * as iam from 'aws-cdk-lib/aws-iam';
 import { Checkov } from '../checkov/checkov';
 
@@ -156,17 +156,12 @@ export class VpcConstruct extends Construct {
     });
 
     // VPC Security Group and Rules
-    this.vpcEndpointSecurityGroup = new ec2.SecurityGroup(
-      this,
-      'vpcEndpointSg',
-      {
-        vpc: this.vpc,
-        securityGroupName: `vpc-endpoint-sg-${this.environment}`,
-        description:
-          'Security Group for VPC endpoint - allows https from VPC CIDR',
-        allowAllOutbound: true,
-      },
-    );
+    this.vpcEndpointSecurityGroup = new ec2.SecurityGroup(this, 'vpcEndpointSg', {
+      vpc: this.vpc,
+      securityGroupName: `vpc-endpoint-sg-${this.environment}`,
+      description: 'Security Group for VPC endpoint - allows https from VPC CIDR',
+      allowAllOutbound: true,
+    });
 
     this.vpcEndpointSecurityGroup.addIngressRule(
       ec2.Peer.ipv4(this.vpc.vpcCidrBlock),
@@ -179,8 +174,7 @@ export class VpcConstruct extends Construct {
     this.lambdaSecurityGroup = new ec2.SecurityGroup(this, 'lambdaSg', {
       vpc: this.vpc,
       securityGroupName: `vpc-lambda-sg-${this.environment}`,
-      description:
-        'Security Group for lambda functions in VPC - outbound to VPC only',
+      description: 'Security Group for lambda functions in VPC - outbound to VPC only',
       allowAllOutbound: false,
     });
 
@@ -273,17 +267,14 @@ export class VpcConstruct extends Construct {
       },
     });
 
-    this.executeApiEndpoint = this.vpc.addInterfaceEndpoint(
-      'ExcecuteApiEndpoint',
-      {
-        service: ec2.InterfaceVpcEndpointAwsService.APIGATEWAY,
-        securityGroups: [this.vpcEndpointSecurityGroup],
-        privateDnsEnabled: true,
-        subnets: {
-          subnetType: ec2.SubnetType.PRIVATE_ISOLATED,
-        },
+    this.executeApiEndpoint = this.vpc.addInterfaceEndpoint('ExcecuteApiEndpoint', {
+      service: ec2.InterfaceVpcEndpointAwsService.APIGATEWAY,
+      securityGroups: [this.vpcEndpointSecurityGroup],
+      privateDnsEnabled: true,
+      subnets: {
+        subnetType: ec2.SubnetType.PRIVATE_ISOLATED,
       },
-    );
+    });
 
     this.cognitoEndpoint = this.vpc.addInterfaceEndpoint('CognitoIdpEndpoint', {
       service: ec2.InterfaceVpcEndpointAwsService.COGNITO_IDP,
@@ -294,29 +285,23 @@ export class VpcConstruct extends Construct {
       },
     });
 
-    this.cloudwatchEndpoint = this.vpc.addInterfaceEndpoint(
-      'CloudwatchEndpoint',
-      {
-        service: ec2.InterfaceVpcEndpointAwsService.CLOUDWATCH_LOGS,
-        securityGroups: [this.vpcEndpointSecurityGroup],
-        privateDnsEnabled: true,
-        subnets: {
-          subnetType: ec2.SubnetType.PRIVATE_ISOLATED,
-        },
+    this.cloudwatchEndpoint = this.vpc.addInterfaceEndpoint('CloudwatchEndpoint', {
+      service: ec2.InterfaceVpcEndpointAwsService.CLOUDWATCH_LOGS,
+      securityGroups: [this.vpcEndpointSecurityGroup],
+      privateDnsEnabled: true,
+      subnets: {
+        subnetType: ec2.SubnetType.PRIVATE_ISOLATED,
       },
-    );
+    });
 
-    this.codeBuildEndpoint = this.vpc.addInterfaceEndpoint(
-      'CodeBuildEndpoint',
-      {
-        service: ec2.InterfaceVpcEndpointAwsService.CODEBUILD,
-        securityGroups: [this.vpcEndpointSecurityGroup],
-        privateDnsEnabled: true,
-        subnets: {
-          subnetType: ec2.SubnetType.PRIVATE_ISOLATED,
-        },
+    this.codeBuildEndpoint = this.vpc.addInterfaceEndpoint('CodeBuildEndpoint', {
+      service: ec2.InterfaceVpcEndpointAwsService.CODEBUILD,
+      securityGroups: [this.vpcEndpointSecurityGroup],
+      privateDnsEnabled: true,
+      subnets: {
+        subnetType: ec2.SubnetType.PRIVATE_ISOLATED,
       },
-    );
+    });
 
     this.ecrApiEndpoint = this.vpc.addInterfaceEndpoint('EcrApiEndpoint', {
       service: ec2.InterfaceVpcEndpointAwsService.ECR,
@@ -327,17 +312,14 @@ export class VpcConstruct extends Construct {
       },
     });
 
-    this.secretsManagerEndpoint = this.vpc.addInterfaceEndpoint(
-      'SecretManagerEndpoint',
-      {
-        service: ec2.InterfaceVpcEndpointAwsService.SECRETS_MANAGER,
-        securityGroups: [this.vpcEndpointSecurityGroup],
-        privateDnsEnabled: true,
-        subnets: {
-          subnetType: ec2.SubnetType.PRIVATE_ISOLATED,
-        },
+    this.secretsManagerEndpoint = this.vpc.addInterfaceEndpoint('SecretManagerEndpoint', {
+      service: ec2.InterfaceVpcEndpointAwsService.SECRETS_MANAGER,
+      securityGroups: [this.vpcEndpointSecurityGroup],
+      privateDnsEnabled: true,
+      subnets: {
+        subnetType: ec2.SubnetType.PRIVATE_ISOLATED,
       },
-    );
+    });
 
     this.sqsEndpoint = this.vpc.addInterfaceEndpoint('SqsEnpoint', {
       service: ec2.InterfaceVpcEndpointAwsService.SQS,
@@ -412,17 +394,14 @@ export class VpcConstruct extends Construct {
       }),
     );
 
-    this.ecrDockerEndpoint = this.vpc.addInterfaceEndpoint(
-      'EcrDockerEndpoint',
-      {
-        service: ec2.InterfaceVpcEndpointAwsService.ECR_DOCKER,
-        securityGroups: [this.vpcEndpointSecurityGroup],
-        privateDnsEnabled: true,
-        subnets: {
-          subnetType: ec2.SubnetType.PRIVATE_ISOLATED,
-        },
+    this.ecrDockerEndpoint = this.vpc.addInterfaceEndpoint('EcrDockerEndpoint', {
+      service: ec2.InterfaceVpcEndpointAwsService.ECR_DOCKER,
+      securityGroups: [this.vpcEndpointSecurityGroup],
+      privateDnsEnabled: true,
+      subnets: {
+        subnetType: ec2.SubnetType.PRIVATE_ISOLATED,
       },
-    );
+    });
 
     this.stsEndpoint = this.vpc.addInterfaceEndpoint('StsEndpoint', {
       service: ec2.InterfaceVpcEndpointAwsService.STS,
@@ -434,17 +413,14 @@ export class VpcConstruct extends Construct {
     });
 
     // Lambdas read feature flags from AppConfig at runtime.
-    this.appConfigDataEndpoint = this.vpc.addInterfaceEndpoint(
-      'AppConfigDataEndpoint',
-      {
-        service: ec2.InterfaceVpcEndpointAwsService.APPCONFIGDATA,
-        securityGroups: [this.vpcEndpointSecurityGroup],
-        privateDnsEnabled: true,
-        subnets: {
-          subnetType: ec2.SubnetType.PRIVATE_ISOLATED,
-        },
+    this.appConfigDataEndpoint = this.vpc.addInterfaceEndpoint('AppConfigDataEndpoint', {
+      service: ec2.InterfaceVpcEndpointAwsService.APPCONFIGDATA,
+      securityGroups: [this.vpcEndpointSecurityGroup],
+      privateDnsEnabled: true,
+      subnets: {
+        subnetType: ec2.SubnetType.PRIVATE_ISOLATED,
       },
-    );
+    });
   }
 
   private setupPrivateIsolatedNacl() {
@@ -480,14 +456,10 @@ export class VpcConstruct extends Construct {
     });
 
     this.vpc.isolatedSubnets.forEach((subnet, index) => {
-      new ec2.SubnetNetworkAclAssociation(
-        this,
-        `IsolatedSubnetNaclAssoc${index}`,
-        {
-          subnet,
-          networkAcl: this.nacl,
-        },
-      );
+      new ec2.SubnetNetworkAclAssociation(this, `IsolatedSubnetNaclAssoc${index}`, {
+        subnet,
+        networkAcl: this.nacl,
+      });
     });
 
     this.setupUnusedSubnetsDenyAllNacl();
@@ -507,19 +479,17 @@ export class VpcConstruct extends Construct {
     });
 
     this.vpc.publicSubnets.forEach((subnet, index) => {
-      new ec2.SubnetNetworkAclAssociation(
-        this,
-        `PublicSubnetDenyAllNaclAssoc${index}`,
-        { subnet, networkAcl: denyAllNacl },
-      );
+      new ec2.SubnetNetworkAclAssociation(this, `PublicSubnetDenyAllNaclAssoc${index}`, {
+        subnet,
+        networkAcl: denyAllNacl,
+      });
     });
 
     this.vpc.privateSubnets.forEach((subnet, index) => {
-      new ec2.SubnetNetworkAclAssociation(
-        this,
-        `PrivateEgressSubnetDenyAllNaclAssoc${index}`,
-        { subnet, networkAcl: denyAllNacl },
-      );
+      new ec2.SubnetNetworkAclAssociation(this, `PrivateEgressSubnetDenyAllNaclAssoc${index}`, {
+        subnet,
+        networkAcl: denyAllNacl,
+      });
     });
   }
 
@@ -532,9 +502,7 @@ export class VpcConstruct extends Construct {
       enforceSSL: true,
       versioned: true, // Required for ObjectLock
       objectLockEnabled: true, // Immutable logs
-      objectLockDefaultRetention: getS3ObjectLockDefaultRetentionPeriod(
-        this.environment,
-      ),
+      objectLockDefaultRetention: getS3ObjectLockDefaultRetentionPeriod(this.environment),
       removalPolicy: getRemovalPolicy(this.environment),
     });
 
@@ -574,10 +542,7 @@ export class VpcConstruct extends Construct {
 
     // Until SOC is configured, keep an S3 copy in the local bucket.
     this.vpc.addFlowLog('FlowLogS3', {
-      destination: ec2.FlowLogDestination.toS3(
-        this.flowLogBucket,
-        'vpc-flow-logs/',
-      ),
+      destination: ec2.FlowLogDestination.toS3(this.flowLogBucket, 'vpc-flow-logs/'),
       trafficType: ec2.FlowLogTrafficType.ALL,
     });
   }

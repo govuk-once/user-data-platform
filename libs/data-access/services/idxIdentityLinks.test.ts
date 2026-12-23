@@ -5,10 +5,7 @@ import {
   MissingEnvironmentVariablesError,
   ZodValidationError,
 } from '@libs/utils';
-import {
-  createIdxIdentityLinks,
-  lazyIdxIdentityLinks,
-} from './idxIdentityLinks';
+import { createIdxIdentityLinks, lazyIdxIdentityLinks } from './idxIdentityLinks';
 
 const URN = 'urn:udp.gov.uk:token';
 
@@ -26,8 +23,7 @@ const setup = () => {
 };
 
 /** A transient failure: retried by withRetry. */
-const unavailable = () =>
-  new IdxRequestError('IDX returned 503', 'op', { statusCode: 503 });
+const unavailable = () => new IdxRequestError('IDX returned 503', 'op', { statusCode: 503 });
 
 describe('createIdxIdentityLinks', () => {
   describe('link (createIdentity)', () => {
@@ -75,9 +71,7 @@ describe('createIdxIdentityLinks', () => {
 
       await links.link({ ...input, accessToken: 'secret-token' });
 
-      expect(JSON.stringify(client.linkIdentifier.mock.calls)).not.toContain(
-        'secret-token',
-      );
+      expect(JSON.stringify(client.linkIdentifier.mock.calls)).not.toContain('secret-token');
     });
 
     it('404s, without linking, when the app user is not in IDX', async () => {
@@ -94,9 +88,9 @@ describe('createIdxIdentityLinks', () => {
     it('rejects an appId equal to the serviceId', async () => {
       const { client, links } = setup();
 
-      await expect(
-        links.link({ ...input, serviceId: '123' }),
-      ).rejects.toBeInstanceOf(IdentityLinkingInvalidIdentitesError);
+      await expect(links.link({ ...input, serviceId: '123' })).rejects.toBeInstanceOf(
+        IdentityLinkingInvalidIdentitesError,
+      );
       expect(client.exchangeIdentifier).not.toHaveBeenCalled();
     });
 
@@ -105,18 +99,16 @@ describe('createIdxIdentityLinks', () => {
       async (serviceName) => {
         const { client, links } = setup();
 
-        await expect(
-          links.link({ ...input, serviceName }),
-        ).rejects.toBeInstanceOf(ZodValidationError);
+        await expect(links.link({ ...input, serviceName })).rejects.toBeInstanceOf(
+          ZodValidationError,
+        );
         expect(client.linkIdentifier).not.toHaveBeenCalled();
       },
     );
 
     it('retries transient IDX failures on both calls', async () => {
       const { client, links, log } = setup();
-      client.exchangeIdentifier
-        .mockRejectedValueOnce(unavailable())
-        .mockResolvedValue(URN);
+      client.exchangeIdentifier.mockRejectedValueOnce(unavailable()).mockResolvedValue(URN);
       client.linkIdentifier
         .mockRejectedValueOnce(unavailable())
         .mockResolvedValue({ created: true });
@@ -180,9 +172,7 @@ describe('createIdxIdentityLinks', () => {
     it('404s for a reserved service without asking IDX', async () => {
       const { client, links } = setup();
 
-      await expect(links.read('udp', URN)).rejects.toBeInstanceOf(
-        IdentityRecordNotFoundError,
-      );
+      await expect(links.read('udp', URN)).rejects.toBeInstanceOf(IdentityRecordNotFoundError);
       expect(client.exchangeIdentifier).not.toHaveBeenCalled();
     });
   });
@@ -192,9 +182,10 @@ describe('createIdxIdentityLinks', () => {
       const { client, links } = setup();
       client.exchangeIdentifier.mockResolvedValue('123');
 
-      await expect(
-        links.exchange('exchange-service', 'ex-456', 'APP'),
-      ).resolves.toEqual({ serviceName: 'app', serviceId: '123' });
+      await expect(links.exchange('exchange-service', 'ex-456', 'APP')).resolves.toEqual({
+        serviceName: 'app',
+        serviceId: '123',
+      });
       expect(client.exchangeIdentifier).toHaveBeenCalledWith({
         service: 'exchange-service',
         serviceId: 'ex-456',
@@ -205,9 +196,7 @@ describe('createIdxIdentityLinks', () => {
     it('404s when there is no linked identity', async () => {
       const { links } = setup();
 
-      await expect(
-        links.exchange('exchange-service', 'unknown', 'app'),
-      ).rejects.toMatchObject({
+      await expect(links.exchange('exchange-service', 'unknown', 'app')).rejects.toMatchObject({
         name: 'IdentityNotFoundError',
         serviceName: 'app',
         serviceUserId: 'unknown',
@@ -219,22 +208,21 @@ describe('createIdxIdentityLinks', () => {
       async (requiredService) => {
         const { client, links } = setup();
 
-        await expect(
-          links.exchange('app', '123', requiredService),
-        ).rejects.toBeInstanceOf(IdentityRecordNotFoundError);
+        await expect(links.exchange('app', '123', requiredService)).rejects.toBeInstanceOf(
+          IdentityRecordNotFoundError,
+        );
         expect(client.exchangeIdentifier).not.toHaveBeenCalled();
       },
     );
 
     it('retries a transient failure', async () => {
       const { client, links } = setup();
-      client.exchangeIdentifier
-        .mockRejectedValueOnce(unavailable())
-        .mockResolvedValue('123');
+      client.exchangeIdentifier.mockRejectedValueOnce(unavailable()).mockResolvedValue('123');
 
-      await expect(
-        links.exchange('exchange-service', 'ex-456', 'app'),
-      ).resolves.toEqual({ serviceName: 'app', serviceId: '123' });
+      await expect(links.exchange('exchange-service', 'ex-456', 'app')).resolves.toEqual({
+        serviceName: 'app',
+        serviceId: '123',
+      });
     });
   });
 
@@ -312,18 +300,14 @@ describe('createIdxIdentityLinks', () => {
     it('404s for a reserved service without asking IDX', async () => {
       const { client, links } = setup();
 
-      await expect(links.unlink('udp', URN)).rejects.toBeInstanceOf(
-        IdentityRecordNotFoundError,
-      );
+      await expect(links.unlink('udp', URN)).rejects.toBeInstanceOf(IdentityRecordNotFoundError);
       expect(client.exchangeIdentifier).not.toHaveBeenCalled();
     });
 
     it('retries a transient unlink failure', async () => {
       const { client, links } = setup();
       client.exchangeIdentifier.mockResolvedValue('123');
-      client.unlinkIdentifier
-        .mockRejectedValueOnce(unavailable())
-        .mockResolvedValue(undefined);
+      client.unlinkIdentifier.mockRejectedValueOnce(unavailable()).mockResolvedValue(undefined);
 
       await links.unlink('service2', '321');
 

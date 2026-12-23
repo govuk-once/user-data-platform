@@ -2,6 +2,7 @@ import middy from '@middy/core';
 import httpResponseSerializer from '@middy/http-response-serializer';
 import type { APIGatewayProxyEventV2 } from 'aws-lambda';
 import { ServiceFactory } from '@libs/data-access';
+import type { LinkedServicesResponse } from '@libs/utils';
 import {
   getTracer,
   captureLambdaHandler,
@@ -10,17 +11,12 @@ import {
   responseSanitiser,
   udpErrorHandling,
   zodValidator,
-  LinkedServicesResponse,
   requireEnvVars,
 } from '@libs/utils';
 
-const { TABLE_NAME, IDENTITY_TABLE_NAME } = requireEnvVars(
-  'TABLE_NAME',
-  'IDENTITY_TABLE_NAME',
-);
+const { TABLE_NAME, IDENTITY_TABLE_NAME } = requireEnvVars('TABLE_NAME', 'IDENTITY_TABLE_NAME');
 
-const { STACK: stack, SERVICE_NAME: serviceName = 'udpGetAllLinkedService' } =
-  process.env;
+const { STACK: stack, SERVICE_NAME: serviceName = 'udpGetAllLinkedService' } = process.env;
 
 const tracer = getTracer({ serviceName });
 const logger = getLogger({
@@ -40,10 +36,7 @@ const factory = new ServiceFactory({
 export const lambdaHandler = async (event: APIGatewayProxyEventV2) => {
   const linkedServices = await factory
     .getService('identity')
-    .getAllLinkedServices(
-      event.pathParameters.serviceName,
-      event.pathParameters.identifier,
-    );
+    .getAllLinkedServices(event.pathParameters.serviceName, event.pathParameters.identifier);
 
   return {
     statusCode: 200,

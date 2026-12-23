@@ -1,12 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { APIGatewayProxyEventV2, Context } from 'aws-lambda';
-import {
-  DeleteCommand,
-  DynamoDBDocumentClient,
-  QueryCommand,
-} from '@aws-sdk/lib-dynamodb';
+import type { APIGatewayProxyEventV2, Context } from 'aws-lambda';
+import { DeleteCommand, DynamoDBDocumentClient, QueryCommand } from '@aws-sdk/lib-dynamodb';
 import { mockClient } from 'aws-sdk-client-mock';
-import { IdentityRecordEntity } from 'libs/data-access/types/Entity';
+import type { IdentityRecordEntity } from 'libs/data-access/types/Entity';
 import { handler } from './handler';
 import { buildDeterministicPairwiseUrn } from '@libs/data-access';
 
@@ -28,7 +24,7 @@ const idxMocks = vi.hoisted(() => {
 });
 
 vi.mock('@libs/utils', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@libs/utils')>()),
+  ...(await importOriginal<object>()),
   isFeatureEnabled: idxMocks.isFeatureEnabled,
 }));
 
@@ -58,8 +54,7 @@ describe('deleteDataLambda handler', () => {
     callbackWaitsForEmptyEventLoop: true,
     functionName: 'getDataLambda',
     functionVersion: '1',
-    invokedFunctionArn:
-      'arn:aws:lambda:us-east-1:123456789012:function:deleteDataLambda',
+    invokedFunctionArn: 'arn:aws:lambda:us-east-1:123456789012:function:deleteDataLambda',
     memoryLimitInMB: '128',
     awsRequestId: 'test-request-id',
     logGroupName: '/aws/lambda/deleteDataLambda',
@@ -134,10 +129,7 @@ describe('deleteDataLambda handler', () => {
     });
 
     it('should return 400 when required header is invalid', async () => {
-      const event = createEvent(
-        { 'requesting-service-user-id': 123 },
-        { resourcePath: 'topics' },
-      );
+      const event = createEvent({ 'requesting-service-user-id': 123 }, { resourcePath: 'topics' });
 
       const result = await handler(event, mockContext);
 
@@ -232,8 +224,7 @@ describe('deleteDataLambda handler', () => {
       expect(JSON.parse(result.body)).toMatchObject({
         errorCode: 404,
         errorType: 'DATA_NOT_FOUND',
-        errorMessage:
-          'Resource not found on path topics: for identity app#app123',
+        errorMessage: 'Resource not found on path topics: for identity app#app123',
         serviceName: mockResolvedIdentity.serviceName,
         serviceUserId: mockAppId,
         resourcePath: 'topics',
@@ -245,9 +236,7 @@ describe('deleteDataLambda handler', () => {
     beforeEach(() => {
       idxMocks.isFeatureEnabled.mockResolvedValue(true);
       idxMocks.getSecret.mockResolvedValue(urnSecrets);
-      idxMocks.exchange.mockResolvedValue(
-        buildDeterministicPairwiseUrn(idxUdpId, urnSecrets),
-      );
+      idxMocks.exchange.mockResolvedValue(buildDeterministicPairwiseUrn(idxUdpId, urnSecrets));
     });
 
     afterEach(() => {
@@ -259,18 +248,13 @@ describe('deleteDataLambda handler', () => {
       dynamoMock.on(DeleteCommand).resolves({});
 
       const response = await handler(
-        createEvent(
-          { 'requesting-service-user-id': mockAppId },
-          { resourcePath: 'topics' },
-        ),
+        createEvent({ 'requesting-service-user-id': mockAppId }, { resourcePath: 'topics' }),
         mockContext,
       );
 
       expect(response.statusCode).toBe(200);
       expect(dynamoMock.commandCalls(QueryCommand)).toHaveLength(0);
-      expect(
-        dynamoMock.commandCalls(DeleteCommand)[0].args[0].input.Key,
-      ).toEqual({
+      expect(dynamoMock.commandCalls(DeleteCommand)[0].args[0].input.Key).toEqual({
         pk: idxUdpId,
         sk: 'topics',
       });
@@ -279,9 +263,7 @@ describe('deleteDataLambda handler', () => {
     it('returns 200 when a retried delete finds the record already gone', async () => {
       dynamoMock
         .on(DeleteCommand)
-        .rejectsOnce(
-          Object.assign(new Error('timeout'), { name: 'TimeoutError' }),
-        )
+        .rejectsOnce(Object.assign(new Error('timeout'), { name: 'TimeoutError' }))
         .rejects(
           Object.assign(new Error('gone'), {
             name: 'ConditionalCheckFailedException',
@@ -289,10 +271,7 @@ describe('deleteDataLambda handler', () => {
         );
 
       const response = await handler(
-        createEvent(
-          { 'requesting-service-user-id': mockAppId },
-          { resourcePath: 'topics' },
-        ),
+        createEvent({ 'requesting-service-user-id': mockAppId }, { resourcePath: 'topics' }),
         mockContext,
       );
 
@@ -308,10 +287,7 @@ describe('deleteDataLambda handler', () => {
       );
 
       const response = await handler(
-        createEvent(
-          { 'requesting-service-user-id': mockAppId },
-          { resourcePath: 'topics' },
-        ),
+        createEvent({ 'requesting-service-user-id': mockAppId }, { resourcePath: 'topics' }),
         mockContext,
       );
 
@@ -322,10 +298,7 @@ describe('deleteDataLambda handler', () => {
       idxMocks.exchange.mockResolvedValue(undefined);
 
       const response = await handler(
-        createEvent(
-          { 'requesting-service-user-id': mockAppId },
-          { resourcePath: 'topics' },
-        ),
+        createEvent({ 'requesting-service-user-id': mockAppId }, { resourcePath: 'topics' }),
         mockContext,
       );
 

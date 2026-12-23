@@ -30,9 +30,7 @@ export class DsqlConnection {
 
   constructor(
     private readonly config: DsqlConfig,
-    private readonly createClient: (
-      config: DsqlConfig,
-    ) => Promise<Client> = connect,
+    private readonly createClient: (config: DsqlConfig) => Promise<Client> = connect,
   ) {}
 
   query<R extends object = Record<string, unknown>>(

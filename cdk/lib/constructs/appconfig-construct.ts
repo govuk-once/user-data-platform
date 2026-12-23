@@ -49,9 +49,7 @@ export class AppConfigConstruct extends Construct {
       featureFlags,
     } = props;
 
-    const appName = developerId
-      ? `${developerId}-${applicationName}`
-      : applicationName;
+    const appName = developerId ? `${developerId}-${applicationName}` : applicationName;
 
     this.application = new appconfig.CfnApplication(this, 'Application', {
       name: appName,
@@ -64,41 +62,34 @@ export class AppConfigConstruct extends Construct {
       description: `AppConfig environment for ${environment}`,
     });
 
-    this.configurationProfile = new appconfig.CfnConfigurationProfile(
-      this,
-      'FeatureFlagsProfile',
-      {
-        applicationId: this.application.ref,
-        locationUri: 'hosted',
-        name: configurationProfileName,
-        type: 'AWS.AppConfig.FeatureFlags',
-      },
-    );
+    this.configurationProfile = new appconfig.CfnConfigurationProfile(this, 'FeatureFlagsProfile', {
+      applicationId: this.application.ref,
+      locationUri: 'hosted',
+      name: configurationProfileName,
+      type: 'AWS.AppConfig.FeatureFlags',
+    });
 
-    this.hostedConfigurationVersion =
-      new appconfig.CfnHostedConfigurationVersion(this, 'FeatureFlagsVersion', {
+    this.hostedConfigurationVersion = new appconfig.CfnHostedConfigurationVersion(
+      this,
+      'FeatureFlagsVersion',
+      {
         applicationId: this.application.ref,
         configurationProfileId: this.configurationProfile.ref,
         content: JSON.stringify(featureFlags, null, 2),
         contentType: 'application/json',
         description: `Feature flags for ${environment}`,
-      });
-
-    this.deploymentStrategy = new appconfig.CfnDeploymentStrategy(
-      this,
-      'DeploymentStrategy',
-      {
-        name: developerId
-          ? `${developerId}-${deploymentStrategyName}`
-          : deploymentStrategyName,
-        description: 'Immediate feature flag rollout',
-        deploymentDurationInMinutes: 1,
-        growthFactor: 100,
-        growthType: 'LINEAR',
-        finalBakeTimeInMinutes: 1,
-        replicateTo: 'NONE',
       },
     );
+
+    this.deploymentStrategy = new appconfig.CfnDeploymentStrategy(this, 'DeploymentStrategy', {
+      name: developerId ? `${developerId}-${deploymentStrategyName}` : deploymentStrategyName,
+      description: 'Immediate feature flag rollout',
+      deploymentDurationInMinutes: 1,
+      growthFactor: 100,
+      growthType: 'LINEAR',
+      finalBakeTimeInMinutes: 1,
+      replicateTo: 'NONE',
+    });
 
     this.deployment = new appconfig.CfnDeployment(this, 'Deployment', {
       applicationId: this.application.ref,

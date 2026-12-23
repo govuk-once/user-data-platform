@@ -1,7 +1,8 @@
 import { Given, Then, When } from '@cucumber/cucumber';
 import { ApiClient } from 'src/helpers/api-client';
-import { ConsumerConfig, getConsumerConfig } from 'src/helpers/secrets-manager';
-import { CustomWorld } from 'src/helpers/world';
+import type { ConsumerConfig } from 'src/helpers/secrets-manager';
+import { getConsumerConfig } from 'src/helpers/secrets-manager';
+import type { CustomWorld } from 'src/helpers/world';
 import { expect } from 'vitest';
 
 let consumerConfig: ConsumerConfig | null = null;
@@ -16,34 +17,28 @@ Given('the consumer secret is available', async function () {
   expect(consumerConfig).not.toBeNull();
 });
 
-Then(
-  'the consumer config should contain {string}',
-  async function (fieldName: string) {
-    if (!consumerConfig) {
-      throw new Error('consumer config not loaded');
-    }
+Then('the consumer config should contain {string}', async function (fieldName: string) {
+  if (!consumerConfig) {
+    throw new Error('consumer config not loaded');
+  }
 
-    const value = consumerConfig[fieldName as keyof ConsumerConfig];
-    expect(value).toBeDefined();
-    expect(value).not.toBeNull();
-    expect(value).not.toEqual('');
-  },
-);
+  const value = consumerConfig[fieldName as keyof ConsumerConfig];
+  expect(value).toBeDefined();
+  expect(value).not.toBeNull();
+  expect(value).not.toEqual('');
+});
 
-When(
-  'I create and API client using the consumer config credentials',
-  async function () {
-    if (!consumerConfig) {
-      consumerConfig = await getConsumerConfig();
-    }
+When('I create and API client using the consumer config credentials', async function () {
+  if (!consumerConfig) {
+    consumerConfig = await getConsumerConfig();
+  }
 
-    this.api = new ApiClient(
-      consumerConfig.apiUrl,
-      consumerConfig.consumerRoleArn,
-      consumerConfig.externalId,
-    );
-  },
-);
+  this.api = new ApiClient(
+    consumerConfig.apiUrl,
+    consumerConfig.consumerRoleArn,
+    consumerConfig.externalId,
+  );
+});
 
 When(
   'I send a get to {string} using consumer credentials',

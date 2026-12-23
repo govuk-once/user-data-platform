@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { APIGatewayProxyEventV2, Context } from 'aws-lambda';
+import type { APIGatewayProxyEventV2, Context } from 'aws-lambda';
 
 import {
   DynamoDBDocumentClient,
@@ -8,7 +8,7 @@ import {
   QueryCommand,
 } from '@aws-sdk/lib-dynamodb';
 import { mockClient } from 'aws-sdk-client-mock';
-import { IdentityRecordEntity } from 'libs/data-access/types/Entity';
+import type { IdentityRecordEntity } from 'libs/data-access/types/Entity';
 import { handler } from './handler';
 import { buildDeterministicPairwiseUrn } from '@libs/data-access';
 
@@ -30,7 +30,7 @@ const idxMocks = vi.hoisted(() => {
 });
 
 vi.mock('@libs/utils', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@libs/utils')>()),
+  ...(await importOriginal<object>()),
   isFeatureEnabled: idxMocks.isFeatureEnabled,
 }));
 
@@ -74,8 +74,7 @@ describe('postDataLambda handler', () => {
     callbackWaitsForEmptyEventLoop: true,
     functionName: 'postDataLambda',
     functionVersion: '1',
-    invokedFunctionArn:
-      'arn:aws:lambda:us-east-1:123456789012:function:postDataLambda',
+    invokedFunctionArn: 'arn:aws:lambda:us-east-1:123456789012:function:postDataLambda',
     memoryLimitInMB: '128',
     awsRequestId: 'test-request-id',
     logGroupName: '/aws/lambda/postDataLambda',
@@ -91,11 +90,7 @@ describe('postDataLambda handler', () => {
     vi.clearAllMocks();
   });
 
-  const createEvent = (
-    headers,
-    pathParameters,
-    body,
-  ): APIGatewayProxyEventV2 => ({
+  const createEvent = (headers, pathParameters, body): APIGatewayProxyEventV2 => ({
     headers: {
       'requesting-service': mockAppService,
       'requested-at': new Date().toISOString(),
@@ -377,9 +372,7 @@ describe('postDataLambda handler', () => {
     beforeEach(() => {
       idxMocks.isFeatureEnabled.mockResolvedValue(true);
       idxMocks.getSecret.mockResolvedValue(urnSecrets);
-      idxMocks.exchange.mockResolvedValue(
-        buildDeterministicPairwiseUrn(idxUdpId, urnSecrets),
-      );
+      idxMocks.exchange.mockResolvedValue(buildDeterministicPairwiseUrn(idxUdpId, urnSecrets));
     });
 
     afterEach(() => {
@@ -402,9 +395,7 @@ describe('postDataLambda handler', () => {
 
       expect(response.statusCode).toBe(200);
       expect(dynamoMock.commandCalls(QueryCommand)).toHaveLength(0);
-      expect(
-        dynamoMock.commandCalls(PutCommand)[0].args[0].input.Item,
-      ).toMatchObject({
+      expect(dynamoMock.commandCalls(PutCommand)[0].args[0].input.Item).toMatchObject({
         pk: idxUdpId,
         sk: 'topics',
       });
@@ -445,9 +436,7 @@ describe('postDataLambda handler', () => {
       dynamoMock.on(GetCommand).resolvesOnce({}).resolves({ Item: stored });
       dynamoMock
         .on(PutCommand)
-        .rejectsOnce(
-          Object.assign(new Error('timeout'), { name: 'TimeoutError' }),
-        );
+        .rejectsOnce(Object.assign(new Error('timeout'), { name: 'TimeoutError' }));
 
       const response = await handler(
         createEvent(

@@ -1,7 +1,7 @@
 import { Construct } from 'constructs';
 import * as wafv2 from 'aws-cdk-lib/aws-wafv2';
 import * as logs from 'aws-cdk-lib/aws-logs';
-import * as kms from 'aws-cdk-lib/aws-kms';
+import type * as kms from 'aws-cdk-lib/aws-kms';
 import { getRemovalPolicy } from 'cdk/constants/environment';
 import { GovUKTag } from '@govuk-connect/tag';
 
@@ -50,9 +50,7 @@ export class WafConstruct extends Construct {
       kmsKey,
     } = props;
 
-    const resourcePrefix = developerId
-      ? `${developerId}-${namePrefix}`
-      : namePrefix;
+    const resourcePrefix = developerId ? `${developerId}-${namePrefix}` : namePrefix;
 
     const webAclName = `${resourcePrefix}-waf-${environment}`;
 
@@ -82,8 +80,7 @@ export class WafConstruct extends Construct {
       rules.push({
         name: 'AWSManagedRulesSQLiRuleSet',
         priority: priority++,
-        overrideAction:
-          sqlInjectionRule.action === 'block' ? { none: {} } : { count: {} },
+        overrideAction: sqlInjectionRule.action === 'block' ? { none: {} } : { count: {} },
         statement: {
           managedRuleGroupStatement: {
             vendorName: 'AWS',
@@ -102,8 +99,7 @@ export class WafConstruct extends Construct {
       rules.push({
         name: 'AWSManagedRulesCommonRuleSet',
         priority: priority++,
-        overrideAction:
-          commonRuleSet.action === 'block' ? { none: {} } : { count: {} },
+        overrideAction: commonRuleSet.action === 'block' ? { none: {} } : { count: {} },
         statement: {
           managedRuleGroupStatement: {
             vendorName: 'AWS',
@@ -122,10 +118,7 @@ export class WafConstruct extends Construct {
       rules.push({
         name: 'AWSManagedRulesKnownBadInputsRuleSet',
         priority: priority++,
-        overrideAction:
-          knownBadInputRuleSet.action === 'block'
-            ? { none: {} }
-            : { count: {} },
+        overrideAction: knownBadInputRuleSet.action === 'block' ? { none: {} } : { count: {} },
         statement: {
           managedRuleGroupStatement: {
             vendorName: 'AWS',
@@ -152,9 +145,7 @@ export class WafConstruct extends Construct {
         sampledRequestsEnabled: true,
       },
     });
-    GovUKTag.of(this.webAcl)
-      .DataClassification.OFFICIAL_SENSITIVE()
-      .Exposure.PERIMETER();
+    GovUKTag.of(this.webAcl).DataClassification.OFFICIAL_SENSITIVE().Exposure.PERIMETER();
 
     new wafv2.CfnWebACLAssociation(this, 'WebAclAssociation', {
       resourceArn: apiGatewayStageArn,

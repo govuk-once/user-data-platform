@@ -1,0 +1,81 @@
+{
+  "stacks": {
+    "dev-vpc": {
+      "dependencies": [],
+      "terminationProtection": false
+    },
+    "dev-macie": {
+      "dependencies": [],
+      "terminationProtection": false
+    },
+    "dev-udp-identifiers": {
+      "dependencies": [
+        "dev-vpc"
+      ],
+      "terminationProtection": false
+    },
+    "dev-main": {
+      "dependencies": [
+        "dev-udp-identifiers",
+        "dev-vpc"
+      ],
+      "terminationProtection": false
+    },
+    "dev-sar": {
+      "dependencies": [
+        "dev-main",
+        "dev-vpc"
+      ],
+      "terminationProtection": false
+    },
+    "dev-dvla-pilot": {
+      "dependencies": [
+        "dev-main",
+        "dev-vpc"
+      ],
+      "terminationProtection": false
+    },
+    "dev-live-schema": {
+      "dependencies": [
+        "dev-main",
+        "dev-vpc"
+      ],
+      "terminationProtection": false
+    },
+    "dev-e2e": {
+      "dependencies": [
+        "dev-main",
+        "dev-vpc"
+      ],
+      "terminationProtection": false
+    },
+    "dev-perf": {
+      "dependencies": [
+        "dev-e2e",
+        "dev-main",
+        "dev-vpc"
+      ],
+      "terminationProtection": false
+    },
+    "dev-metrics": {
+      "dependencies": [
+        "dev-main",
+        "dev-vpc"
+      ],
+      "terminationProtection": false
+    },
+    "dev-monitoring": {
+      "dependencies": [],
+      "terminationProtection": false
+    }
+  },
+  "missing": [
+    "availability-zones:account=123456789012:region=eu-west-2",
+    "ssm:account=123456789012:parameterName=/development/udp-param/udp/externalConsumers:region=eu-west-2",
+    "ssm:account=123456789012:parameterName=/development/udp-param/udp/idx:region=eu-west-2",
+    "ssm:account=123456789012:parameterName=/development/udp-param/udp/monitoring:region=eu-west-2",
+    "ssm:account=123456789012:parameterName=/development/udp-param/udp/release:region=eu-west-2",
+    "ssm:account=123456789012:parameterName=/development/udp-param/udp/socVpcFlowLogs:region=eu-west-2",
+    "vpc-provider:account=123456789012:filter.tag:Name=udp-api-vpc-dev:filter.tag:aws:cloudformation:stack-name=dev-vpc:region=eu-west-2:returnAsymmetricSubnets=true"
+  ]
+}

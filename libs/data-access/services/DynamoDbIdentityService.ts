@@ -1,18 +1,14 @@
-import {
-  DeleteCommand,
-  DynamoDBDocumentClient,
-  PutCommand,
-  QueryCommand,
-} from '@aws-sdk/lib-dynamodb';
+import type { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
+import { DeleteCommand, PutCommand, QueryCommand } from '@aws-sdk/lib-dynamodb';
 import { DescribeTableCommand } from '@aws-sdk/client-dynamodb';
+import type { Logger } from '@libs/utils';
 import {
   IdentityLinkingInvalidIdentitesError,
   IdentityRecordNotFoundError,
-  Logger,
   UDP_ERROR_TYPES,
 } from '@libs/utils';
 import { v4 as uuidv4 } from 'uuid';
-import {
+import type {
   CreateUserInput,
   CreateUserResult,
   EncryptionConfig,
@@ -147,11 +143,7 @@ export class DynamoDBIdentityService {
     return deletedCount;
   }
 
-  public async getLinkedIdentity(
-    serviceName: string,
-    serviceId: string,
-    requiredService: string,
-  ) {
+  public async getLinkedIdentity(serviceName: string, serviceId: string, requiredService: string) {
     const identity = await this.getByServiceId(serviceName, serviceId);
     const linked = await this.queryLinked(identity.udpId, requiredService);
 
@@ -174,12 +166,10 @@ export class DynamoDBIdentityService {
     const identity = await this.getByServiceId(serviceName, serviceId);
     const identities = await this.queryBySk(identity.udpId);
     const linkedServices = identities
-      .filter(
-        (identity) => !identity.ttl || identity.ttl >= this.getCurrentTTL(),
-      )
-      .map((identity) => ({
-        serviceName: identity.serviceName,
-        ...(identity.ttl !== undefined && { ttl: identity.ttl }),
+      .filter((linked) => !linked.ttl || linked.ttl >= this.getCurrentTTL())
+      .map((linked) => ({
+        serviceName: linked.serviceName,
+        ...(linked.ttl !== undefined && { ttl: linked.ttl }),
       }));
 
     if (linkedServices.length === 0) {

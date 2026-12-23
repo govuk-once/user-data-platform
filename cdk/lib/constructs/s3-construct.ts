@@ -1,7 +1,7 @@
 import { Construct } from 'constructs';
 import { Duration, RemovalPolicy } from 'aws-cdk-lib';
 import * as s3 from 'aws-cdk-lib/aws-s3';
-import * as kms from 'aws-cdk-lib/aws-kms';
+import type * as kms from 'aws-cdk-lib/aws-kms';
 import * as iam from 'aws-cdk-lib/aws-iam';
 
 import { getRemovalPolicy } from 'cdk/constants/environment';
@@ -26,14 +26,7 @@ export class S3Construct extends Construct {
   constructor(scope: Construct, id: string, props: S3ConstructProps) {
     super(scope, id);
 
-    const {
-      developerId,
-      environment,
-      bucketName,
-      kmsKey,
-      vpcId,
-      deploymentRoleArn,
-    } = props;
+    const { developerId, environment, bucketName, kmsKey, vpcId, deploymentRoleArn } = props;
 
     const fullBucketName = developerId
       ? `${developerId}-${bucketName}-${environment}`
@@ -67,8 +60,7 @@ export class S3Construct extends Construct {
       enforceSSL: true,
       versioned: true,
       blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
-      removalPolicy:
-        environment === 'dev' ? RemovalPolicy.DESTROY : RemovalPolicy.RETAIN,
+      removalPolicy: environment === 'dev' ? RemovalPolicy.DESTROY : RemovalPolicy.RETAIN,
       autoDeleteObjects: enableAutoDelete,
       serverAccessLogsBucket: accessLogsBucket,
       serverAccessLogsPrefix: 'access-logs/',

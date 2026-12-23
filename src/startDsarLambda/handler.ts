@@ -14,7 +14,7 @@ import {
 import { SendMessageCommand, SQSClient } from '@aws-sdk/client-sqs';
 
 import { v4 as uuidv4 } from 'uuid';
-import { StartDsarResponse } from 'libs/utils/schemas/endpoints/sar-dsar/dsar';
+import type { StartDsarResponse } from 'libs/utils/schemas/endpoints/sar-dsar/dsar';
 
 const { QUEUE_URL } = requireEnvVars('QUEUE_URL');
 

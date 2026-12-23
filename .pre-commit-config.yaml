@@ -18,6 +18,7 @@ repos:
         args: [--unsafe]
       - id: check-json
         name: Check JSON
+        exclude: ^\.oxlintrc\.json$ # JSON with comments
       - id: check-added-large-files
         name: Check Added Large Files
       - id: check-merge-conflict
@@ -47,6 +48,8 @@ repos:
             'e2e/src/features/sar.feature',
             '--exclude-files',
             'cdk/lib/gov-uk-tag/tag/data-classification.tag.ts',
+            '--exclude-files',
+            '^cdk/test/__snapshots__/',
           ]
 
   - repo: local

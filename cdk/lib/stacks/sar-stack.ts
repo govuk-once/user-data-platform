@@ -1,16 +1,18 @@
-import { Construct } from 'constructs';
-import { Stack, StackProps, Tags } from 'aws-cdk-lib';
-import { Table } from 'aws-cdk-lib/aws-dynamodb';
-import { ISecurityGroup, IVpc } from 'aws-cdk-lib/aws-ec2';
-import { IKey } from 'aws-cdk-lib/aws-kms';
+import type { Construct } from 'constructs';
+import type { StackProps } from 'aws-cdk-lib';
+import { Stack, Tags } from 'aws-cdk-lib';
+import type { Table } from 'aws-cdk-lib/aws-dynamodb';
+import type { ISecurityGroup, IVpc } from 'aws-cdk-lib/aws-ec2';
+import type { IKey } from 'aws-cdk-lib/aws-kms';
 import { Queue, QueueEncryption } from 'aws-cdk-lib/aws-sqs';
 import { SqsEventSource } from 'aws-cdk-lib/aws-lambda-event-sources';
-import { Function } from 'aws-cdk-lib/aws-lambda';
-import { Bucket, EventType } from 'aws-cdk-lib/aws-s3';
+import type { Function } from 'aws-cdk-lib/aws-lambda';
+import type { Bucket } from 'aws-cdk-lib/aws-s3';
+import { EventType } from 'aws-cdk-lib/aws-s3';
 import { LambdaDestination } from 'aws-cdk-lib/aws-s3-notifications';
 
 import * as lambda from 'aws-cdk-lib/aws-lambda';
-import * as signer from 'aws-cdk-lib/aws-signer';
+import type * as signer from 'aws-cdk-lib/aws-signer';
 import { LambdaApiConstruct } from 'cdk/lib/constructs/lambda-construct';
 import { S3Construct } from 'cdk/lib/constructs/s3-construct';
 import { getLogRetentionPeriod } from 'cdk/constants/environment';
@@ -57,19 +59,12 @@ export class SarStack extends Stack {
       signingProfile,
     } = props;
 
-    const sarName = developerId
-      ? `${developerId}-sar-${environment}`
-      : `sar-${environment}`;
+    const sarName = developerId ? `${developerId}-sar-${environment}` : `sar-${environment}`;
 
-    const codeSigningConfig = new lambda.CodeSigningConfig(
-      this,
-      'CodeSigningConfig',
-      {
-        signingProfiles: [signingProfile],
-        untrustedArtifactOnDeployment:
-          lambda.UntrustedArtifactOnDeployment.ENFORCE,
-      },
-    );
+    const codeSigningConfig = new lambda.CodeSigningConfig(this, 'CodeSigningConfig', {
+      signingProfiles: [signingProfile],
+      untrustedArtifactOnDeployment: lambda.UntrustedArtifactOnDeployment.ENFORCE,
+    });
 
     const dsarDeleteDLQueue = new Queue(this, 'dsarDeleteDLQueue', {
       queueName: `${sarName}-delete-dl-queue`,
@@ -90,10 +85,7 @@ export class SarStack extends Stack {
         maxReceiveCount: 3,
       },
     });
-    GovUKTag.of(dsarDeleteQueue)
-      .PII.FALSE()
-      .DataClassification.OFFICIAL()
-      .Exposure.INTERNAL();
+    GovUKTag.of(dsarDeleteQueue).PII.FALSE().DataClassification.OFFICIAL().Exposure.INTERNAL();
 
     const dsarRequestLambda = new LambdaApiConstruct(this, 'dsarRequest', {
       developerId,
@@ -111,9 +103,7 @@ export class SarStack extends Stack {
       environmentVariables: {
         STACK: stackPrefix,
         SERVICE_NAME: 'dsarRequest',
-        ...(dynamoDbEndpointUrl
-          ? { DYNAMODB_ENDPOINT: dynamoDbEndpointUrl }
-          : {}),
+        ...(dynamoDbEndpointUrl ? { DYNAMODB_ENDPOINT: dynamoDbEndpointUrl } : {}),
       },
       vpc,
       securityGroups: lambdaSecurityGroups ? [lambdaSecurityGroups] : [],
@@ -129,9 +119,7 @@ export class SarStack extends Stack {
       .Exposure.INTERNAL();
 
     if (dsarQueue) {
-      dsarRequestLambda.function.addEventSource(
-        new SqsEventSource(dsarQueue, { batchSize: 1 }),
-      );
+      dsarRequestLambda.function.addEventSource(new SqsEventSource(dsarQueue, { batchSize: 1 }));
     }
 
     this.lambdas.push(dsarRequestLambda.function);
@@ -146,17 +134,11 @@ export class SarStack extends Stack {
       dynamoDBtable: table,
       dynamoDbActions: ['dynamodb:DeleteItem'],
       identityDbTable: identityTable,
-      identityDbActions: [
-        'dynamodb:DeleteItem',
-        'dynamodb:Query',
-        'dynamodb:GetItem',
-      ],
+      identityDbActions: ['dynamodb:DeleteItem', 'dynamodb:Query', 'dynamodb:GetItem'],
       environmentVariables: {
         STACK: stackPrefix,
         SERVICE_NAME: 'dsarRequest',
-        ...(dynamoDbEndpointUrl
-          ? { DYNAMODB_ENDPOINT: dynamoDbEndpointUrl }
-          : {}),
+        ...(dynamoDbEndpointUrl ? { DYNAMODB_ENDPOINT: dynamoDbEndpointUrl } : {}),
       },
       vpc,
       securityGroups: lambdaSecurityGroups ? [lambdaSecurityGroups] : [],
@@ -185,10 +167,7 @@ export class SarStack extends Stack {
       encryption: QueueEncryption.KMS,
       encryptionMasterKey: kmsKey,
     });
-    GovUKTag.of(sarDLQueue)
-      .PII.TRUE()
-      .DataClassification.OFFICIAL_SENSITIVE()
-      .Exposure.INTERNAL();
+    GovUKTag.of(sarDLQueue).PII.TRUE().DataClassification.OFFICIAL_SENSITIVE().Exposure.INTERNAL();
 
     // Create S3 bucket for SAR files
     const sarBucketConstruct = new S3Construct(this, 'sarBucket', {
@@ -227,9 +206,7 @@ export class SarStack extends Stack {
         SERVICE_NAME: 'createSarFile',
         BUCKET_NAME: this.sarBucket.bucketName,
         DLQ_URL: sarDLQueue.queueUrl,
-        ...(dynamoDbEndpointUrl
-          ? { DYNAMODB_ENDPOINT: dynamoDbEndpointUrl }
-          : {}),
+        ...(dynamoDbEndpointUrl ? { DYNAMODB_ENDPOINT: dynamoDbEndpointUrl } : {}),
       },
       vpc,
       securityGroups: lambdaSecurityGroups ? [lambdaSecurityGroups] : [],
@@ -245,9 +222,7 @@ export class SarStack extends Stack {
       .Exposure.INTERNAL();
 
     if (sarQueue) {
-      createSarFileLambda.function.addEventSource(
-        new SqsEventSource(sarQueue, { batchSize: 1 }),
-      );
+      createSarFileLambda.function.addEventSource(new SqsEventSource(sarQueue, { batchSize: 1 }));
     }
 
     // Grant S3 write permissions to the lambda
@@ -259,31 +234,25 @@ export class SarStack extends Stack {
     this.lambdas.push(createSarFileLambda.function);
 
     // Create Generate SAR Pre-signed URL lambda
-    const generateSarPresignedUrlLambda = new LambdaApiConstruct(
-      this,
-      'generateSarPresignedUrl',
-      {
-        developerId,
-        environment,
-        functionName: 'generateSarPresignedUrlLambda',
-        sourcePath: 'generateSarPresignedUrlLambda',
-        kmsKey,
-        dbKmsKey,
-        dynamoDBtable: table,
-        dynamoDbActions: ['dynamodb:PutItem'],
-        environmentVariables: {
-          STACK: stackPrefix,
-          SERVICE_NAME: 'generateSarPresignedUrl',
-          ...(dynamoDbEndpointUrl
-            ? { DYNAMODB_ENDPOINT: dynamoDbEndpointUrl }
-            : {}),
-        },
-        vpc,
-        securityGroups: lambdaSecurityGroups ? [lambdaSecurityGroups] : [],
-        logRetentionDays: getLogRetentionPeriod(environment),
-        codeSigningConfig,
+    const generateSarPresignedUrlLambda = new LambdaApiConstruct(this, 'generateSarPresignedUrl', {
+      developerId,
+      environment,
+      functionName: 'generateSarPresignedUrlLambda',
+      sourcePath: 'generateSarPresignedUrlLambda',
+      kmsKey,
+      dbKmsKey,
+      dynamoDBtable: table,
+      dynamoDbActions: ['dynamodb:PutItem'],
+      environmentVariables: {
+        STACK: stackPrefix,
+        SERVICE_NAME: 'generateSarPresignedUrl',
+        ...(dynamoDbEndpointUrl ? { DYNAMODB_ENDPOINT: dynamoDbEndpointUrl } : {}),
       },
-    );
+      vpc,
+      securityGroups: lambdaSecurityGroups ? [lambdaSecurityGroups] : [],
+      logRetentionDays: getLogRetentionPeriod(environment),
+      codeSigningConfig,
+    });
     GovUKTag.of(generateSarPresignedUrlLambda)
       // generateSarPresignedUrl/Function
       // generateSarPresignedUrl/Function/ServiceRole

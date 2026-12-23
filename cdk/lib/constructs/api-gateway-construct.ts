@@ -4,12 +4,9 @@ import * as apigateway from 'aws-cdk-lib/aws-apigateway';
 import * as logs from 'aws-cdk-lib/aws-logs';
 import * as iam from 'aws-cdk-lib/aws-iam';
 import * as ec2 from 'aws-cdk-lib/aws-ec2';
-import * as kms from 'aws-cdk-lib/aws-kms';
+import type * as kms from 'aws-cdk-lib/aws-kms';
 
-import {
-  getLogRetentionPeriod,
-  getRemovalPolicy,
-} from 'cdk/constants/environment';
+import { getLogRetentionPeriod, getRemovalPolicy } from 'cdk/constants/environment';
 import { Checkov } from 'cdk/lib/checkov/checkov';
 import { GovUKTag } from '@govuk-connect/tag';
 
@@ -28,8 +25,7 @@ export interface ApiGatewayConstructProps {
   readonly cacheClusterSize?: string;
 }
 
-const role =
-  'service-role/AmazonApiGatewayPushToCloudwatchLogs'; /* pragma: allowlist-secret */
+const role = 'service-role/AmazonApiGatewayPushToCloudwatchLogs'; /* pragma: allowlist-secret */
 
 export class ApiGatewayConstruct extends Construct {
   public readonly api: apigateway.RestApi;
@@ -108,14 +104,10 @@ export class ApiGatewayConstruct extends Construct {
 
     const vpcEndpoints = ownVpcEndpointId
       ? [
-          ec2.InterfaceVpcEndpoint.fromInterfaceVpcEndpointAttributes(
-            this,
-            `VpcEndpoint`,
-            {
-              vpcEndpointId: ownVpcEndpointId,
-              port: 443,
-            },
-          ),
+          ec2.InterfaceVpcEndpoint.fromInterfaceVpcEndpointAttributes(this, `VpcEndpoint`, {
+            vpcEndpointId: ownVpcEndpointId,
+            port: 443,
+          }),
         ]
       : [];
 
@@ -184,15 +176,10 @@ export class ApiGatewayConstruct extends Construct {
     const logRetentionRole = new iam.Role(this, 'ExecutionLogsRetentionRole', {
       assumedBy: new iam.ServicePrincipal('lambda.amazonaws.com'),
       managedPolicies: [
-        iam.ManagedPolicy.fromAwsManagedPolicyName(
-          'service-role/AWSLambdaBasicExecutionRole',
-        ),
+        iam.ManagedPolicy.fromAwsManagedPolicyName('service-role/AWSLambdaBasicExecutionRole'),
       ],
     });
-    GovUKTag.of(logRetentionRole)
-      .DataClassification.OFFICIAL()
-      .PII.FALSE()
-      .Exposure.ISOLATED();
+    GovUKTag.of(logRetentionRole).DataClassification.OFFICIAL().PII.FALSE().Exposure.ISOLATED();
 
     new logs.LogRetention(this, 'ExecutionLogsRetention', {
       logGroupName: `API-Gateway-Execution-Logs_${this.api.restApiId}/${environment}`,
@@ -201,10 +188,7 @@ export class ApiGatewayConstruct extends Construct {
       role: logRetentionRole,
     });
 
-    GovUKTag.of(this.api)
-      .DataClassification.OFFICIAL_SENSITIVE()
-      .PII.TRUE()
-      .Exposure.INTERNAL();
+    GovUKTag.of(this.api).DataClassification.OFFICIAL_SENSITIVE().PII.TRUE().Exposure.INTERNAL();
 
     this.applyCheckovSuppressions(props);
 

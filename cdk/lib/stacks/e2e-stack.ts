@@ -1,18 +1,12 @@
-import { CfnOutput, Duration, Stack, StackProps } from 'aws-cdk-lib';
-import { ISecurityGroup, IVpc } from 'aws-cdk-lib/aws-ec2';
-import { Construct } from 'constructs';
-import { ISecret } from 'aws-cdk-lib/aws-secretsmanager';
-import { IRole } from 'aws-cdk-lib/aws-iam';
-import {
-  BlockPublicAccess,
-  Bucket,
-  BucketEncryption,
-} from 'aws-cdk-lib/aws-s3';
+import type { StackProps } from 'aws-cdk-lib';
+import { CfnOutput, Duration, Stack } from 'aws-cdk-lib';
+import type { ISecurityGroup, IVpc } from 'aws-cdk-lib/aws-ec2';
+import type { Construct } from 'constructs';
+import type { ISecret } from 'aws-cdk-lib/aws-secretsmanager';
+import type { IRole } from 'aws-cdk-lib/aws-iam';
+import { BlockPublicAccess, Bucket, BucketEncryption } from 'aws-cdk-lib/aws-s3';
 
-import {
-  getRemovalPolicy,
-  GovUkOnceEnvironments,
-} from 'cdk/constants/environment';
+import { getRemovalPolicy, GovUkOnceEnvironments } from 'cdk/constants/environment';
 import { CodeBuildE2EConstruct } from '../constructs/codebuild-e2e-construct';
 import { Checkov } from 'cdk/lib/checkov/checkov';
 import { GovUKTag } from '@govuk-connect/tag';
@@ -54,9 +48,7 @@ export class E2EStack extends Stack {
       kmsKeyArn,
     } = props;
 
-    const resourcePrefix = developerId
-      ? `${developerId}-${environment}`
-      : environment;
+    const resourcePrefix = developerId ? `${developerId}-${environment}` : environment;
 
     const isDev = environment === GovUkOnceEnvironments.Dev;
 
@@ -82,10 +74,7 @@ export class E2EStack extends Stack {
         });
     if (accessLogsBucket) {
       Checkov.suppressAWS18(accessLogsBucket);
-      GovUKTag.of(accessLogsBucket)
-        .PII.FALSE()
-        .DataClassification.OFFICIAL()
-        .Exposure.INTERNAL();
+      GovUKTag.of(accessLogsBucket).PII.FALSE().DataClassification.OFFICIAL().Exposure.INTERNAL();
     }
 
     this.sourceBucket = new Bucket(this, 'SourceBucket', {
@@ -106,10 +95,7 @@ export class E2EStack extends Stack {
     });
     Checkov.suppressAWS18(this.sourceBucket, !isDev);
     Checkov.suppressAWS21(this.sourceBucket);
-    GovUKTag.of(this.sourceBucket)
-      .PII.TRUE()
-      .DataClassification.OFFICIAL()
-      .Exposure.INTERNAL();
+    GovUKTag.of(this.sourceBucket).PII.TRUE().DataClassification.OFFICIAL().Exposure.INTERNAL();
 
     this.codebuildProject = new CodeBuildE2EConstruct(this, 'CodeBuild', {
       developerId,

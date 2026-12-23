@@ -1,0 +1,73 @@
+{
+  "stacks": {
+    "stag-vpc": {
+      "dependencies": [],
+      "terminationProtection": false
+    },
+    "stag-macie": {
+      "dependencies": [],
+      "terminationProtection": false
+    },
+    "stag-main": {
+      "dependencies": [
+        "stag-vpc"
+      ],
+      "terminationProtection": false
+    },
+    "stag-sar": {
+      "dependencies": [
+        "stag-main",
+        "stag-vpc"
+      ],
+      "terminationProtection": false
+    },
+    "stag-dvla-pilot": {
+      "dependencies": [
+        "stag-main",
+        "stag-vpc"
+      ],
+      "terminationProtection": false
+    },
+    "stag-live-schema": {
+      "dependencies": [
+        "stag-main",
+        "stag-vpc"
+      ],
+      "terminationProtection": false
+    },
+    "stag-e2e": {
+      "dependencies": [
+        "stag-main",
+        "stag-vpc"
+      ],
+      "terminationProtection": false
+    },
+    "stag-perf": {
+      "dependencies": [
+        "stag-e2e",
+        "stag-main",
+        "stag-vpc"
+      ],
+      "terminationProtection": false
+    },
+    "stag-metrics": {
+      "dependencies": [
+        "stag-main",
+        "stag-vpc"
+      ],
+      "terminationProtection": false
+    },
+    "stag-monitoring": {
+      "dependencies": [],
+      "terminationProtection": false
+    },
+    "stag-backup": {
+      "dependencies": [],
+      "terminationProtection": false
+    }
+  },
+  "missing": [
+    "availability-zones:account=123456789012:region=eu-west-2",
+    "vpc-provider:account=123456789012:filter.tag:Name=udp-api-vpc-stag:filter.tag:aws:cloudformation:stack-name=stag-vpc:region=eu-west-2:returnAsymmetricSubnets=true"
+  ]
+}

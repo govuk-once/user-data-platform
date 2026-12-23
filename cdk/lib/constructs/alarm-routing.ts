@@ -1,5 +1,5 @@
 import { Stack } from 'aws-cdk-lib';
-import * as cloudwatch from 'aws-cdk-lib/aws-cloudwatch';
+import type * as cloudwatch from 'aws-cdk-lib/aws-cloudwatch';
 import { SnsAction } from 'aws-cdk-lib/aws-cloudwatch-actions';
 import * as sns from 'aws-cdk-lib/aws-sns';
 import { Construct } from 'constructs';
@@ -88,10 +88,7 @@ export class AlarmRouting extends Construct {
 
   /** Attaches alarm + OK actions for the given severity. */
   public route(alarm: cloudwatch.AlarmBase, severity: AlarmSeverity): void {
-    const legacy =
-      severity === AlarmSeverity.Critical
-        ? this.criticalAction
-        : this.warningAction;
+    const legacy = severity === AlarmSeverity.Critical ? this.criticalAction : this.warningAction;
 
     alarm.addAlarmAction(legacy);
 

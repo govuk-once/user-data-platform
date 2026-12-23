@@ -1,16 +1,13 @@
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
-import {
-  BatchWriteCommand,
-  DynamoDBDocumentClient,
-} from '@aws-sdk/lib-dynamodb';
+import { BatchWriteCommand, DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
 import { v5 as uuidv5 } from 'uuid';
 
 const SEED_NAMESPACE = '7e4fde74-7ca7-4d33-b6aa-77c83b8d0a25';
 
 const config = {
   awsRegion: process.env.AWS_REGION || 'eu-west-2',
-  identityTableName: process.env.IDENTITY_TABLE_NAME,
-  dataTableName: process.env.DYNAMODB_TABLE_NAME,
+  identityTableName: process.env.IDENTITY_TABLE_NAME ?? '',
+  dataTableName: process.env.DYNAMODB_TABLE_NAME ?? '',
   testPrefix: process.env.TEST_PREFIX || 'per-stress-reads',
   vuCount: parseInt(process.env.SEED_VU_COUNT || '500', 10),
   resourcePath: process.env.RESOURCE_PATH || 'topics',
@@ -21,15 +18,12 @@ const config = {
 };
 
 if (!config.identityTableName || !config.dataTableName) {
-  throw new Error(
-    'IDENTITY_TABLE_NAME and DYNAMODB_TABLE_NAME environment variables are required',
-  );
+  throw new Error('IDENTITY_TABLE_NAME and DYNAMODB_TABLE_NAME environment variables are required');
 }
 
-const client = DynamoDBDocumentClient.from(
-  new DynamoDBClient({ region: config.awsRegion }),
-  { marshallOptions: { removeUndefinedValues: true } },
-);
+const client = DynamoDBDocumentClient.from(new DynamoDBClient({ region: config.awsRegion }), {
+  marshallOptions: { removeUndefinedValues: true },
+});
 
 interface SeedStats {
   identitiesWritten: number;
@@ -61,9 +55,7 @@ async function batchWriteWithRetry(
     batches.push(items.slice(i, i + config.batchSize));
   }
 
-  console.log(
-    `Writing ${items.length} ${itemType} records in ${batches.length} batches...`,
-  );
+  console.log(`Writing ${items.length} ${itemType} records in ${batches.length} batches...`);
 
   for (let i = 0; i < batches.length; i++) {
     let unprocessedItems = batches[i];
@@ -77,14 +69,12 @@ async function batchWriteWithRetry(
           })),
         };
 
-        const response = await client.send(
-          new BatchWriteCommand({ RequestItems: requestItems }),
-        );
+        const response = await client.send(new BatchWriteCommand({ RequestItems: requestItems }));
 
         const unprocessed = response.UnprocessedItems?.[tableName];
 
         if (unprocessed && unprocessed.length > 0) {
-          unprocessedItems = unprocessed.map((req) => req.PutRequest!.Item!);
+          unprocessedItems = unprocessed.flatMap((req) => req.PutRequest?.Item ?? []);
           retryCount++;
           stats.retries++;
 
@@ -109,6 +99,7 @@ async function batchWriteWithRetry(
         if (retryCount >= config.maxRetries) {
           throw new Error(
             `Failed to write batch ${i + 1} after ${config.maxRetries} retries: ${error}`,
+            { cause: error },
           );
         }
 
@@ -128,9 +119,7 @@ async function batchWriteWithRetry(
 
     if ((i + 1) % 10 === 0) {
       const progress = (((i + 1) / batches.length) * 100).toFixed(1);
-      console.log(
-        `Progress: ${progress}% (${i + 1}/${batches.length} batches)`,
-      );
+      console.log(`Progress: ${progress}% (${i + 1}/${batches.length} batches)`);
     }
 
     if (i < batches.length - 1) {
@@ -208,31 +197,19 @@ async function seedData(): Promise<void> {
       `Generated ${identityRecords.length} identity records (${config.vuCount} app + ${config.vuCount} ${config.linkedServiceName})`,
     );
 
-    await batchWriteWithRetry(
-      config.identityTableName!,
-      identityRecords,
-      'identity',
-    );
-    console.log(
-      `✓ Successfully wrote ${stats.identitiesWritten} identity records`,
-    );
+    await batchWriteWithRetry(config.identityTableName, identityRecords, 'identity');
+    console.log(`✓ Successfully wrote ${stats.identitiesWritten} identity records`);
     console.log('');
 
     const dataRecords = generateDataRecords();
-    console.log(
-      `Generated ${dataRecords.length} data records on path '${config.resourcePath}'`,
-    );
+    console.log(`Generated ${dataRecords.length} data records on path '${config.resourcePath}'`);
 
-    await batchWriteWithRetry(config.dataTableName!, dataRecords, 'data');
-    console.log(
-      `✓ Successfully wrote ${stats.dataRecordsWritten} data records`,
-    );
+    await batchWriteWithRetry(config.dataTableName, dataRecords, 'data');
+    console.log(`✓ Successfully wrote ${stats.dataRecordsWritten} data records`);
     console.log('');
 
     stats.endTime = Date.now();
-    const durationSeconds = ((stats.endTime - stats.startTime) / 1000).toFixed(
-      2,
-    );
+    const durationSeconds = ((stats.endTime - stats.startTime) / 1000).toFixed(2);
 
     console.log('=== Seeding Complete ===');
     console.log(`Total Duration: ${durationSeconds}s`);

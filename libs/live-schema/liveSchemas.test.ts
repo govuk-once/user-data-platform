@@ -18,28 +18,19 @@ describe('nextSchemaVersion', () => {
 
 describe('LiveSchemaRepository', () => {
   const query = vi.fn();
-  const repository = new LiveSchemaRepository(
-    { query } as unknown as DsqlConnection,
-    () => NOW,
-  );
+  const repository = new LiveSchemaRepository({ query } as unknown as DsqlConnection, () => NOW);
 
   const latestRow = (version: string, payload: unknown) => ({
     rowCount: 1,
     rows: [
       {
         version,
-        dcatSchema: toDcatDistribution(
-          '/dvla/state',
-          version,
-          NOW,
-          inferSchema(payload),
-        ),
+        dcatSchema: toDcatDistribution('/dvla/state', version, NOW, inferSchema(payload)),
       },
     ],
   });
   const none = { rowCount: 0, rows: [] };
-  const inserts = () =>
-    query.mock.calls.filter(([sql]) => (sql as string).includes('INSERT'));
+  const inserts = () => query.mock.calls.filter(([sql]) => (sql as string).includes('INSERT'));
 
   beforeEach(() => query.mockReset());
 
@@ -72,10 +63,7 @@ describe('LiveSchemaRepository', () => {
   it('returns the current version without writing when the shape is known', async () => {
     query.mockResolvedValueOnce(latestRow('1.3', { a: 1, b: 'x' }));
 
-    const result = await repository.evolve(
-      '/dvla/state',
-      inferSchema({ a: 2, b: 'y' }),
-    );
+    const result = await repository.evolve('/dvla/state', inferSchema({ a: 2, b: 'y' }));
 
     expect(result).toEqual({ version: '1.3', created: false });
     expect(inserts()).toHaveLength(0);
@@ -93,7 +81,7 @@ describe('LiveSchemaRepository', () => {
 
     expect(result).toEqual({ version: '1.2', created: true });
     const stored = JSON.parse(inserts()[0][1][3]);
-    expect(Object.keys(stored.schemaDefinition.properties).sort()).toEqual([
+    expect(Object.keys(stored.schemaDefinition.properties).toSorted()).toEqual([
       'sornStatus',
       'vehicleRegistration',
     ]);
@@ -106,27 +94,18 @@ describe('LiveSchemaRepository', () => {
       .mockResolvedValueOnce(latestRow('1.2', { a: 1, b: 'x' }))
       .mockResolvedValueOnce({ rowCount: 1 });
 
-    const result = await repository.evolve(
-      '/k',
-      inferSchema({ a: 1, c: true }),
-    );
+    const result = await repository.evolve('/k', inferSchema({ a: 1, c: true }));
 
     expect(result).toEqual({ version: '1.3', created: true });
     const stored = JSON.parse(inserts()[1][1][3]);
-    expect(Object.keys(stored.schemaDefinition.properties).sort()).toEqual([
-      'a',
-      'b',
-      'c',
-    ]);
+    expect(Object.keys(stored.schemaDefinition.properties).toSorted()).toEqual(['a', 'b', 'c']);
   });
 
   it('parses dcatSchema returned as text', async () => {
     const row = latestRow('1.1', { a: 1 });
     query.mockResolvedValueOnce({
       ...row,
-      rows: [
-        { ...row.rows[0], dcatSchema: JSON.stringify(row.rows[0].dcatSchema) },
-      ],
+      rows: [{ ...row.rows[0], dcatSchema: JSON.stringify(row.rows[0].dcatSchema) }],
     });
 
     await expect(repository.getLatest('/dvla/state')).resolves.toMatchObject({

@@ -1,9 +1,9 @@
 import { Construct } from 'constructs';
 import * as lambda from 'aws-cdk-lib/aws-lambda';
 import * as logs from 'aws-cdk-lib/aws-logs';
-import * as kms from 'aws-cdk-lib/aws-kms';
+import type * as kms from 'aws-cdk-lib/aws-kms';
 import * as iam from 'aws-cdk-lib/aws-iam';
-import * as dynamodb from 'aws-cdk-lib/aws-dynamodb';
+import type * as dynamodb from 'aws-cdk-lib/aws-dynamodb';
 import * as apigateway from 'aws-cdk-lib/aws-apigateway';
 import * as ec2 from 'aws-cdk-lib/aws-ec2';
 import { Duration, Tags } from 'aws-cdk-lib';
@@ -11,6 +11,7 @@ import * as path from 'node:path';
 import { existsSync } from 'node:fs';
 import { getRemovalPolicy } from 'cdk/constants/environment';
 import { Checkov } from 'cdk/lib/checkov/checkov';
+import { LAMBDA_BUILD_DIR } from 'cdk/lib/utils/path.utils';
 
 export interface LambdaApiConstructProps {
   readonly developerId?: string;
@@ -139,8 +140,7 @@ export class LambdaApiConstruct extends Construct {
   }
 
   private configureApiRoute(): void {
-    const { api, routePath, httpMethod, cachingEnabled, disableRoute } =
-      this.props;
+    const { api, routePath, httpMethod, cachingEnabled, disableRoute } = this.props;
 
     if (disableRoute || !api || !routePath || !httpMethod) {
       return;
@@ -159,8 +159,7 @@ export class LambdaApiConstruct extends Construct {
 
     const integration = new apigateway.LambdaIntegration(this.function, {
       proxy: true,
-      cacheKeyParameters:
-        cacheKeyParameters.length > 0 ? cacheKeyParameters : undefined,
+      cacheKeyParameters: cacheKeyParameters.length > 0 ? cacheKeyParameters : undefined,
     });
 
     let resource: apigateway.IResource = api.root;
@@ -170,10 +169,7 @@ export class LambdaApiConstruct extends Construct {
 
     resource.addMethod(httpMethod, integration, {
       authorizationType: apigateway.AuthorizationType.IAM,
-      requestParameters:
-        Object.keys(requestParameters).length > 0
-          ? requestParameters
-          : undefined,
+      requestParameters: Object.keys(requestParameters).length > 0 ? requestParameters : undefined,
     });
   }
 
@@ -206,11 +202,7 @@ export class LambdaApiConstruct extends Construct {
   }
 
   private createLogGroup(): void {
-    const {
-      environment,
-      kmsKey,
-      logRetentionDays = logs.RetentionDays.ONE_YEAR,
-    } = this.props;
+    const { environment, kmsKey, logRetentionDays = logs.RetentionDays.ONE_YEAR } = this.props;
 
     this.logGroup = new logs.LogGroup(this, 'LogGroup', {
       logGroupName: `/aws/lambda/${this.props.fullFunctionName}`,
@@ -236,19 +228,12 @@ export class LambdaApiConstruct extends Construct {
     // Sanitize sourcePath to prevent path traversal by using only the basename
     const sanitizedSourcePath = path.basename(this.props.sourcePath);
     // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal
-    const buildDir = path.resolve(
-      process.cwd(),
-      '..',
-      'build',
-      sanitizedSourcePath,
-    );
+    const buildDir = path.resolve(LAMBDA_BUILD_DIR, sanitizedSourcePath);
     // Use the signed zip produced by `pnpm sign:lambdas` when present (CI),
     // otherwise fall back to the directory for local CDK synth without signing.
     const signedZip = `${buildDir}.zip`;
     const codePath = existsSync(signedZip) ? signedZip : buildDir;
-    const envVars: Record<string, string> = this.buildEnvironmentVariables(
-      this.props,
-    );
+    const envVars: Record<string, string> = this.buildEnvironmentVariables(this.props);
 
     this.function = new lambda.Function(this, 'Function', {
       functionName: this.props.fullFunctionName,
@@ -264,9 +249,7 @@ export class LambdaApiConstruct extends Construct {
       tracing: lambda.Tracing.ACTIVE,
 
       vpc,
-      vpcSubnets: vpc
-        ? (vpcSubnets ?? { subnetType: ec2.SubnetType.PRIVATE_ISOLATED })
-        : undefined,
+      vpcSubnets: vpc ? (vpcSubnets ?? { subnetType: ec2.SubnetType.PRIVATE_ISOLATED }) : undefined,
       securityGroups: vpc ? securityGroups : undefined,
       reservedConcurrentExecutions,
       codeSigningConfig: this.props.codeSigningConfig,
@@ -292,9 +275,7 @@ export class LambdaApiConstruct extends Construct {
       roleName,
       assumedBy: new iam.ServicePrincipal('lambda.amazonaws.com'),
       managedPolicies: [
-        iam.ManagedPolicy.fromAwsManagedPolicyName(
-          'service-role/AWSLambdaBasicExecutionRole',
-        ),
+        iam.ManagedPolicy.fromAwsManagedPolicyName('service-role/AWSLambdaBasicExecutionRole'),
         ...(vpc
           ? [
               iam.ManagedPolicy.fromAwsManagedPolicyName(
@@ -306,9 +287,7 @@ export class LambdaApiConstruct extends Construct {
     });
   }
 
-  private buildEnvironmentVariables(
-    props: LambdaApiConstructProps,
-  ): Record<string, string> {
+  private buildEnvironmentVariables(props: LambdaApiConstructProps): Record<string, string> {
     const { environment, environmentVariables = {} } = props;
 
     const envVars: Record<string, string> = {
@@ -335,36 +314,26 @@ export class LambdaApiConstruct extends Construct {
   }
 
   private applyDynamoDbPolicyToLambda(): void {
-    const {
-      dynamoDBtable,
-      dynamoDbActions = ['dynamodb:GetItem', 'dynamodb:PuItem'],
-    } = this.props;
+    const { dynamoDBtable, dynamoDbActions = ['dynamodb:GetItem', 'dynamodb:PuItem'] } = this.props;
 
     if (dynamoDBtable && dynamoDbActions.length > 0) {
       this.function.addToRolePolicy(
         new iam.PolicyStatement({
           actions: dynamoDbActions,
-          resources: [
-            dynamoDBtable.tableArn,
-            `${dynamoDBtable.tableArn}/index/*`,
-          ],
+          resources: [dynamoDBtable.tableArn, `${dynamoDBtable.tableArn}/index/*`],
         }),
       );
     }
   }
 
   private applyIdentityDbPolicyToLambda(): void {
-    const { identityDbTable, identityDbActions = ['dynamodb:GetItem'] } =
-      this.props;
+    const { identityDbTable, identityDbActions = ['dynamodb:GetItem'] } = this.props;
 
     if (identityDbTable && identityDbActions.length > 0) {
       this.function.addToRolePolicy(
         new iam.PolicyStatement({
           actions: identityDbActions,
-          resources: [
-            identityDbTable.tableArn,
-            `${identityDbTable.tableArn}/index/*`,
-          ],
+          resources: [identityDbTable.tableArn, `${identityDbTable.tableArn}/index/*`],
         }),
       );
     }

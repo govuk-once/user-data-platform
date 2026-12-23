@@ -1,11 +1,7 @@
 import middy from '@middy/core';
-import {
-  createEnvValidator,
-  envValidator,
-  getValidatedEnv,
-  RequestWithEnv,
-} from './envValidator';
-import { APIGatewayProxyResult, Context } from 'aws-lambda';
+import type { RequestWithEnv } from './envValidator';
+import { createEnvValidator, envValidator, getValidatedEnv } from './envValidator';
+import type { APIGatewayProxyResult, Context } from 'aws-lambda';
 import { MissingEnvironmentVariablesError, UDP_ERROR_TYPES } from '../Errors';
 import { Logger } from '../logger/Logger';
 
@@ -65,9 +61,7 @@ describe('env validator middleware', () => {
         UDP_ERROR_TYPES.INTERNAL_SERVER_ERROR,
         ['KMS_KEY_ID'],
       );
-      await expect(handler({}, createMockContext())).rejects.toThrow(
-        expectedError,
-      );
+      await expect(handler({}, createMockContext())).rejects.toThrow(expectedError);
     });
 
     it('should throw and EnvironmentConfigurationError when a variable is an empty string', async () => {
@@ -83,9 +77,7 @@ describe('env validator middleware', () => {
         UDP_ERROR_TYPES.INTERNAL_SERVER_ERROR,
         ['TABLE_NAME', 'KMS_KEY_ID'],
       );
-      await expect(handler({}, createMockContext())).rejects.toThrow(
-        expectedError,
-      );
+      await expect(handler({}, createMockContext())).rejects.toThrow(expectedError);
     });
 
     it('should collect all missing variables by defualt', async () => {
@@ -139,9 +131,7 @@ describe('env validator middleware', () => {
         internal: {},
       };
 
-      await middleware.before!(
-        mockRequest as Parameters<NonNullable<typeof middleware.before>>[0],
-      );
+      await middleware.before!(mockRequest as Parameters<NonNullable<typeof middleware.before>>[0]);
 
       const env = getValidatedEnv(mockRequest as unknown as RequestWithEnv);
       expect(env.get('LOG_LEVEL')).toBe('info');
@@ -162,9 +152,7 @@ describe('env validator middleware', () => {
         internal: {},
       };
 
-      await middleware.before!(
-        mockRequest as Parameters<NonNullable<typeof middleware.before>>[0],
-      );
+      await middleware.before!(mockRequest as Parameters<NonNullable<typeof middleware.before>>[0]);
 
       const env = getValidatedEnv(mockRequest as unknown as RequestWithEnv);
       expect(env.get('LOG_LEVEL')).toBe('warn');
@@ -185,9 +173,7 @@ describe('env validator middleware', () => {
         internal: {},
       };
 
-      await middleware.before!(
-        mockRequest as Parameters<NonNullable<typeof middleware.before>>[0],
-      );
+      await middleware.before!(mockRequest as Parameters<NonNullable<typeof middleware.before>>[0]);
 
       const env = getValidatedEnv(mockRequest as unknown as RequestWithEnv);
       expect(env.get('LOG_LEVEL')).toBe('error');
@@ -212,9 +198,7 @@ describe('env validator middleware', () => {
         internal: {},
       };
 
-      await middleware.before!(
-        mockRequest as Parameters<NonNullable<typeof middleware.before>>[0],
-      );
+      await middleware.before!(mockRequest as Parameters<NonNullable<typeof middleware.before>>[0]);
 
       const env = getValidatedEnv(mockRequest as unknown as RequestWithEnv);
       expect(env.get('REQUIRED_VAR')).toBe('required');
@@ -238,9 +222,7 @@ describe('env validator middleware', () => {
         internal: {},
       };
 
-      await middleware.before!(
-        mockRequest as Parameters<NonNullable<typeof middleware.before>>[0],
-      );
+      await middleware.before!(mockRequest as Parameters<NonNullable<typeof middleware.before>>[0]);
 
       const env = getValidatedEnv(mockRequest as unknown as RequestWithEnv);
       expect(env.getAll()).toEqual({
@@ -254,46 +236,31 @@ describe('env validator middleware', () => {
     it('should use custom logger when provided', async () => {
       delete process.env['MISSING'];
 
-      const mockLogger = new Logger(
-        { environment: 'development', serviceName: 'Update' },
-        {},
-      );
+      const mockLogger = new Logger({ environment: 'development', serviceName: 'Update' }, {});
 
-      const mockSpy = vi
-        .spyOn(mockLogger, 'error')
-        .mockImplementation(() => {});
+      const mockSpy = vi.spyOn(mockLogger, 'error').mockImplementation(() => {});
 
-      const handler = middy(
-        async (): Promise<APIGatewayProxyResult> => ({
-          statusCode: 200,
-          body: JSON.stringify({ success: true }),
-        }),
-      ).use(envValidator({ required: ['MISSING'], logger: mockLogger }));
+      const handler = middy(async (): Promise<APIGatewayProxyResult> => ({
+        statusCode: 200,
+        body: JSON.stringify({ success: true }),
+      })).use(envValidator({ required: ['MISSING'], logger: mockLogger }));
 
       await expect(handler({}, createMockContext())).rejects.toThrow();
-      expect(mockSpy).toHaveBeenCalledWith(
-        'Missing required environment variables: MISSING',
-      );
+      expect(mockSpy).toHaveBeenCalledWith('Missing required environment variables: MISSING');
     });
 
     it('should use console logger by default', async () => {
       delete process.env['MISSING'];
 
-      const consoleSpy = vi
-        .spyOn(console, 'error')
-        .mockImplementation(() => {});
+      const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
 
-      const handler = middy(
-        async (): Promise<APIGatewayProxyResult> => ({
-          statusCode: 200,
-          body: JSON.stringify({ success: true }),
-        }),
-      ).use(envValidator({ required: ['MISSING'] }));
+      const handler = middy(async (): Promise<APIGatewayProxyResult> => ({
+        statusCode: 200,
+        body: JSON.stringify({ success: true }),
+      })).use(envValidator({ required: ['MISSING'] }));
 
       await expect(handler({}, createMockContext())).rejects.toThrow();
-      expect(consoleSpy).toHaveBeenCalledWith(
-        'Missing required environment variables: MISSING',
-      );
+      expect(consoleSpy).toHaveBeenCalledWith('Missing required environment variables: MISSING');
     });
   });
 
@@ -310,9 +277,7 @@ describe('env validator middleware', () => {
         internal: {},
       };
 
-      await middleware.before!(
-        mockRequest as Parameters<NonNullable<typeof middleware.before>>[0],
-      );
+      await middleware.before!(mockRequest as Parameters<NonNullable<typeof middleware.before>>[0]);
 
       const env = getValidatedEnv(mockRequest as unknown as RequestWithEnv);
       expect(env.get('TABLE_NAME')).toBe('table');
@@ -328,17 +293,13 @@ describe('env validator middleware', () => {
         internal: {},
       };
 
-      expect(() =>
-        getValidatedEnv(mockRequest as unknown as RequestWithEnv),
-      ).toThrow();
+      expect(() => getValidatedEnv(mockRequest as unknown as RequestWithEnv)).toThrow();
     });
 
     it('should throw if getEnv called before middleware', () => {
       const { getEnv } = createEnvValidator({ required: ['TEST'] });
 
-      expect(() => getEnv()).toThrow(
-        'getEnv() called before middleware executed',
-      );
+      expect(() => getEnv()).toThrow('getEnv() called before middleware executed');
     });
   });
 
