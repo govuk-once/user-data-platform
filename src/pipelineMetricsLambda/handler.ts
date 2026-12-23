@@ -46,8 +46,8 @@ export const lambdaHandler = async () => {
     for (const item of response.Items ?? []) {
       totalRecords++;
       const pk = item.pk as string;
-      const serviceName = pk.split('#')[0] ?? 'unknown';
-      counts[serviceName] = (counts[serviceName] ?? 0) + 1;
+      const linkType = pk.split('#')[0] ?? 'unknown';
+      counts[linkType] = (counts[linkType] ?? 0) + 1;
     }
 
     exclusiveStartKey = response.LastEvaluatedKey;
@@ -55,7 +55,7 @@ export const lambdaHandler = async () => {
 
   const linkTypes = Object.entries(counts)
     .toSorted(([, a], [, b]) => b - a)
-    .map(([serviceName, count]) => ({ serviceName, count }));
+    .map(([linkType, count]) => ({ serviceName: linkType, count }));
 
   logger.info('Identity table scan complete', { totalRecords, linkTypes });
 

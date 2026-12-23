@@ -2,7 +2,6 @@ import middy from '@middy/core';
 import type {
   AttributeValue as StreamAttributeValue,
   DynamoDBBatchResponse,
-  DynamoDBRecord,
   DynamoDBStreamEvent,
 } from 'aws-lambda';
 import { DynamoDBClient, type AttributeValue } from '@aws-sdk/client-dynamodb';
@@ -80,13 +79,11 @@ interface StreamItem {
 /** The resource path is the UDP topic; normalise to a single leading slash. */
 const toUdpKey = (resourcePath: string) => `/${resourcePath.replace(/^\/+/, '')}`;
 
-const readRecord = async (record: DynamoDBRecord): Promise<StreamItem> => {
-  const image = unmarshall(
-    record.dynamodb!.NewImage as Record<string, StreamAttributeValue> as Record<
-      string,
-      AttributeValue
-    >,
-  );
+const readRecord = async (
+  newImage: Record<string, StreamAttributeValue>,
+  sequenceNumber: string,
+): Promise<StreamItem> => {
+  const image = unmarshall(newImage as Record<string, AttributeValue>);
   const { pk, sk, data, __dataKey } = image as {
     pk: string;
     sk: string;
@@ -100,7 +97,7 @@ const readRecord = async (record: DynamoDBRecord): Promise<StreamItem> => {
       : data;
 
   return {
-    sequenceNumber: record.dynamodb!.SequenceNumber!,
+    sequenceNumber,
     pk,
     sk,
     udpKey: toUdpKey(sk),
@@ -195,15 +192,18 @@ export const lambdaHandler = async (event: DynamoDBStreamEvent): Promise<DynamoD
   const items: StreamItem[] = [];
 
   for (const record of event.Records) {
-    if (!record.dynamodb?.NewImage) continue;
+    // SequenceNumber is optional only in the types. If it were ever missing, an
+    // empty identifier makes Lambda retry the whole batch rather than lose the record.
+    const { NewImage: newImage, SequenceNumber: sequenceNumber = '' } = record.dynamodb ?? {};
+    if (!newImage) continue;
     try {
-      items.push(await readRecord(record));
+      items.push(await readRecord(newImage, sequenceNumber));
     } catch (error) {
       logger.error('Failed to read stream record', {
-        sequenceNumber: record.dynamodb.SequenceNumber,
+        sequenceNumber,
         error,
       });
-      failed.add(record.dynamodb.SequenceNumber!);
+      failed.add(sequenceNumber);
     }
   }
 

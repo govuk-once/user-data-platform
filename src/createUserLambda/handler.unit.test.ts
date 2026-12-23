@@ -63,7 +63,7 @@ vi.mock('@libs/utils', async (importOriginal) => ({
 }));
 
 vi.mock('@libs/data-access', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@libs/data-access')>()),
+  ...(await importOriginal<object>()),
   IdxClient: class {
     linkIdentifier = mockLinkIdentifier;
   },

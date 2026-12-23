@@ -181,8 +181,9 @@ async function waitForRestoreJob(backupClient: BackupClient, jobId: string): Pro
 
 async function restorePitr(dynamo: DynamoDBClient, config: Config): Promise<void> {
   if (!config.restoreTime) {
-    throw new Error('---restore-time is. required for PITR mode');
+    throw new Error('--restore-time is required for PITR mode');
   }
+
   console.log('Starting PITR restore...');
 
   const backupsResult = await dynamo.send(
@@ -222,8 +223,9 @@ async function restoreFromBackup(
   config: Config,
 ): Promise<void> {
   if (!config.recoveryPointArn) {
-    throw new Error('---recovery-point-arn is required for backup mode');
+    throw new Error('--recovery-point-arn is required for backup mode');
   }
+
   console.log('Starting AWS Backup restore...');
 
   // Derive role name from vault: "stag-backup-vault" → "stag-infra-backup"

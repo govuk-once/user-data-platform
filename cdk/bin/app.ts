@@ -24,7 +24,7 @@ const app = new App();
 const environment = app.node.tryGetContext('env') || 'dev';
 const isNotProd = environment !== GovUkOnceEnvironments.Prod;
 const isNotDev = environment !== GovUkOnceEnvironments.Dev;
-const isDev = environment == GovUkOnceEnvironments.Dev;
+const isDev = environment === GovUkOnceEnvironments.Dev;
 const isStageOrProd =
   environment === GovUkOnceEnvironments.Prod || environment === GovUkOnceEnvironments.Stag;
 const developerId = process.env.DEVELOPER_ID;

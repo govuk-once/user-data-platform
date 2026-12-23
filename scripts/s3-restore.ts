@@ -197,8 +197,9 @@ async function restoreFromBackup(
   config: Config,
 ): Promise<void> {
   if (!config.recoveryPointArn) {
-    throw new Error('---recovery-point-arn is required for backup mode');
+    throw new Error('--recovery-point-arn is required for backup mode');
   }
+
   const targetBucket = config.newBucket ?? config.bucket;
 
   console.log('Starting S3 backup restore...');

@@ -19,11 +19,11 @@ const { TABLE_NAME, IDENTITY_TABLE_NAME, BUCKET_NAME, DLQ_URL } = requireEnvVars
   'DLQ_URL',
 );
 
-const { STACK: stack, SERVICE_NAME: serviceName = 'createSARFile' } = process.env;
+const { STACK: stack, SERVICE_NAME: lambdaServiceName = 'createSARFile' } = process.env;
 
-const tracer = getTracer({ serviceName });
+const tracer = getTracer({ serviceName: lambdaServiceName });
 const logger = getLogger({
-  serviceName,
+  serviceName: lambdaServiceName,
   environment: stack,
 });
 
