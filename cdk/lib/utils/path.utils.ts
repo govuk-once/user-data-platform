@@ -1,4 +1,4 @@
-import * as path from 'path';
+import * as path from 'node:path';
 
 /**
  * The repository root, whatever directory CDK is run from. Use it instead of

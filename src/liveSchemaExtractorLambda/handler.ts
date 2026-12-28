@@ -2,6 +2,7 @@ import middy from '@middy/core';
 import type {
   AttributeValue as StreamAttributeValue,
   DynamoDBBatchResponse,
+  DynamoDBRecord,
   DynamoDBStreamEvent,
 } from 'aws-lambda';
 import { DynamoDBClient, type AttributeValue } from '@aws-sdk/client-dynamodb';
@@ -187,11 +188,14 @@ const groupBy = (items: StreamItem[], keyOf: (item: StreamItem) => string) => {
   return groups;
 };
 
-export const lambdaHandler = async (event: DynamoDBStreamEvent): Promise<DynamoDBBatchResponse> => {
-  const failed = new Set<string>();
+/** Reads every record that has a new image; `failed` holds the sequence numbers of any it couldn't. */
+const readRecords = async (
+  records: DynamoDBRecord[],
+): Promise<{ items: StreamItem[]; failed: Set<string> }> => {
   const items: StreamItem[] = [];
+  const failed = new Set<string>();
 
-  for (const record of event.Records) {
+  for (const record of records) {
     // SequenceNumber is optional only in the types. If it were ever missing, an
     // empty identifier makes Lambda retry the whole batch rather than lose the record.
     const { NewImage: newImage, SequenceNumber: sequenceNumber = '' } = record.dynamodb ?? {};
@@ -206,6 +210,12 @@ export const lambdaHandler = async (event: DynamoDBStreamEvent): Promise<DynamoD
       failed.add(sequenceNumber);
     }
   }
+
+  return { items, failed };
+};
+
+export const lambdaHandler = async (event: DynamoDBStreamEvent): Promise<DynamoDBBatchResponse> => {
+  const { items, failed } = await readRecords(event.Records);
 
   for (const [udpKey, keyItems] of groupBy(items, (i) => i.udpKey)) {
     try {
