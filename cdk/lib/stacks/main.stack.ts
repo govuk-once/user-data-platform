@@ -1,4 +1,4 @@
-import { CfnOutput, Stack, StackProps, Tags } from 'aws-cdk-lib';
+import { CfnOutput, Stack, type StackProps, Tags } from 'aws-cdk-lib';
 import type * as apigateway from 'aws-cdk-lib/aws-apigateway';
 import * as dynamodb from 'aws-cdk-lib/aws-dynamodb';
 import type * as ec2 from 'aws-cdk-lib/aws-ec2';
@@ -11,7 +11,7 @@ import type * as signer from 'aws-cdk-lib/aws-signer';
 import type * as sqs from 'aws-cdk-lib/aws-sqs';
 import { StringParameter } from 'aws-cdk-lib/aws-ssm';
 import { GovUKTag } from '@govuk-connect/tag';
-import { Construct, type IConstruct } from 'constructs';
+import type { Construct, IConstruct } from 'constructs';
 import { createEventQueues } from '../api/event-queues.js';
 import { createRouteLambdas } from '../api/route-lambdas.js';
 import { routesFor } from '../api/routes.js';
@@ -264,7 +264,7 @@ export class MainStack extends Stack {
   private publishSharedParameters(dynamoDbEndpointUrl?: string): void {
     const names = SharedResources.mainStackParameters(this);
     const values: Partial<Record<keyof typeof names, string>> = {
-      dataTableStreamArn: this.table.tableStreamArn!,
+      dataTableStreamArn: this.table.tableStreamArn,
       kmsKeyArn: this.kmsKey.keyArn,
       dbKmsKeyArn: this.dbKmsKey.keyArn,
       ...(dynamoDbEndpointUrl && { dynamoDbEndpointUrl }),

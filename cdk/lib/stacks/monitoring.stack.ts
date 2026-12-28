@@ -1,5 +1,5 @@
-import { Construct } from 'constructs';
-import { Stack, StackProps } from 'aws-cdk-lib';
+import type { Construct } from 'constructs';
+import { Stack, type StackProps } from 'aws-cdk-lib';
 import * as cloudwatch from 'aws-cdk-lib/aws-cloudwatch';
 import * as sns from 'aws-cdk-lib/aws-sns';
 import * as dynamodb from 'aws-cdk-lib/aws-dynamodb';
