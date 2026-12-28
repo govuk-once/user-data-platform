@@ -8,7 +8,7 @@ import type { Environment } from 'aws-cdk-lib';
 /** Isolates a deployment, e.g. a developer's or `pr-123`. Unset for shared environments. */
 export const developerId: string | undefined = process.env.DEVELOPER_ID || undefined;
 
-export const awsEnv: Required<Environment> = {
+export const awsEnv: Environment = {
   account: process.env.CDK_DEFAULT_ACCOUNT,
   region: process.env.CDK_DEFAULT_REGION,
 };

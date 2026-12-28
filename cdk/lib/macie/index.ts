@@ -1,4 +1,4 @@
-import type { App } from 'aws-cdk-lib';
+import type { App, Environment } from 'aws-cdk-lib';
 import { Aspects } from 'aws-cdk-lib';
 
 import { MacieStack } from './macie.stack.js';
@@ -6,7 +6,7 @@ import { MacieAccessAspect } from './macie-access-aspect.js';
 import { ContextHelper } from '../utils/context-helper.js';
 
 export interface MacieInstallProps {
-  env: { account: string; region: string };
+  env: Environment;
   description?: string;
 }
 
