@@ -51,6 +51,8 @@ export const SharedResources = {
   idxParameter: (scope: Construct) => sharedParam(scope, 'idx'),
   /** Slack channel for release notifications. */
   releaseParameter: (scope: Construct) => sharedParam(scope, 'release'),
+  /** PagerDuty URL for critical alarms. */
+  monitoringParameter: (scope: Construct) => sharedParam(scope, 'monitoring'),
   /** Destination for the SOC VPC flow logs. */
   socVpcFlowLogsParameter: (scope: Construct) => sharedParam(scope, 'socVpcFlowLogs'),
 
