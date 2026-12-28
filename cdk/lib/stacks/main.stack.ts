@@ -1,55 +1,49 @@
-import type { StackProps } from "aws-cdk-lib";
-import { CfnOutput, Stack } from "aws-cdk-lib";
-import * as cdk from "aws-cdk-lib";
-import type { Construct } from "constructs";
-import { type IConstruct } from "constructs";
-import * as dynamodb from "aws-cdk-lib/aws-dynamodb";
-import type * as apigateway from "aws-cdk-lib/aws-apigateway";
-import type * as lambda from "aws-cdk-lib/aws-lambda";
-import type * as signer from "aws-cdk-lib/aws-signer";
-import * as ec2 from "aws-cdk-lib/aws-ec2";
-import type * as kms from "aws-cdk-lib/aws-kms";
-import * as sns from "aws-cdk-lib/aws-sns";
-import * as sqs from "aws-cdk-lib/aws-sqs";
-import * as iam from "aws-cdk-lib/aws-iam";
-import { SlackChannelConfiguration } from "aws-cdk-lib/aws-chatbot";
-import { ContextHelper } from "../utils/context-helper.js";
-import { createCodeSigningConfig } from "../utils/lambda.utils.js";
+import type { StackProps } from 'aws-cdk-lib';
+import { CfnOutput, Stack } from 'aws-cdk-lib';
+import * as cdk from 'aws-cdk-lib';
+import type { Construct } from 'constructs';
+import { type IConstruct } from 'constructs';
+import * as dynamodb from 'aws-cdk-lib/aws-dynamodb';
+import type * as apigateway from 'aws-cdk-lib/aws-apigateway';
+import type * as lambda from 'aws-cdk-lib/aws-lambda';
+import type * as signer from 'aws-cdk-lib/aws-signer';
+import * as ec2 from 'aws-cdk-lib/aws-ec2';
+import type * as kms from 'aws-cdk-lib/aws-kms';
+import * as sns from 'aws-cdk-lib/aws-sns';
+import * as sqs from 'aws-cdk-lib/aws-sqs';
+import * as iam from 'aws-cdk-lib/aws-iam';
+import { SlackChannelConfiguration } from 'aws-cdk-lib/aws-chatbot';
+import { ContextHelper } from '../utils/context-helper.js';
+import { createCodeSigningConfig } from '../utils/lambda.utils.js';
 
-import { KmsConstruct } from "../constructs/kms-construct.js";
-import { DynamoDBConstruct } from "../constructs/dynamodb-construct.js";
-import { ApiGatewayConstruct } from "../constructs/api-gateway-construct.js";
-import { LambdaApiConstruct } from "../constructs/lambda-construct.js";
-import { AppConfigConstruct } from "../constructs/appconfig-construct.js";
-import { featureFlagsByEnvironment } from "../constants/appconfig-feature-flags.js";
-import { parseIdxConfig, type IdxConnectionConfig } from "../constants/idx.js";
-import { WafConstruct } from "../constructs/waf-construct.js";
-import { MacieAccess } from "../macie/macie-access.js";
+import { KmsConstruct } from '../constructs/kms-construct.js';
+import { DynamoDBConstruct } from '../constructs/dynamodb-construct.js';
+import { ApiGatewayConstruct } from '../constructs/api-gateway-construct.js';
+import { LambdaApiConstruct } from '../constructs/lambda-construct.js';
+import { AppConfigConstruct } from '../constructs/appconfig-construct.js';
+import { featureFlagsByEnvironment } from '../constants/appconfig-feature-flags.js';
+import { parseIdxConfig, type IdxConnectionConfig } from '../constants/idx.js';
+import { WafConstruct } from '../constructs/waf-construct.js';
+import { MacieAccess } from '../macie/macie-access.js';
 
-import type { ISecret } from "aws-cdk-lib/aws-secretsmanager";
-import type { IRole } from "aws-cdk-lib/aws-iam";
+import type { ISecret } from 'aws-cdk-lib/aws-secretsmanager';
+import type { IRole } from 'aws-cdk-lib/aws-iam';
 
-import {
-  routes as _routes,
-  type RouteConfig,
-} from "../../../libs/utils/schemas/index.js";
-import type { ExternalConsumerConfig } from "../constructs/consumer-config-construct.js";
-import { ConsumerConfigConstruct } from "../constructs/consumer-config-construct.js";
-import type { IamConsumerConfig } from "../constructs/iam-consumer-construct.js";
-import { IamConsumerConstruct } from "../constructs/iam-consumer-construct.js";
-import { StringParameter } from "aws-cdk-lib/aws-ssm";
-import {
-  getLogRetentionPeriod,
-  GovUkOnceEnvironments,
-} from "../constants/environment.js";
-import { SharedResources } from "../utils/shared-resources.js";
+import { routes as _routes, type RouteConfig } from '../../../libs/utils/schemas/index.js';
+import type { ExternalConsumerConfig } from '../constructs/consumer-config-construct.js';
+import { ConsumerConfigConstruct } from '../constructs/consumer-config-construct.js';
+import type { IamConsumerConfig } from '../constructs/iam-consumer-construct.js';
+import { IamConsumerConstruct } from '../constructs/iam-consumer-construct.js';
+import { StringParameter } from 'aws-cdk-lib/aws-ssm';
+import { getLogRetentionPeriod, GovUkOnceEnvironments } from '../constants/environment.js';
+import { SharedResources } from '../utils/shared-resources.js';
 import {
   IDENTIFIER_EXCHANGE_CONSUMER_NAME,
   identifierExchangePrincipals,
-} from "../constants/identifier-exchange.js";
-import type { ConsumerThrottleConfig } from "../constructs/consumer-usage-plan-construct.js";
-import { ConsumerUsagePlanConstruct } from "../constructs/consumer-usage-plan-construct.js";
-import { GovUKTag } from "@govuk-connect/tag";
+} from '../constants/identifier-exchange.js';
+import type { ConsumerThrottleConfig } from '../constructs/consumer-usage-plan-construct.js';
+import { ConsumerUsagePlanConstruct } from '../constructs/consumer-usage-plan-construct.js';
+import { GovUKTag } from '@govuk-connect/tag';
 
 type RoutesConfig = Record<string, RouteConfig>;
 
@@ -123,8 +117,8 @@ export class MainStack extends Stack {
 
   constructor(scope: Construct, id: string, props: MainStackProps) {
     super(scope, id, props);
-    const developerId = ContextHelper.get(this, "developerId");
-    const environment = ContextHelper.get(this, "environment");
+    const developerId = ContextHelper.get(this, 'developerId');
+    const environment = ContextHelper.get(this, 'environment');
 
     const {
       serviceName,
@@ -142,35 +136,30 @@ export class MainStack extends Stack {
     // Filter out SAR / DSAR routes based on env !== prod
     const routes = this.setRoutes(environment);
     const ssmPath = SharedResources.externalConsumersParameter(this);
-    const ssmValue = StringParameter.valueFromLookup(this, ssmPath, "{}");
+    const ssmValue = StringParameter.valueFromLookup(this, ssmPath, '{}');
 
-    let externalConsumers: Record<
-      string,
-      ExternalConsumerConfig & { vpcEndpointId?: string }
-    > = {};
+    let externalConsumers: Record<string, ExternalConsumerConfig & { vpcEndpointId?: string }> = {};
     try {
       externalConsumers = JSON.parse(ssmValue);
     } catch {
-      console.log(
-        "JSON.parse(externalConsumers) error externalConsumers in MainStack",
-      );
+      console.log('JSON.parse(externalConsumers) error externalConsumers in MainStack');
     }
 
     const consumerVpcEndpointIds: string[] = Object.values(externalConsumers)
       .map((c) => c.vpcEndpointId)
       .filter((id): id is string => !!id);
 
-    cdk.Tags.of(this).add("ServiceName", serviceName || "UnknownService");
-    cdk.Tags.of(this).add("TeamName", teamName || "UnknownTeam");
-    cdk.Tags.of(this).add("Environment", environment || "UnknownEnvironment");
-    cdk.Tags.of(this).add("Version", version || "0.0.0");
+    cdk.Tags.of(this).add('ServiceName', serviceName || 'UnknownService');
+    cdk.Tags.of(this).add('TeamName', teamName || 'UnknownTeam');
+    cdk.Tags.of(this).add('Environment', environment || 'UnknownEnvironment');
+    cdk.Tags.of(this).add('Version', version || '0.0.0');
 
     //Disabling caching temporarily -- need to seek out a better way to invalidate the caches rather than allowing default TTL to run down
     // const cachingEnabled = environment !== GovUkOnceEnvironments.Dev;
     const cachingEnabled = false;
 
-    const kmsConstruct = new KmsConstruct(this, "Kms", {
-      namePrefix: "encryption",
+    const kmsConstruct = new KmsConstruct(this, 'Kms', {
+      namePrefix: 'encryption',
     });
     this.kmsKey = kmsConstruct.key;
     MacieAccess.markKMSKeyForAccess(this.kmsKey);
@@ -181,45 +170,42 @@ export class MainStack extends Stack {
     kmsConstruct.key.addToResourcePolicy(
       new iam.PolicyStatement({
         effect: iam.Effect.ALLOW,
-        principals: [new iam.ServicePrincipal("events.amazonaws.com")],
-        actions: ["kms:Decrypt", "kms:GenerateDataKey*"],
-        resources: ["*"],
+        principals: [new iam.ServicePrincipal('events.amazonaws.com')],
+        actions: ['kms:Decrypt', 'kms:GenerateDataKey*'],
+        resources: ['*'],
       }),
     );
 
-    const dbKms = new KmsConstruct(this, "dbKms", {
-      namePrefix: "db-kms-encryption",
+    const dbKms = new KmsConstruct(this, 'dbKms', {
+      namePrefix: 'db-kms-encryption',
     });
     this.dbKmsKey = dbKms.key;
     GovUKTag.of(this.dbKmsKey).DataClassification.OFFICIAL_SENSITIVE();
 
-    const db = new DynamoDBConstruct(this, "DynamoDb", {
-      tableName: "udp-data",
+    const db = new DynamoDBConstruct(this, 'DynamoDb', {
+      tableName: 'udp-data',
       kmsKey: kmsConstruct.key,
-      ttlAttributeName: "ttl",
+      ttlAttributeName: 'ttl',
       // Feeds the live schema extractors; keys are always included on REMOVE.
       stream: dynamodb.StreamViewType.NEW_IMAGE,
     });
 
     this.table = db.table;
-    GovUKTag.of(this.table)
-      .DataClassification.OFFICIAL_SENSITIVE()
-      .PII.TRUE()
-      .Exposure.INTERNAL();
+    GovUKTag.of(this.table).DataClassification.OFFICIAL_SENSITIVE().PII.TRUE().Exposure.INTERNAL();
 
-    cdk.Tags.of(this.table).add("Monitor", "true");
+    cdk.Tags.of(this.table).add('Monitor', 'true');
 
-    const identityDb = new DynamoDBConstruct(this, "IdentityDynamoDb", {
-      tableName: "udp-identity",
+    const identityDb = new DynamoDBConstruct(this, 'IdentityDynamoDb', {
+      tableName: 'udp-identity',
       kmsKey: kmsConstruct.key,
       globalSecondaryIndexes: [
         {
-          indexName: "sk-index",
-          partitionKeyName: "sk",
-          sortKeyName: "pk",
+          indexName: 'sk-index',
+          partitionKeyName: 'sk',
+          sortKeyName: 'pk',
         },
       ],
-      ttlAttributeName: "ttl",
+      ttlAttributeName: 'ttl',
     });
 
     this.identityTable = identityDb.table;
@@ -228,40 +214,34 @@ export class MainStack extends Stack {
       .PII.TRUE()
       .Exposure.INTERNAL();
 
-    const featureFlags =
-      featureFlagsByEnvironment[environment] ?? featureFlagsByEnvironment.dev;
+    const featureFlags = featureFlagsByEnvironment[environment] ?? featureFlagsByEnvironment.dev;
 
-    const appConfig = new AppConfigConstruct(this, "AppConfig", {
+    const appConfig = new AppConfigConstruct(this, 'AppConfig', {
       applicationName: `${serviceName}-appconfig`,
       featureFlags,
     });
-    GovUKTag.of(appConfig)
-      .DataClassification.OFFICIAL()
-      .PII.FALSE()
-      .Exposure.INTERNAL();
+    GovUKTag.of(appConfig).DataClassification.OFFICIAL().PII.FALSE().Exposure.INTERNAL();
 
     this.appConfigApplicationId = appConfig.application.ref;
     this.appConfigEnvironmentId = appConfig.environment.ref;
     this.appConfigProfileId = appConfig.configurationProfile.ref;
 
-    const apiGateway = new ApiGatewayConstruct(this, "Api", {
-      apiName: "api",
+    const apiGateway = new ApiGatewayConstruct(this, 'Api', {
+      apiName: 'api',
       ownVpcEndpointId: vpcEndpointId,
-      policyVpcEndpointIds: vpcEndpointId
-        ? [vpcEndpointId, ...consumerVpcEndpointIds]
-        : [],
+      policyVpcEndpointIds: vpcEndpointId ? [vpcEndpointId, ...consumerVpcEndpointIds] : [],
       crossAccountPrincipals,
       kmsKey: kmsConstruct.key,
       cachingEnabled,
     });
     this.api = apiGateway.api;
 
-    this.waf = new WafConstruct(this, "waf", {
-      namePrefix: "api",
+    this.waf = new WafConstruct(this, 'waf', {
+      namePrefix: 'api',
       apiGatewayStageArn: apiGateway.stageArn,
       rateLimiting: { enabled: true, limit: 300000 },
-      sqlInjectionRule: { enabled: true, action: "block" },
-      commonRuleSet: { enabled: true, action: "block" },
+      sqlInjectionRule: { enabled: true, action: 'block' },
+      commonRuleSet: { enabled: true, action: 'block' },
       kmsKey: kmsConstruct.key,
       logRetentionDays: getLogRetentionPeriod(environment),
     });
@@ -295,7 +275,7 @@ export class MainStack extends Stack {
     );
     this.lambdaGovUKTagging();
 
-    this.dsarQueue = eventQueues.get("dsarQueue");
+    this.dsarQueue = eventQueues.get('dsarQueue');
     if (this.dsarQueue) {
       GovUKTag.of(this.dsarQueue as IConstruct)
         .DataClassification.OFFICIAL_SENSITIVE()
@@ -303,7 +283,7 @@ export class MainStack extends Stack {
         .Exposure.INTERNAL();
     }
 
-    this.sarQueue = eventQueues.get("sarQueue");
+    this.sarQueue = eventQueues.get('sarQueue');
     if (this.sarQueue) {
       GovUKTag.of(this.sarQueue as IConstruct)
         .DataClassification.OFFICIAL_SENSITIVE()
@@ -314,7 +294,7 @@ export class MainStack extends Stack {
     const { IamConsumerConfigs, consumerthrottleConfigs } =
       this.buildConsumerConfigs(externalConsumers);
 
-    const iamConsumers = new IamConsumerConstruct(this, "IamConsumers", {
+    const iamConsumers = new IamConsumerConstruct(this, 'IamConsumers', {
       api: this.api,
       consumers: IamConsumerConfigs,
     });
@@ -324,27 +304,23 @@ export class MainStack extends Stack {
       consumers: consumerthrottleConfigs,
     });
 
-    this.e2eTestConsumerApiKeyValue = usagePlans.apiKeyValues.get("test");
-    this.e2eTestConsumerRole = iamConsumers.consumerRoles.get("test");
+    this.e2eTestConsumerApiKeyValue = usagePlans.apiKeyValues.get('test');
+    this.e2eTestConsumerRole = iamConsumers.consumerRoles.get('test');
 
     if (Object.keys(externalConsumers).length > 0) {
-      const consumerConfig = new ConsumerConfigConstruct(
-        this,
-        "ConsumerConfig",
-        {
-          region: this.region,
-          accountId: this.account,
-          consumerRoles: iamConsumers.consumerRoles,
-          externalConsumers,
-          apiUrl: this.api.url,
-          apiKeyValues: usagePlans.apiKeyValues,
-        },
-      );
+      const consumerConfig = new ConsumerConfigConstruct(this, 'ConsumerConfig', {
+        region: this.region,
+        accountId: this.account,
+        consumerRoles: iamConsumers.consumerRoles,
+        externalConsumers,
+        apiUrl: this.api.url,
+        apiKeyValues: usagePlans.apiKeyValues,
+      });
 
-      this.e2eTestConsumerSecret = consumerConfig.consumerSecrets.get("flex");
+      this.e2eTestConsumerSecret = consumerConfig.consumerSecrets.get('flex');
     }
 
-    if (!developerId?.startsWith("pr")) {
+    if (!developerId?.startsWith('pr')) {
       this.createReleaseNotifications(environment);
     }
 
@@ -352,40 +328,40 @@ export class MainStack extends Stack {
 
     this.createCfnOutputs(id, [
       {
-        outputId: "ApiEndpoint",
+        outputId: 'ApiEndpoint',
         value: this.api.url,
-        description: "Api Endpoint url",
+        description: 'Api Endpoint url',
       },
       {
-        outputId: "TableName",
+        outputId: 'TableName',
         value: db.table.tableName,
-        description: "DynamoTableName",
+        description: 'DynamoTableName',
       },
       {
-        outputId: "IdentityTableName",
+        outputId: 'IdentityTableName',
         value: identityDb.table.tableName,
-        description: "Identity DynamoTableName",
+        description: 'Identity DynamoTableName',
       },
-      { outputId: "AwsRegion", value: this.region, description: "Aws Region" },
+      { outputId: 'AwsRegion', value: this.region, description: 'Aws Region' },
       {
-        outputId: "AppConfigApplicationId",
+        outputId: 'AppConfigApplicationId',
         value: this.appConfigApplicationId,
-        description: "AppConfig Application ID",
+        description: 'AppConfig Application ID',
       },
       {
-        outputId: "AppConfigEnvironmentId",
+        outputId: 'AppConfigEnvironmentId',
         value: this.appConfigEnvironmentId,
-        description: "AppConfig Environment ID",
+        description: 'AppConfig Environment ID',
       },
       {
-        outputId: "AppConfigProfileId",
+        outputId: 'AppConfigProfileId',
         value: this.appConfigProfileId,
-        description: "AppConfig Configuration Profile ID",
+        description: 'AppConfig Configuration Profile ID',
       },
       {
-        outputId: "KmsKeyArn",
+        outputId: 'KmsKeyArn',
         value: this.kmsKey.keyArn,
-        description: "KMS Key ARN",
+        description: 'KMS Key ARN',
       },
     ]);
 
@@ -393,16 +369,13 @@ export class MainStack extends Stack {
       this.createIdentifierExchangeParameter(vpcEndpointId);
     }
 
-    GovUKTag.buriedOf(this, "AWS679f53fac")
+    GovUKTag.buriedOf(this, 'AWS679f53fac')
       .DataClassification.OFFICIAL()
       .PII.FALSE()
       .Exposure.ISOLATED();
   }
 
-  private createEventQueues(
-    kmsKey: kms.IKey,
-    routes: RoutesConfig,
-  ): Map<string, sqs.Queue> {
+  private createEventQueues(kmsKey: kms.IKey, routes: RoutesConfig): Map<string, sqs.Queue> {
     const eventQueueNames = [
       ...new Set(
         Object.values(routes)
@@ -413,12 +386,9 @@ export class MainStack extends Stack {
 
     const eventQueues = new Map<string, sqs.Queue>();
     for (const eventQueueName of eventQueueNames) {
-      const fullQueueName = ContextHelper.resourceName(
-        this,
-        `${eventQueueName}-queue`,
-      );
+      const fullQueueName = ContextHelper.resourceName(this, `${eventQueueName}-queue`);
 
-      const constructId = `${eventQueueName.replaceAll("-", "")}Queue`;
+      const constructId = `${eventQueueName.replaceAll('-', '')}Queue`;
       const queue = new sqs.Queue(this, constructId, {
         queueName: fullQueueName,
         encryption: sqs.QueueEncryption.KMS,
@@ -431,17 +401,13 @@ export class MainStack extends Stack {
     return eventQueues;
   }
 
-  private createLambdaFunctions(
-    params: LambdaFunctionsParams,
-  ): LambdaApiConstruct[] {
+  private createLambdaFunctions(params: LambdaFunctionsParams): LambdaApiConstruct[] {
     const routes = Object.values(params.routes);
     const idxConfig = routes.some((route) => route.idxConsumer)
       ? this.lookupIdxConfig()
       : undefined;
 
-    return routes.map((route) =>
-      this.createRouteLambda(route, params, idxConfig),
-    );
+    return routes.map((route) => this.createRouteLambda(route, params, idxConfig));
   }
 
   private createRouteLambda(
@@ -450,9 +416,7 @@ export class MainStack extends Stack {
     idxConfig: IdxConnectionConfig | undefined,
   ): LambdaApiConstruct {
     const { eventQueues, lambdaSecurityGroup, dynamoDbEndpointUrl } = params;
-    const routeQueue = route.queueName
-      ? eventQueues.get(route.queueName)
-      : undefined;
+    const routeQueue = route.queueName ? eventQueues.get(route.queueName) : undefined;
     const access = this.buildRouteAccess(route, params, idxConfig);
 
     const lambdaConstruct = new LambdaApiConstruct(this, route.name, {
@@ -462,20 +426,18 @@ export class MainStack extends Stack {
       dbKmsKey: params.dbKmsKey,
       dynamoDBtable: params.db.table,
       identityDbTable: params.identityDb.table,
-      identityDbActions: route.identityTableActions ?? ["dynamodb:GetItem"],
-      dynamoDbActions: route.dynamoDbActions ?? ["dynamodb:GetItem"],
+      identityDbActions: route.identityTableActions ?? ['dynamodb:GetItem'],
+      dynamoDbActions: route.dynamoDbActions ?? ['dynamodb:GetItem'],
       api: params.api,
       disableRoute: route.disableRoute ?? false,
       httpMethod: route.method,
       routePath: route.path,
       environmentVariables: {
-        STACK: ContextHelper.get(this, "prefix"),
+        STACK: ContextHelper.get(this, 'prefix'),
         SERVICE_NAME: route.name,
         POWERTOOLS_SERVICE_NAME: route.name,
         IDX_ALLOWED: String(params.udpIdentifiersDeployed),
-        ...(dynamoDbEndpointUrl
-          ? { DYNAMODB_ENDPOINT: dynamoDbEndpointUrl }
-          : {}),
+        ...(dynamoDbEndpointUrl ? { DYNAMODB_ENDPOINT: dynamoDbEndpointUrl } : {}),
         ...access.environmentVariables,
       },
       // IDX registers its consumers by role ARN, so their roles need fixed names.
@@ -491,14 +453,12 @@ export class MainStack extends Stack {
         ...access.securityGroups,
       ],
       cachingEnabled: params.cachingEnabled,
-      logRetentionDays: getLogRetentionPeriod(
-        ContextHelper.get(this, "environment"),
-      ),
+      logRetentionDays: getLogRetentionPeriod(ContextHelper.get(this, 'environment')),
       codeSigningConfig: params.codeSigningConfig,
     });
 
     if (!route.disableRoute) {
-      cdk.Tags.of(lambdaConstruct.function).add("Monitor", "true");
+      cdk.Tags.of(lambdaConstruct.function).add('Monitor', 'true');
     }
 
     // Retain export while downstream stacks remove their imports.
@@ -521,19 +481,10 @@ export class MainStack extends Stack {
       };
     }
 
-    const idxAccess = this.buildIdxConsumerAccess(
-      appConfig,
-      route.name,
-      idxConfig,
-    );
+    const idxAccess = this.buildIdxConsumerAccess(appConfig, route.name, idxConfig);
 
     // createUser's IDX path keeps udpIds in the udp_identifiers DSQL cluster.
-    if (
-      route.name !== "createUser" ||
-      !idxConfig ||
-      !vpc ||
-      !udpIdentifiersDeployed
-    ) {
+    if (route.name !== 'createUser' || !idxConfig || !vpc || !udpIdentifiersDeployed) {
       return { ...idxAccess, securityGroups: [] };
     }
 
@@ -543,10 +494,7 @@ export class MainStack extends Stack {
         ...idxAccess.environmentVariables,
         ...identifiersAccess.environmentVariables,
       },
-      policyStatements: [
-        ...idxAccess.policyStatements,
-        ...identifiersAccess.policyStatements,
-      ],
+      policyStatements: [...idxAccess.policyStatements, ...identifiersAccess.policyStatements],
       securityGroups: [identifiersAccess.securityGroup],
     };
   }
@@ -558,7 +506,7 @@ export class MainStack extends Stack {
   private lookupIdxConfig(): IdxConnectionConfig | undefined {
     const parameterName = SharedResources.idxParameter(this);
     return parseIdxConfig(
-      StringParameter.valueFromLookup(this, parameterName, "{}"),
+      StringParameter.valueFromLookup(this, parameterName, '{}'),
       parameterName,
     );
   }
@@ -585,14 +533,11 @@ export class MainStack extends Stack {
 
     const policyStatements = [
       new iam.PolicyStatement({
-        actions: [
-          "appconfig:StartConfigurationSession",
-          "appconfig:GetLatestConfiguration",
-        ],
+        actions: ['appconfig:StartConfigurationSession', 'appconfig:GetLatestConfiguration'],
         resources: [
           this.formatArn({
-            service: "appconfig",
-            resource: "application",
+            service: 'appconfig',
+            resource: 'application',
             resourceName: `${appConfig.applicationId}/environment/${appConfig.environmentId}/configuration/${appConfig.profileId}`,
           }),
         ],
@@ -624,32 +569,32 @@ export class MainStack extends Stack {
       environmentVariables.PAIRWISE_URN_SECRET_ID = urnSecretName;
       policyStatements.push(
         new iam.PolicyStatement({
-          actions: ["secretsmanager:GetSecretValue"],
+          actions: ['secretsmanager:GetSecretValue'],
           // Secrets Manager appends a random 6-character suffix to the ARN.
           resources: [
             this.formatArn({
-              service: "secretsmanager",
-              resource: "secret",
+              service: 'secretsmanager',
+              resource: 'secret',
               resourceName: `${urnSecretName}-??????`,
               arnFormat: cdk.ArnFormat.COLON_RESOURCE_NAME,
             }),
           ],
         }),
         new iam.PolicyStatement({
-          actions: ["secretsmanager:GetSecretValue"],
+          actions: ['secretsmanager:GetSecretValue'],
           resources: [configSecretArn],
         }),
         new iam.PolicyStatement({
-          actions: ["kms:Decrypt"],
+          actions: ['kms:Decrypt'],
           resources: [`arn:${this.partition}:kms:${region}:${accountId}:key/*`],
           conditions: {
             StringEquals: {
-              "kms:ViaService": `secretsmanager.${region}.amazonaws.com`,
+              'kms:ViaService': `secretsmanager.${region}.amazonaws.com`,
             },
           },
         }),
         new iam.PolicyStatement({
-          actions: ["sts:AssumeRole"],
+          actions: ['sts:AssumeRole'],
           resources: [
             `arn:${this.partition}:iam::*:role/*-consumer-${IDENTIFIER_EXCHANGE_CONSUMER_NAME}-${principalName}`,
           ],
@@ -671,21 +616,18 @@ export class MainStack extends Stack {
     securityGroup: ec2.SecurityGroup;
   } {
     const params = SharedResources.udpIdentifiersParameters(this);
-    const resolve = (name: string) =>
-      StringParameter.valueForStringParameter(this, name);
-    const securityGroup = new ec2.SecurityGroup(this, "CreateUserDsqlSg", {
+    const resolve = (name: string) => StringParameter.valueForStringParameter(this, name);
+    const securityGroup = new ec2.SecurityGroup(this, 'CreateUserDsqlSg', {
       vpc,
-      description: "createUser - Postgres to the udp_identifiers DSQL endpoint",
+      description: 'createUser - Postgres to the udp_identifiers DSQL endpoint',
       allowAllOutbound: false,
     });
     securityGroup.addEgressRule(
       ec2.Peer.ipv4(vpc.vpcCidrBlock),
       ec2.Port.tcp(5432),
-      "Postgres to DSQL",
+      'Postgres to DSQL',
     );
-    GovUKTag.of(securityGroup)
-      .DataClassification.OFFICIAL_SENSITIVE()
-      .Exposure.ISOLATED();
+    GovUKTag.of(securityGroup).DataClassification.OFFICIAL_SENSITIVE().Exposure.ISOLATED();
 
     return {
       environmentVariables: {
@@ -693,7 +635,7 @@ export class MainStack extends Stack {
       },
       policyStatements: [
         new iam.PolicyStatement({
-          actions: ["dsql:DbConnect"],
+          actions: ['dsql:DbConnect'],
           resources: [resolve(params.dsqlClusterArn)],
         }),
       ],
@@ -702,18 +644,15 @@ export class MainStack extends Stack {
   }
 
   private buildConsumerConfigs(
-    externalConsumers: Record<
-      string,
-      ExternalConsumerConfig & { vpcEndpointId?: string }
-    >,
+    externalConsumers: Record<string, ExternalConsumerConfig & { vpcEndpointId?: string }>,
   ): {
     IamConsumerConfigs: Record<string, IamConsumerConfig>;
     consumerthrottleConfigs: Record<string, ConsumerThrottleConfig>;
   } {
     const IamConsumerConfigs: Record<string, IamConsumerConfig> = {
       test: {
-        permissions: ["read", "write", "delete"],
-        description: "Internal E2E test consumer {codebuild}",
+        permissions: ['read', 'write', 'delete'],
+        description: 'Internal E2E test consumer {codebuild}',
       },
     };
 
@@ -721,9 +660,7 @@ export class MainStack extends Stack {
       test: { rateLimit: 500, burstLimit: 1000 },
     };
 
-    for (const [consumerName, consumerConfig] of Object.entries(
-      externalConsumers,
-    )) {
+    for (const [consumerName, consumerConfig] of Object.entries(externalConsumers)) {
       IamConsumerConfigs[consumerName] = {
         permissions: consumerConfig.permissions,
         accountId: consumerConfig.accountId,
@@ -786,9 +723,7 @@ export class MainStack extends Stack {
   private createIdentifierExchangeParameter(vpcEndpointId: string): void {
     const principals: Record<string, { arn: string; endpoints: string[] }> = {};
 
-    for (const [name, { routeName, endpoints }] of Object.entries(
-      identifierExchangePrincipals,
-    )) {
+    for (const [name, { routeName, endpoints }] of Object.entries(identifierExchangePrincipals)) {
       const role = this.lambdaApiConstructs.find(
         (lambdaApiConstruct) => lambdaApiConstruct.node.id === routeName,
       )?.function.role;
@@ -801,7 +736,7 @@ export class MainStack extends Stack {
       principals[name] = { arn: role.roleArn, endpoints };
     }
 
-    const param = new StringParameter(this, "IdentifierExchangeConsumer", {
+    const param = new StringParameter(this, 'IdentifierExchangeConsumer', {
       parameterName: SharedResources.identifierExchangeConsumerParameter(this),
       stringValue: this.toJsonString({
         [IDENTIFIER_EXCHANGE_CONSUMER_NAME]: {
@@ -810,26 +745,22 @@ export class MainStack extends Stack {
           principals,
         },
       }),
-      description:
-        "Entry for the identifier-exchange CONSUMERS configuration; add an externalId",
+      description: 'Entry for the identifier-exchange CONSUMERS configuration; add an externalId',
     });
 
     GovUKTag.of(param).DataClassification.OFFICIAL().PII.FALSE();
   }
 
   private createReleaseNotifications(environment: string): void {
-    const releaseTopic = new sns.Topic(this, "ReleaseTopic", {
+    const releaseTopic = new sns.Topic(this, 'ReleaseTopic', {
       topicName: `${environment}-release-notifications`,
       displayName: `${environment}-release-notifications`,
       masterKey: this.kmsKey,
     });
-    GovUKTag.of(releaseTopic)
-      .DataClassification.OFFICIAL()
-      .Exposure.INTERNET_FACING()
-      .PII.FALSE();
+    GovUKTag.of(releaseTopic).DataClassification.OFFICIAL().Exposure.INTERNET_FACING().PII.FALSE();
 
     const param = SharedResources.releaseParameter(this);
-    const ssmValue = StringParameter.valueFromLookup(this, param, "{}");
+    const ssmValue = StringParameter.valueFromLookup(this, param, '{}');
 
     let releaseConfig: {
       workspaceId?: string;
@@ -838,7 +769,7 @@ export class MainStack extends Stack {
     try {
       releaseConfig = JSON.parse(ssmValue);
     } catch {
-      console.log("JSON.parse(releaseConfig) error in MainStack");
+      console.log('JSON.parse(releaseConfig) error in MainStack');
     }
 
     if (releaseConfig.workspaceId && releaseConfig.channelId) {
@@ -847,22 +778,17 @@ export class MainStack extends Stack {
         slackWorkspaceId: releaseConfig.workspaceId,
         slackChannelId: releaseConfig.channelId,
         notificationTopics: [releaseTopic],
-        guardrailPolicies: [
-          iam.ManagedPolicy.fromAwsManagedPolicyName("ReadOnlyAccess"),
-        ],
+        guardrailPolicies: [iam.ManagedPolicy.fromAwsManagedPolicyName('ReadOnlyAccess')],
       });
-      GovUKTag.of(slack)
-        .DataClassification.OFFICIAL()
-        .Exposure.INTERNET_FACING()
-        .PII.FALSE();
-      GovUKTag.buriedOf(slack, "ReleaseSlackChannel/ConfigurationRole/Resource")
+      GovUKTag.of(slack).DataClassification.OFFICIAL().Exposure.INTERNET_FACING().PII.FALSE();
+      GovUKTag.buriedOf(slack, 'ReleaseSlackChannel/ConfigurationRole/Resource')
         .DataClassification.OFFICIAL()
         .Exposure.INTERNET_FACING()
         .PII.FALSE();
 
       slack.role?.addToPrincipalPolicy(
         new iam.PolicyStatement({
-          actions: ["kms:Decrypt", "kms:GenerateDataKey"],
+          actions: ['kms:Decrypt', 'kms:GenerateDataKey'],
           resources: [this.kmsKey.keyArn],
         }),
       );
@@ -887,8 +813,7 @@ export class MainStack extends Stack {
   private setRoutes(environment: string): RoutesConfig {
     let routes: RoutesConfig = _routes;
     const isStageOrProd =
-      environment === GovUkOnceEnvironments.Prod ||
-      environment === GovUkOnceEnvironments.Stag;
+      environment === GovUkOnceEnvironments.Prod || environment === GovUkOnceEnvironments.Stag;
 
     if (isStageOrProd) {
       routes = Object.fromEntries(
