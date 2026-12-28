@@ -1,7 +1,7 @@
 import { Construct } from 'constructs';
 import { Duration, Stack } from 'aws-cdk-lib';
+import type { BuildEnvironmentVariableType } from 'aws-cdk-lib/aws-codebuild';
 import {
-  BuildEnvironmentVariableType,
   BuildSpec,
   Cache,
   ComputeType,
@@ -10,25 +10,18 @@ import {
   Project,
   Source,
 } from 'aws-cdk-lib/aws-codebuild';
-import { ISecurityGroup, IVpc, SubnetType } from 'aws-cdk-lib/aws-ec2';
-import {
-  IRole,
-  PolicyStatement,
-  Role,
-  ServicePrincipal,
-} from 'aws-cdk-lib/aws-iam';
+import type { ISecurityGroup, IVpc } from 'aws-cdk-lib/aws-ec2';
+import { SubnetType } from 'aws-cdk-lib/aws-ec2';
+import type { IRole } from 'aws-cdk-lib/aws-iam';
+import { PolicyStatement, Role, ServicePrincipal } from 'aws-cdk-lib/aws-iam';
 import { LogGroup } from 'aws-cdk-lib/aws-logs';
 import { Bucket } from 'aws-cdk-lib/aws-s3';
-import { ISecret } from 'aws-cdk-lib/aws-secretsmanager';
-import {
-  getLogRetentionPeriod,
-  getRemovalPolicy,
-} from 'cdk/constants/environment';
+import type { ISecret } from 'aws-cdk-lib/aws-secretsmanager';
+import { getLogRetentionPeriod, getRemovalPolicy } from '../constants/environment.js';
 import { GovUKTag } from '@govuk-connect/tag';
+import { ContextHelper } from '../utils/context-helper.js';
 
 export interface CodeBuildE2EConstructProps {
-  readonly developerId?: string;
-  readonly environment: string;
   readonly vpc: IVpc;
   readonly securityGroups: ISecurityGroup[];
   readonly apiEndpoint: string;
@@ -51,10 +44,9 @@ export class CodeBuildE2EConstruct extends Construct {
 
   constructor(scope: Construct, id: string, props: CodeBuildE2EConstructProps) {
     super(scope, id);
+    const environment = ContextHelper.get(this, 'environment');
 
     const {
-      developerId,
-      environment,
       vpc,
       securityGroups,
       apiEndpoint,
@@ -70,9 +62,7 @@ export class CodeBuildE2EConstruct extends Construct {
     } = props;
 
     const stack = Stack.of(this);
-    const resourcePrefix = developerId
-      ? `${developerId}-${environment}`
-      : environment;
+    const resourcePrefix = ContextHelper.get(this, 'prefix');
 
     this.logGroup = new LogGroup(this, 'BuildLogGroup', {
       logGroupName: `/aws/codebuild/${resourcePrefix}-e2e-cucumber-tests`,
@@ -90,15 +80,8 @@ export class CodeBuildE2EConstruct extends Construct {
     codebuildRole.addToPolicy(
       new PolicyStatement({
         sid: 'CloudwatchLogs',
-        actions: [
-          'logs:CreateLogGroup',
-          'logs:CreateLogStream',
-          'logs:PutLogEvents',
-        ],
-        resources: [
-          this.logGroup.logGroupArn,
-          `${this.logGroup.logGroupArn}:*`,
-        ],
+        actions: ['logs:CreateLogGroup', 'logs:CreateLogStream', 'logs:PutLogEvents'],
+        resources: [this.logGroup.logGroupArn, `${this.logGroup.logGroupArn}:*`],
       }),
     );
 
@@ -122,9 +105,7 @@ export class CodeBuildE2EConstruct extends Construct {
       new PolicyStatement({
         sid: 'CreateNetworkInterfacePermission',
         actions: ['ec2:CreateNetworkInterfacePermission'],
-        resources: [
-          `arn:aws:ec2:${awsRegion}:${stack.account}:network-interface/*`,
-        ],
+        resources: [`arn:aws:ec2:${awsRegion}:${stack.account}:network-interface/*`],
         conditions: {
           StringEquals: {
             'ec2:AuthorizedService': 'codebuild.amazonaws.com',
@@ -137,9 +118,7 @@ export class CodeBuildE2EConstruct extends Construct {
       new PolicyStatement({
         sid: 'ApiGatewayInvoke',
         actions: ['execute-api:Invoke'],
-        resources: [
-          `arn:aws:execute-api:${awsRegion}:${stack.account}:${apiId}/*`,
-        ],
+        resources: [`arn:aws:execute-api:${awsRegion}:${stack.account}:${apiId}/*`],
       }),
     );
 
@@ -148,9 +127,7 @@ export class CodeBuildE2EConstruct extends Construct {
         new PolicyStatement({
           sid: 'DynamoDBCleanup',
           actions: ['dynamodb:Query', 'dynamodb:DeleteItem'],
-          resources: [
-            `arn:aws:dynamodb:${awsRegion}:${stack.account}:table/${identityTableName}`,
-          ],
+          resources: [`arn:aws:dynamodb:${awsRegion}:${stack.account}:table/${identityTableName}`],
         }),
       );
     }
@@ -174,10 +151,7 @@ export class CodeBuildE2EConstruct extends Construct {
       codebuildRole.addToPolicy(
         new PolicyStatement({
           sid: 'SecretManagerRead',
-          actions: [
-            'secretsmanager:GetSecretValue',
-            'secretsmanager:DescribeSecret',
-          ],
+          actions: ['secretsmanager:GetSecretValue', 'secretsmanager:DescribeSecret'],
           resources: secretArns,
         }),
       );

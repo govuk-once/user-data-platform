@@ -1,0 +1,3619 @@
+{
+  "Description": "Shared VPC Stack for stag environment",
+  "Resources": {
+    "kmsKey8FD3F2BB": {
+      "Type": "AWS::KMS::Key",
+      "Properties": {
+        "Description": "vpc-stag encryption key",
+        "EnableKeyRotation": true,
+        "KeyPolicy": {
+          "Statement": [
+            {
+              "Action": "kms:*",
+              "Effect": "Allow",
+              "Principal": {
+                "AWS": "arn:aws:iam::123456789012:root"
+              },
+              "Resource": "*"
+            },
+            {
+              "Action": [
+                "kms:Decrypt",
+                "kms:DescribeKey",
+                "kms:Encrypt",
+                "kms:GenerateDataKey*",
+                "kms:ReEncrypt*"
+              ],
+              "Effect": "Allow",
+              "Principal": {
+                "AWS": "arn:aws:iam::123456789012:root",
+                "Service": "delivery.logs.amazonaws.com"
+              },
+              "Resource": "*",
+              "Sid": "AllowIAMPolicies"
+            },
+            {
+              "Action": [
+                "kms:Decrypt",
+                "kms:GenerateDataKey*"
+              ],
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com"
+              },
+              "Resource": "*",
+              "Sid": "AllowLambdaService"
+            },
+            {
+              "Action": [
+                "kms:Decrypt*",
+                "kms:Describe*",
+                "kms:Encrypt*",
+                "kms:GenerateDataKey*",
+                "kms:ReEncrypt*"
+              ],
+              "Condition": {
+                "ArnLike": {
+                  "kms:EncryptionContext:aws:logs:arn": "arn:aws:logs:eu-west-2:123456789012:*"
+                }
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "logs.eu-west-2.amazonaws.com"
+              },
+              "Resource": "*",
+              "Sid": "AllowCloudwatchLogs"
+            },
+            {
+              "Action": [
+                "kms:Decrypt",
+                "kms:GenerateDataKey*"
+              ],
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "cloudwatch.amazonaws.com"
+              },
+              "Resource": "*",
+              "Sid": "AllowCloudwatchAlarms"
+            },
+            {
+              "Action": [
+                "kms:Decrypt",
+                "kms:GenerateDataKey*"
+              ],
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "sns.amazonaws.com"
+              },
+              "Resource": "*",
+              "Sid": "AllowSNSService"
+            },
+            {
+              "Action": [
+                "kms:Decrypt*",
+                "kms:Describe*",
+                "kms:Encrypt*",
+                "kms:GenerateDataKey*",
+                "kms:ReEncrypt*"
+              ],
+              "Condition": {
+                "StringEquals": {
+                  "kms.callerAccount": "123456789012"
+                }
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "logs.eu-west-2.amazonaws.com"
+              },
+              "Resource": "*",
+              "Sid": "AllowCloudwatchLogs"
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PendingWindowInDays": 30,
+        "RotationPeriodInDays": 90,
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "DataClassification",
+            "Value": "OFFICIAL_SENSITIVE"
+          },
+          {
+            "Key": "Environment",
+            "Value": "staging"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ]
+      },
+      "UpdateReplacePolicy": "Retain",
+      "DeletionPolicy": "Retain"
+    },
+    "kmsKeyAliasDC605FAE": {
+      "Type": "AWS::KMS::Alias",
+      "Properties": {
+        "AliasName": "alias/vpc-stag",
+        "TargetKeyId": {
+          "Fn::GetAtt": [
+            "kmsKey8FD3F2BB",
+            "Arn"
+          ]
+        }
+      }
+    },
+    "vpc4346410E": {
+      "Type": "AWS::EC2::VPC",
+      "Properties": {
+        "CidrBlock": "10.0.0.0/16",
+        "EnableDnsHostnames": true,
+        "EnableDnsSupport": true,
+        "InstanceTenancy": "default",
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "DataClassification",
+            "Value": "OFFICIAL_SENSITIVE"
+          },
+          {
+            "Key": "Environment",
+            "Value": "staging"
+          },
+          {
+            "Key": "Exposure",
+            "Value": "isolated"
+          },
+          {
+            "Key": "Name",
+            "Value": "udp-api-vpc-stag"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "PII",
+            "Value": "true"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ]
+      }
+    },
+    "vpcpublicSubnet1SubnetF36114F4": {
+      "Type": "AWS::EC2::Subnet",
+      "Properties": {
+        "AvailabilityZone": "dummy1a",
+        "CidrBlock": "10.0.0.0/24",
+        "MapPublicIpOnLaunch": true,
+        "Tags": [
+          {
+            "Key": "aws-cdk:subnet-name",
+            "Value": "public"
+          },
+          {
+            "Key": "aws-cdk:subnet-type",
+            "Value": "Public"
+          },
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "DataClassification",
+            "Value": "OFFICIAL_SENSITIVE"
+          },
+          {
+            "Key": "Environment",
+            "Value": "staging"
+          },
+          {
+            "Key": "Exposure",
+            "Value": "isolated"
+          },
+          {
+            "Key": "Name",
+            "Value": "stag-vpc/vpc/vpc/publicSubnet1"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "PII",
+            "Value": "true"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ],
+        "VpcId": {
+          "Ref": "vpc4346410E"
+        }
+      }
+    },
+    "vpcpublicSubnet1RouteTable53F71A65": {
+      "Type": "AWS::EC2::RouteTable",
+      "Properties": {
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "DataClassification",
+            "Value": "OFFICIAL_SENSITIVE"
+          },
+          {
+            "Key": "Environment",
+            "Value": "staging"
+          },
+          {
+            "Key": "Exposure",
+            "Value": "isolated"
+          },
+          {
+            "Key": "Name",
+            "Value": "stag-vpc/vpc/vpc/publicSubnet1"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "PII",
+            "Value": "true"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ],
+        "VpcId": {
+          "Ref": "vpc4346410E"
+        }
+      }
+    },
+    "vpcpublicSubnet1RouteTableAssociation3DD71394": {
+      "Type": "AWS::EC2::SubnetRouteTableAssociation",
+      "Properties": {
+        "RouteTableId": {
+          "Ref": "vpcpublicSubnet1RouteTable53F71A65"
+        },
+        "SubnetId": {
+          "Ref": "vpcpublicSubnet1SubnetF36114F4"
+        }
+      }
+    },
+    "vpcpublicSubnet1DefaultRoute23660038": {
+      "Type": "AWS::EC2::Route",
+      "Properties": {
+        "DestinationCidrBlock": "0.0.0.0/0",
+        "GatewayId": {
+          "Ref": "vpcIGW306FFF7E"
+        },
+        "RouteTableId": {
+          "Ref": "vpcpublicSubnet1RouteTable53F71A65"
+        }
+      },
+      "DependsOn": [
+        "vpcVPCGW5B2F0729"
+      ]
+    },
+    "vpcpublicSubnet2SubnetD7434154": {
+      "Type": "AWS::EC2::Subnet",
+      "Properties": {
+        "AvailabilityZone": "dummy1b",
+        "CidrBlock": "10.0.1.0/24",
+        "MapPublicIpOnLaunch": true,
+        "Tags": [
+          {
+            "Key": "aws-cdk:subnet-name",
+            "Value": "public"
+          },
+          {
+            "Key": "aws-cdk:subnet-type",
+            "Value": "Public"
+          },
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "DataClassification",
+            "Value": "OFFICIAL_SENSITIVE"
+          },
+          {
+            "Key": "Environment",
+            "Value": "staging"
+          },
+          {
+            "Key": "Exposure",
+            "Value": "isolated"
+          },
+          {
+            "Key": "Name",
+            "Value": "stag-vpc/vpc/vpc/publicSubnet2"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "PII",
+            "Value": "true"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ],
+        "VpcId": {
+          "Ref": "vpc4346410E"
+        }
+      }
+    },
+    "vpcpublicSubnet2RouteTableA6D2A160": {
+      "Type": "AWS::EC2::RouteTable",
+      "Properties": {
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "DataClassification",
+            "Value": "OFFICIAL_SENSITIVE"
+          },
+          {
+            "Key": "Environment",
+            "Value": "staging"
+          },
+          {
+            "Key": "Exposure",
+            "Value": "isolated"
+          },
+          {
+            "Key": "Name",
+            "Value": "stag-vpc/vpc/vpc/publicSubnet2"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "PII",
+            "Value": "true"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ],
+        "VpcId": {
+          "Ref": "vpc4346410E"
+        }
+      }
+    },
+    "vpcpublicSubnet2RouteTableAssociation46F84817": {
+      "Type": "AWS::EC2::SubnetRouteTableAssociation",
+      "Properties": {
+        "RouteTableId": {
+          "Ref": "vpcpublicSubnet2RouteTableA6D2A160"
+        },
+        "SubnetId": {
+          "Ref": "vpcpublicSubnet2SubnetD7434154"
+        }
+      }
+    },
+    "vpcpublicSubnet2DefaultRoute501D24EE": {
+      "Type": "AWS::EC2::Route",
+      "Properties": {
+        "DestinationCidrBlock": "0.0.0.0/0",
+        "GatewayId": {
+          "Ref": "vpcIGW306FFF7E"
+        },
+        "RouteTableId": {
+          "Ref": "vpcpublicSubnet2RouteTableA6D2A160"
+        }
+      },
+      "DependsOn": [
+        "vpcVPCGW5B2F0729"
+      ]
+    },
+    "vpcprivateegresSubnet1Subnet31967428": {
+      "Type": "AWS::EC2::Subnet",
+      "Properties": {
+        "AvailabilityZone": "dummy1a",
+        "CidrBlock": "10.0.2.0/24",
+        "MapPublicIpOnLaunch": false,
+        "Tags": [
+          {
+            "Key": "aws-cdk:subnet-name",
+            "Value": "private-egres"
+          },
+          {
+            "Key": "aws-cdk:subnet-type",
+            "Value": "Private"
+          },
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "DataClassification",
+            "Value": "OFFICIAL_SENSITIVE"
+          },
+          {
+            "Key": "Environment",
+            "Value": "staging"
+          },
+          {
+            "Key": "Exposure",
+            "Value": "isolated"
+          },
+          {
+            "Key": "Name",
+            "Value": "stag-vpc/vpc/vpc/private-egresSubnet1"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "PII",
+            "Value": "true"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ],
+        "VpcId": {
+          "Ref": "vpc4346410E"
+        }
+      }
+    },
+    "vpcprivateegresSubnet1RouteTable118FA47D": {
+      "Type": "AWS::EC2::RouteTable",
+      "Properties": {
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "DataClassification",
+            "Value": "OFFICIAL_SENSITIVE"
+          },
+          {
+            "Key": "Environment",
+            "Value": "staging"
+          },
+          {
+            "Key": "Exposure",
+            "Value": "isolated"
+          },
+          {
+            "Key": "Name",
+            "Value": "stag-vpc/vpc/vpc/private-egresSubnet1"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "PII",
+            "Value": "true"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ],
+        "VpcId": {
+          "Ref": "vpc4346410E"
+        }
+      }
+    },
+    "vpcprivateegresSubnet1RouteTableAssociation7C4637C2": {
+      "Type": "AWS::EC2::SubnetRouteTableAssociation",
+      "Properties": {
+        "RouteTableId": {
+          "Ref": "vpcprivateegresSubnet1RouteTable118FA47D"
+        },
+        "SubnetId": {
+          "Ref": "vpcprivateegresSubnet1Subnet31967428"
+        }
+      }
+    },
+    "vpcprivateegresSubnet2Subnet9B57F6B4": {
+      "Type": "AWS::EC2::Subnet",
+      "Properties": {
+        "AvailabilityZone": "dummy1b",
+        "CidrBlock": "10.0.3.0/24",
+        "MapPublicIpOnLaunch": false,
+        "Tags": [
+          {
+            "Key": "aws-cdk:subnet-name",
+            "Value": "private-egres"
+          },
+          {
+            "Key": "aws-cdk:subnet-type",
+            "Value": "Private"
+          },
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "DataClassification",
+            "Value": "OFFICIAL_SENSITIVE"
+          },
+          {
+            "Key": "Environment",
+            "Value": "staging"
+          },
+          {
+            "Key": "Exposure",
+            "Value": "isolated"
+          },
+          {
+            "Key": "Name",
+            "Value": "stag-vpc/vpc/vpc/private-egresSubnet2"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "PII",
+            "Value": "true"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ],
+        "VpcId": {
+          "Ref": "vpc4346410E"
+        }
+      }
+    },
+    "vpcprivateegresSubnet2RouteTableDAA1B3D6": {
+      "Type": "AWS::EC2::RouteTable",
+      "Properties": {
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "DataClassification",
+            "Value": "OFFICIAL_SENSITIVE"
+          },
+          {
+            "Key": "Environment",
+            "Value": "staging"
+          },
+          {
+            "Key": "Exposure",
+            "Value": "isolated"
+          },
+          {
+            "Key": "Name",
+            "Value": "stag-vpc/vpc/vpc/private-egresSubnet2"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "PII",
+            "Value": "true"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ],
+        "VpcId": {
+          "Ref": "vpc4346410E"
+        }
+      }
+    },
+    "vpcprivateegresSubnet2RouteTableAssociation4028D912": {
+      "Type": "AWS::EC2::SubnetRouteTableAssociation",
+      "Properties": {
+        "RouteTableId": {
+          "Ref": "vpcprivateegresSubnet2RouteTableDAA1B3D6"
+        },
+        "SubnetId": {
+          "Ref": "vpcprivateegresSubnet2Subnet9B57F6B4"
+        }
+      }
+    },
+    "vpcprivateSubnet1SubnetC9CE8AA0": {
+      "Type": "AWS::EC2::Subnet",
+      "Properties": {
+        "AvailabilityZone": "dummy1a",
+        "CidrBlock": "10.0.4.0/24",
+        "MapPublicIpOnLaunch": false,
+        "Tags": [
+          {
+            "Key": "aws-cdk:subnet-name",
+            "Value": "private"
+          },
+          {
+            "Key": "aws-cdk:subnet-type",
+            "Value": "Isolated"
+          },
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "DataClassification",
+            "Value": "OFFICIAL_SENSITIVE"
+          },
+          {
+            "Key": "Environment",
+            "Value": "staging"
+          },
+          {
+            "Key": "Exposure",
+            "Value": "isolated"
+          },
+          {
+            "Key": "Name",
+            "Value": "stag-vpc/vpc/vpc/privateSubnet1"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "PII",
+            "Value": "true"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ],
+        "VpcId": {
+          "Ref": "vpc4346410E"
+        }
+      }
+    },
+    "vpcprivateSubnet1RouteTableFF665769": {
+      "Type": "AWS::EC2::RouteTable",
+      "Properties": {
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "DataClassification",
+            "Value": "OFFICIAL_SENSITIVE"
+          },
+          {
+            "Key": "Environment",
+            "Value": "staging"
+          },
+          {
+            "Key": "Exposure",
+            "Value": "isolated"
+          },
+          {
+            "Key": "Name",
+            "Value": "stag-vpc/vpc/vpc/privateSubnet1"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "PII",
+            "Value": "true"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ],
+        "VpcId": {
+          "Ref": "vpc4346410E"
+        }
+      }
+    },
+    "vpcprivateSubnet1RouteTableAssociation13C929D7": {
+      "Type": "AWS::EC2::SubnetRouteTableAssociation",
+      "Properties": {
+        "RouteTableId": {
+          "Ref": "vpcprivateSubnet1RouteTableFF665769"
+        },
+        "SubnetId": {
+          "Ref": "vpcprivateSubnet1SubnetC9CE8AA0"
+        }
+      }
+    },
+    "vpcprivateSubnet2Subnet6F534740": {
+      "Type": "AWS::EC2::Subnet",
+      "Properties": {
+        "AvailabilityZone": "dummy1b",
+        "CidrBlock": "10.0.5.0/24",
+        "MapPublicIpOnLaunch": false,
+        "Tags": [
+          {
+            "Key": "aws-cdk:subnet-name",
+            "Value": "private"
+          },
+          {
+            "Key": "aws-cdk:subnet-type",
+            "Value": "Isolated"
+          },
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "DataClassification",
+            "Value": "OFFICIAL_SENSITIVE"
+          },
+          {
+            "Key": "Environment",
+            "Value": "staging"
+          },
+          {
+            "Key": "Exposure",
+            "Value": "isolated"
+          },
+          {
+            "Key": "Name",
+            "Value": "stag-vpc/vpc/vpc/privateSubnet2"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "PII",
+            "Value": "true"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ],
+        "VpcId": {
+          "Ref": "vpc4346410E"
+        }
+      }
+    },
+    "vpcprivateSubnet2RouteTable63611343": {
+      "Type": "AWS::EC2::RouteTable",
+      "Properties": {
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "DataClassification",
+            "Value": "OFFICIAL_SENSITIVE"
+          },
+          {
+            "Key": "Environment",
+            "Value": "staging"
+          },
+          {
+            "Key": "Exposure",
+            "Value": "isolated"
+          },
+          {
+            "Key": "Name",
+            "Value": "stag-vpc/vpc/vpc/privateSubnet2"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "PII",
+            "Value": "true"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ],
+        "VpcId": {
+          "Ref": "vpc4346410E"
+        }
+      }
+    },
+    "vpcprivateSubnet2RouteTableAssociation16409313": {
+      "Type": "AWS::EC2::SubnetRouteTableAssociation",
+      "Properties": {
+        "RouteTableId": {
+          "Ref": "vpcprivateSubnet2RouteTable63611343"
+        },
+        "SubnetId": {
+          "Ref": "vpcprivateSubnet2Subnet6F534740"
+        }
+      }
+    },
+    "vpcIGW306FFF7E": {
+      "Type": "AWS::EC2::InternetGateway",
+      "Properties": {
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "DataClassification",
+            "Value": "OFFICIAL_SENSITIVE"
+          },
+          {
+            "Key": "Environment",
+            "Value": "staging"
+          },
+          {
+            "Key": "Exposure",
+            "Value": "isolated"
+          },
+          {
+            "Key": "Name",
+            "Value": "udp-api-vpc-stag"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "PII",
+            "Value": "true"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ]
+      }
+    },
+    "vpcVPCGW5B2F0729": {
+      "Type": "AWS::EC2::VPCGatewayAttachment",
+      "Properties": {
+        "InternetGatewayId": {
+          "Ref": "vpcIGW306FFF7E"
+        },
+        "VpcId": {
+          "Ref": "vpc4346410E"
+        }
+      }
+    },
+    "vpcRestrictDefaultSecurityGroupCustomResourceC4F037F5": {
+      "Type": "Custom::VpcRestrictDefaultSG",
+      "Properties": {
+        "ServiceToken": {
+          "Fn::GetAtt": [
+            "CustomVpcRestrictDefaultSGCustomResourceProviderHandlerDC833E5E",
+            "Arn"
+          ]
+        },
+        "DefaultSecurityGroupId": {
+          "Fn::GetAtt": [
+            "vpc4346410E",
+            "DefaultSecurityGroup"
+          ]
+        },
+        "Account": "123456789012"
+      },
+      "UpdateReplacePolicy": "Delete",
+      "DeletionPolicy": "Delete"
+    },
+    "vpckmsEndpoint14800894": {
+      "Type": "AWS::EC2::VPCEndpoint",
+      "Properties": {
+        "PrivateDnsEnabled": true,
+        "SecurityGroupIds": [
+          {
+            "Fn::GetAtt": [
+              "vpcvpcEndpointSg6B73F847",
+              "GroupId"
+            ]
+          }
+        ],
+        "ServiceName": "com.amazonaws.eu-west-2.kms",
+        "SubnetIds": [
+          {
+            "Ref": "vpcprivateSubnet1SubnetC9CE8AA0"
+          },
+          {
+            "Ref": "vpcprivateSubnet2Subnet6F534740"
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "DataClassification",
+            "Value": "OFFICIAL_SENSITIVE"
+          },
+          {
+            "Key": "Environment",
+            "Value": "staging"
+          },
+          {
+            "Key": "Exposure",
+            "Value": "isolated"
+          },
+          {
+            "Key": "Name",
+            "Value": "udp-api-vpc-stag"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "PII",
+            "Value": "true"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ],
+        "VpcEndpointType": "Interface",
+        "VpcId": {
+          "Ref": "vpc4346410E"
+        }
+      }
+    },
+    "vpcExcecuteApiEndpointB5CFDABA": {
+      "Type": "AWS::EC2::VPCEndpoint",
+      "Properties": {
+        "PrivateDnsEnabled": true,
+        "SecurityGroupIds": [
+          {
+            "Fn::GetAtt": [
+              "vpcvpcEndpointSg6B73F847",
+              "GroupId"
+            ]
+          }
+        ],
+        "ServiceName": "com.amazonaws.eu-west-2.execute-api",
+        "SubnetIds": [
+          {
+            "Ref": "vpcprivateSubnet1SubnetC9CE8AA0"
+          },
+          {
+            "Ref": "vpcprivateSubnet2Subnet6F534740"
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "DataClassification",
+            "Value": "OFFICIAL_SENSITIVE"
+          },
+          {
+            "Key": "Environment",
+            "Value": "staging"
+          },
+          {
+            "Key": "Exposure",
+            "Value": "isolated"
+          },
+          {
+            "Key": "Name",
+            "Value": "udp-api-vpc-stag"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "PII",
+            "Value": "true"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ],
+        "VpcEndpointType": "Interface",
+        "VpcId": {
+          "Ref": "vpc4346410E"
+        }
+      }
+    },
+    "vpcCognitoIdpEndpoint12CD8224": {
+      "Type": "AWS::EC2::VPCEndpoint",
+      "Properties": {
+        "PrivateDnsEnabled": true,
+        "SecurityGroupIds": [
+          {
+            "Fn::GetAtt": [
+              "vpcvpcEndpointSg6B73F847",
+              "GroupId"
+            ]
+          }
+        ],
+        "ServiceName": "com.amazonaws.eu-west-2.cognito-idp",
+        "SubnetIds": [
+          {
+            "Ref": "vpcprivateSubnet1SubnetC9CE8AA0"
+          },
+          {
+            "Ref": "vpcprivateSubnet2Subnet6F534740"
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "DataClassification",
+            "Value": "OFFICIAL_SENSITIVE"
+          },
+          {
+            "Key": "Environment",
+            "Value": "staging"
+          },
+          {
+            "Key": "Exposure",
+            "Value": "isolated"
+          },
+          {
+            "Key": "Name",
+            "Value": "udp-api-vpc-stag"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "PII",
+            "Value": "true"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ],
+        "VpcEndpointType": "Interface",
+        "VpcId": {
+          "Ref": "vpc4346410E"
+        }
+      }
+    },
+    "vpcCloudwatchEndpoint104C2F1E": {
+      "Type": "AWS::EC2::VPCEndpoint",
+      "Properties": {
+        "PrivateDnsEnabled": true,
+        "SecurityGroupIds": [
+          {
+            "Fn::GetAtt": [
+              "vpcvpcEndpointSg6B73F847",
+              "GroupId"
+            ]
+          }
+        ],
+        "ServiceName": "com.amazonaws.eu-west-2.logs",
+        "SubnetIds": [
+          {
+            "Ref": "vpcprivateSubnet1SubnetC9CE8AA0"
+          },
+          {
+            "Ref": "vpcprivateSubnet2Subnet6F534740"
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "DataClassification",
+            "Value": "OFFICIAL_SENSITIVE"
+          },
+          {
+            "Key": "Environment",
+            "Value": "staging"
+          },
+          {
+            "Key": "Exposure",
+            "Value": "isolated"
+          },
+          {
+            "Key": "Name",
+            "Value": "udp-api-vpc-stag"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "PII",
+            "Value": "true"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ],
+        "VpcEndpointType": "Interface",
+        "VpcId": {
+          "Ref": "vpc4346410E"
+        }
+      }
+    },
+    "vpcCodeBuildEndpoint8AFE3004": {
+      "Type": "AWS::EC2::VPCEndpoint",
+      "Properties": {
+        "PrivateDnsEnabled": true,
+        "SecurityGroupIds": [
+          {
+            "Fn::GetAtt": [
+              "vpcvpcEndpointSg6B73F847",
+              "GroupId"
+            ]
+          }
+        ],
+        "ServiceName": "com.amazonaws.eu-west-2.codebuild",
+        "SubnetIds": [
+          {
+            "Ref": "vpcprivateSubnet1SubnetC9CE8AA0"
+          },
+          {
+            "Ref": "vpcprivateSubnet2Subnet6F534740"
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "DataClassification",
+            "Value": "OFFICIAL_SENSITIVE"
+          },
+          {
+            "Key": "Environment",
+            "Value": "staging"
+          },
+          {
+            "Key": "Exposure",
+            "Value": "isolated"
+          },
+          {
+            "Key": "Name",
+            "Value": "udp-api-vpc-stag"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "PII",
+            "Value": "true"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ],
+        "VpcEndpointType": "Interface",
+        "VpcId": {
+          "Ref": "vpc4346410E"
+        }
+      }
+    },
+    "vpcEcrApiEndpoint6730B819": {
+      "Type": "AWS::EC2::VPCEndpoint",
+      "Properties": {
+        "PrivateDnsEnabled": true,
+        "SecurityGroupIds": [
+          {
+            "Fn::GetAtt": [
+              "vpcvpcEndpointSg6B73F847",
+              "GroupId"
+            ]
+          }
+        ],
+        "ServiceName": "com.amazonaws.eu-west-2.ecr.api",
+        "SubnetIds": [
+          {
+            "Ref": "vpcprivateSubnet1SubnetC9CE8AA0"
+          },
+          {
+            "Ref": "vpcprivateSubnet2Subnet6F534740"
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "DataClassification",
+            "Value": "OFFICIAL_SENSITIVE"
+          },
+          {
+            "Key": "Environment",
+            "Value": "staging"
+          },
+          {
+            "Key": "Exposure",
+            "Value": "isolated"
+          },
+          {
+            "Key": "Name",
+            "Value": "udp-api-vpc-stag"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "PII",
+            "Value": "true"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ],
+        "VpcEndpointType": "Interface",
+        "VpcId": {
+          "Ref": "vpc4346410E"
+        }
+      }
+    },
+    "vpcSecretManagerEndpoint0893C5C9": {
+      "Type": "AWS::EC2::VPCEndpoint",
+      "Properties": {
+        "PrivateDnsEnabled": true,
+        "SecurityGroupIds": [
+          {
+            "Fn::GetAtt": [
+              "vpcvpcEndpointSg6B73F847",
+              "GroupId"
+            ]
+          }
+        ],
+        "ServiceName": "com.amazonaws.eu-west-2.secretsmanager",
+        "SubnetIds": [
+          {
+            "Ref": "vpcprivateSubnet1SubnetC9CE8AA0"
+          },
+          {
+            "Ref": "vpcprivateSubnet2Subnet6F534740"
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "DataClassification",
+            "Value": "OFFICIAL_SENSITIVE"
+          },
+          {
+            "Key": "Environment",
+            "Value": "staging"
+          },
+          {
+            "Key": "Exposure",
+            "Value": "isolated"
+          },
+          {
+            "Key": "Name",
+            "Value": "udp-api-vpc-stag"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "PII",
+            "Value": "true"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ],
+        "VpcEndpointType": "Interface",
+        "VpcId": {
+          "Ref": "vpc4346410E"
+        }
+      }
+    },
+    "vpcSqsEnpointA6D7ECDD": {
+      "Type": "AWS::EC2::VPCEndpoint",
+      "Properties": {
+        "PrivateDnsEnabled": true,
+        "SecurityGroupIds": [
+          {
+            "Fn::GetAtt": [
+              "vpcvpcEndpointSg6B73F847",
+              "GroupId"
+            ]
+          }
+        ],
+        "ServiceName": "com.amazonaws.eu-west-2.sqs",
+        "SubnetIds": [
+          {
+            "Ref": "vpcprivateSubnet1SubnetC9CE8AA0"
+          },
+          {
+            "Ref": "vpcprivateSubnet2Subnet6F534740"
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "DataClassification",
+            "Value": "OFFICIAL_SENSITIVE"
+          },
+          {
+            "Key": "Environment",
+            "Value": "staging"
+          },
+          {
+            "Key": "Exposure",
+            "Value": "isolated"
+          },
+          {
+            "Key": "Name",
+            "Value": "udp-api-vpc-stag"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "PII",
+            "Value": "true"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ],
+        "VpcEndpointType": "Interface",
+        "VpcId": {
+          "Ref": "vpc4346410E"
+        }
+      }
+    },
+    "vpcdynamoDbEndpoint75F81D83": {
+      "Type": "AWS::EC2::VPCEndpoint",
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "dynamodb:BatchGetItem",
+                "dynamodb:BatchWriteItem",
+                "dynamodb:DeleteItem",
+                "dynamodb:DescribeTable",
+                "dynamodb:GetItem",
+                "dynamodb:PutItem",
+                "dynamodb:Query",
+                "dynamodb:Scan",
+                "dynamodb:UpdateItem"
+              ],
+              "Condition": {
+                "StringEquals": {
+                  "aws:PrincipalAccount": "123456789012"
+                }
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "AWS": "*"
+              },
+              "Resource": "*"
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PrivateDnsEnabled": false,
+        "SecurityGroupIds": [
+          {
+            "Fn::GetAtt": [
+              "vpcvpcEndpointSg6B73F847",
+              "GroupId"
+            ]
+          }
+        ],
+        "ServiceName": "com.amazonaws.eu-west-2.dynamodb",
+        "SubnetIds": [
+          {
+            "Ref": "vpcprivateSubnet1SubnetC9CE8AA0"
+          },
+          {
+            "Ref": "vpcprivateSubnet2Subnet6F534740"
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "DataClassification",
+            "Value": "OFFICIAL_SENSITIVE"
+          },
+          {
+            "Key": "Environment",
+            "Value": "staging"
+          },
+          {
+            "Key": "Exposure",
+            "Value": "isolated"
+          },
+          {
+            "Key": "Name",
+            "Value": "udp-api-vpc-stag"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "PII",
+            "Value": "true"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ],
+        "VpcEndpointType": "Interface",
+        "VpcId": {
+          "Ref": "vpc4346410E"
+        }
+      }
+    },
+    "vpcs3Endpoint12D7F385": {
+      "Type": "AWS::EC2::VPCEndpoint",
+      "Properties": {
+        "DnsOptions": {
+          "PrivateDnsOnlyForInboundResolverEndpoint": "AllResolvers"
+        },
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "s3:DeleteObject",
+                "s3:GetBucketAcl",
+                "s3:GetBucketLocation",
+                "s3:GetObject",
+                "s3:GetObjectVersion",
+                "s3:ListBucket",
+                "s3:PutObject"
+              ],
+              "Condition": {
+                "StringEquals": {
+                  "aws:PrincipalAccount": "123456789012"
+                }
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "AWS": "*"
+              },
+              "Resource": "*"
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PrivateDnsEnabled": true,
+        "SecurityGroupIds": [
+          {
+            "Fn::GetAtt": [
+              "vpcvpcEndpointSg6B73F847",
+              "GroupId"
+            ]
+          }
+        ],
+        "ServiceName": "com.amazonaws.eu-west-2.s3",
+        "SubnetIds": [
+          {
+            "Ref": "vpcprivateSubnet1SubnetC9CE8AA0"
+          },
+          {
+            "Ref": "vpcprivateSubnet2Subnet6F534740"
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "DataClassification",
+            "Value": "OFFICIAL_SENSITIVE"
+          },
+          {
+            "Key": "Environment",
+            "Value": "staging"
+          },
+          {
+            "Key": "Exposure",
+            "Value": "isolated"
+          },
+          {
+            "Key": "Name",
+            "Value": "udp-api-vpc-stag"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "PII",
+            "Value": "true"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ],
+        "VpcEndpointType": "Interface",
+        "VpcId": {
+          "Ref": "vpc4346410E"
+        }
+      }
+    },
+    "vpcEcrDockerEndpoint1A873DED": {
+      "Type": "AWS::EC2::VPCEndpoint",
+      "Properties": {
+        "PrivateDnsEnabled": true,
+        "SecurityGroupIds": [
+          {
+            "Fn::GetAtt": [
+              "vpcvpcEndpointSg6B73F847",
+              "GroupId"
+            ]
+          }
+        ],
+        "ServiceName": "com.amazonaws.eu-west-2.ecr.dkr",
+        "SubnetIds": [
+          {
+            "Ref": "vpcprivateSubnet1SubnetC9CE8AA0"
+          },
+          {
+            "Ref": "vpcprivateSubnet2Subnet6F534740"
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "DataClassification",
+            "Value": "OFFICIAL_SENSITIVE"
+          },
+          {
+            "Key": "Environment",
+            "Value": "staging"
+          },
+          {
+            "Key": "Exposure",
+            "Value": "isolated"
+          },
+          {
+            "Key": "Name",
+            "Value": "udp-api-vpc-stag"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "PII",
+            "Value": "true"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ],
+        "VpcEndpointType": "Interface",
+        "VpcId": {
+          "Ref": "vpc4346410E"
+        }
+      }
+    },
+    "vpcStsEndpoint8F35116C": {
+      "Type": "AWS::EC2::VPCEndpoint",
+      "Properties": {
+        "PrivateDnsEnabled": true,
+        "SecurityGroupIds": [
+          {
+            "Fn::GetAtt": [
+              "vpcvpcEndpointSg6B73F847",
+              "GroupId"
+            ]
+          }
+        ],
+        "ServiceName": "com.amazonaws.eu-west-2.sts",
+        "SubnetIds": [
+          {
+            "Ref": "vpcprivateSubnet1SubnetC9CE8AA0"
+          },
+          {
+            "Ref": "vpcprivateSubnet2Subnet6F534740"
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "DataClassification",
+            "Value": "OFFICIAL_SENSITIVE"
+          },
+          {
+            "Key": "Environment",
+            "Value": "staging"
+          },
+          {
+            "Key": "Exposure",
+            "Value": "isolated"
+          },
+          {
+            "Key": "Name",
+            "Value": "udp-api-vpc-stag"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "PII",
+            "Value": "true"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ],
+        "VpcEndpointType": "Interface",
+        "VpcId": {
+          "Ref": "vpc4346410E"
+        }
+      }
+    },
+    "vpcAppConfigDataEndpoint28D28EA0": {
+      "Type": "AWS::EC2::VPCEndpoint",
+      "Properties": {
+        "PrivateDnsEnabled": true,
+        "SecurityGroupIds": [
+          {
+            "Fn::GetAtt": [
+              "vpcvpcEndpointSg6B73F847",
+              "GroupId"
+            ]
+          }
+        ],
+        "ServiceName": "com.amazonaws.eu-west-2.appconfigdata",
+        "SubnetIds": [
+          {
+            "Ref": "vpcprivateSubnet1SubnetC9CE8AA0"
+          },
+          {
+            "Ref": "vpcprivateSubnet2Subnet6F534740"
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "DataClassification",
+            "Value": "OFFICIAL_SENSITIVE"
+          },
+          {
+            "Key": "Environment",
+            "Value": "staging"
+          },
+          {
+            "Key": "Exposure",
+            "Value": "isolated"
+          },
+          {
+            "Key": "Name",
+            "Value": "udp-api-vpc-stag"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "PII",
+            "Value": "true"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ],
+        "VpcEndpointType": "Interface",
+        "VpcId": {
+          "Ref": "vpc4346410E"
+        }
+      }
+    },
+    "vpcFlowLogCloudWatchIAMRole637BEC56": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "vpc-flow-logs.amazonaws.com"
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "DataClassification",
+            "Value": "OFFICIAL_SENSITIVE"
+          },
+          {
+            "Key": "Environment",
+            "Value": "staging"
+          },
+          {
+            "Key": "Exposure",
+            "Value": "isolated"
+          },
+          {
+            "Key": "Name",
+            "Value": "stag-vpc/vpc/vpc/FlowLogCloudWatch"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "PII",
+            "Value": "true"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ]
+      }
+    },
+    "vpcFlowLogCloudWatchIAMRoleDefaultPolicy4FF8452D": {
+      "Type": "AWS::IAM::Policy",
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:DescribeLogStreams",
+                "logs:PutLogEvents"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "vpcVpcFlowLogGroupB046347F",
+                  "Arn"
+                ]
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PolicyName": "vpcFlowLogCloudWatchIAMRoleDefaultPolicy4FF8452D",
+        "Roles": [
+          {
+            "Ref": "vpcFlowLogCloudWatchIAMRole637BEC56"
+          }
+        ]
+      }
+    },
+    "vpcFlowLogCloudWatchFlowLog8191270D": {
+      "Type": "AWS::EC2::FlowLog",
+      "Properties": {
+        "DeliverLogsPermissionArn": {
+          "Fn::GetAtt": [
+            "vpcFlowLogCloudWatchIAMRole637BEC56",
+            "Arn"
+          ]
+        },
+        "LogDestinationType": "cloud-watch-logs",
+        "LogGroupName": {
+          "Ref": "vpcVpcFlowLogGroupB046347F"
+        },
+        "ResourceId": {
+          "Ref": "vpc4346410E"
+        },
+        "ResourceType": "VPC",
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "DataClassification",
+            "Value": "OFFICIAL_SENSITIVE"
+          },
+          {
+            "Key": "Environment",
+            "Value": "staging"
+          },
+          {
+            "Key": "Exposure",
+            "Value": "isolated"
+          },
+          {
+            "Key": "Name",
+            "Value": "stag-vpc/vpc/vpc/FlowLogCloudWatch"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "PII",
+            "Value": "true"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ],
+        "TrafficType": "ALL"
+      }
+    },
+    "vpcFlowLogSocFlowLogB4D7A101": {
+      "Type": "AWS::EC2::FlowLog",
+      "Properties": {
+        "LogDestination": "arn:aws:s3:::snapshot-soc-vpc-flow-logs",
+        "LogDestinationType": "s3",
+        "ResourceId": {
+          "Ref": "vpc4346410E"
+        },
+        "ResourceType": "VPC",
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "DataClassification",
+            "Value": "OFFICIAL_SENSITIVE"
+          },
+          {
+            "Key": "Environment",
+            "Value": "staging"
+          },
+          {
+            "Key": "Exposure",
+            "Value": "isolated"
+          },
+          {
+            "Key": "Name",
+            "Value": "stag-vpc/vpc/vpc/FlowLogSoc"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "PII",
+            "Value": "true"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ],
+        "TrafficType": "ALL"
+      }
+    },
+    "vpcvpcEndpointSg6B73F847": {
+      "Type": "AWS::EC2::SecurityGroup",
+      "Properties": {
+        "GroupDescription": "Security Group for VPC endpoint - allows https from VPC CIDR",
+        "GroupName": "vpc-endpoint-sg-stag",
+        "SecurityGroupEgress": [
+          {
+            "CidrIp": "0.0.0.0/0",
+            "Description": "Allow all outbound traffic by default",
+            "IpProtocol": "-1"
+          }
+        ],
+        "SecurityGroupIngress": [
+          {
+            "CidrIp": {
+              "Fn::GetAtt": [
+                "vpc4346410E",
+                "CidrBlock"
+              ]
+            },
+            "Description": "Allow Https From VPC CIDR",
+            "FromPort": 443,
+            "IpProtocol": "tcp",
+            "ToPort": 443
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "DataClassification",
+            "Value": "OFFICIAL_SENSITIVE"
+          },
+          {
+            "Key": "Environment",
+            "Value": "staging"
+          },
+          {
+            "Key": "Exposure",
+            "Value": "isolated"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "PII",
+            "Value": "true"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ],
+        "VpcId": {
+          "Ref": "vpc4346410E"
+        }
+      }
+    },
+    "vpcvpcEndpointSgfromstagvpclambdaSg575315DF443DAC948A9": {
+      "Type": "AWS::EC2::SecurityGroupIngress",
+      "Properties": {
+        "Description": "Allow Http from lambda security group",
+        "FromPort": 443,
+        "GroupId": {
+          "Fn::GetAtt": [
+            "vpcvpcEndpointSg6B73F847",
+            "GroupId"
+          ]
+        },
+        "IpProtocol": "tcp",
+        "SourceSecurityGroupId": {
+          "Fn::GetAtt": [
+            "vpclambdaSgA8CCB420",
+            "GroupId"
+          ]
+        },
+        "ToPort": 443
+      }
+    },
+    "vpcvpcEndpointSgfromstagvpcCodeBuildSG4F728A54443023BF46A": {
+      "Type": "AWS::EC2::SecurityGroupIngress",
+      "Properties": {
+        "Description": "Allow HTTPS from CodeBuild security group",
+        "FromPort": 443,
+        "GroupId": {
+          "Fn::GetAtt": [
+            "vpcvpcEndpointSg6B73F847",
+            "GroupId"
+          ]
+        },
+        "IpProtocol": "tcp",
+        "SourceSecurityGroupId": {
+          "Fn::GetAtt": [
+            "vpcCodeBuildSGBD911DD1",
+            "GroupId"
+          ]
+        },
+        "ToPort": 443
+      }
+    },
+    "vpclambdaSgA8CCB420": {
+      "Type": "AWS::EC2::SecurityGroup",
+      "Properties": {
+        "GroupDescription": "Security Group for lambda functions in VPC - outbound to VPC only",
+        "GroupName": "vpc-lambda-sg-stag",
+        "SecurityGroupEgress": [
+          {
+            "CidrIp": {
+              "Fn::GetAtt": [
+                "vpc4346410E",
+                "CidrBlock"
+              ]
+            },
+            "Description": "Allow DNS (UDP) to VPC resolver",
+            "FromPort": 53,
+            "IpProtocol": "udp",
+            "ToPort": 53
+          },
+          {
+            "CidrIp": {
+              "Fn::GetAtt": [
+                "vpc4346410E",
+                "CidrBlock"
+              ]
+            },
+            "Description": "Allow DNS (TCP) to VPC resolver",
+            "FromPort": 53,
+            "IpProtocol": "tcp",
+            "ToPort": 53
+          }
+        ],
+        "SecurityGroupIngress": [
+          {
+            "CidrIp": {
+              "Fn::GetAtt": [
+                "vpc4346410E",
+                "CidrBlock"
+              ]
+            },
+            "Description": "Allow DNS (tcp) to vcp resolver",
+            "FromPort": 53,
+            "IpProtocol": "udp",
+            "ToPort": 53
+          },
+          {
+            "CidrIp": {
+              "Fn::GetAtt": [
+                "vpc4346410E",
+                "CidrBlock"
+              ]
+            },
+            "Description": "Allow DNS (tcp) to vcp resolver",
+            "FromPort": 53,
+            "IpProtocol": "tcp",
+            "ToPort": 53
+          },
+          {
+            "CidrIp": "0.0.0.0/0",
+            "Description": "Allow HTTPS to VPC endpoints",
+            "FromPort": 443,
+            "IpProtocol": "tcp",
+            "ToPort": 443
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "DataClassification",
+            "Value": "OFFICIAL_SENSITIVE"
+          },
+          {
+            "Key": "Environment",
+            "Value": "staging"
+          },
+          {
+            "Key": "Exposure",
+            "Value": "isolated"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "PII",
+            "Value": "true"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ],
+        "VpcId": {
+          "Ref": "vpc4346410E"
+        }
+      }
+    },
+    "vpclambdaSgtostagvpcvpcEndpointSg04464EB84437094D127": {
+      "Type": "AWS::EC2::SecurityGroupEgress",
+      "Properties": {
+        "Description": "Allow HTTPS to VPC interface endpoints",
+        "DestinationSecurityGroupId": {
+          "Fn::GetAtt": [
+            "vpcvpcEndpointSg6B73F847",
+            "GroupId"
+          ]
+        },
+        "FromPort": 443,
+        "GroupId": {
+          "Fn::GetAtt": [
+            "vpclambdaSgA8CCB420",
+            "GroupId"
+          ]
+        },
+        "IpProtocol": "tcp",
+        "ToPort": 443
+      }
+    },
+    "vpcCodeBuildSGBD911DD1": {
+      "Type": "AWS::EC2::SecurityGroup",
+      "Properties": {
+        "GroupDescription": "Security group for CodeBuild e2e, outbound to VPC endpoints only",
+        "GroupName": "codebuild-sg-stag",
+        "SecurityGroupEgress": [
+          {
+            "CidrIp": {
+              "Fn::GetAtt": [
+                "vpc4346410E",
+                "CidrBlock"
+              ]
+            },
+            "Description": "Allow DNS (UDP) to VPC resolver",
+            "FromPort": 53,
+            "IpProtocol": "udp",
+            "ToPort": 53
+          },
+          {
+            "CidrIp": {
+              "Fn::GetAtt": [
+                "vpc4346410E",
+                "CidrBlock"
+              ]
+            },
+            "Description": "Allow DNS (TCP) to VPC resolver",
+            "FromPort": 53,
+            "IpProtocol": "tcp",
+            "ToPort": 53
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "DataClassification",
+            "Value": "OFFICIAL_SENSITIVE"
+          },
+          {
+            "Key": "Environment",
+            "Value": "staging"
+          },
+          {
+            "Key": "Exposure",
+            "Value": "isolated"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "PII",
+            "Value": "true"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ],
+        "VpcId": {
+          "Ref": "vpc4346410E"
+        }
+      }
+    },
+    "vpcCodeBuildSGtostagvpcvpcEndpointSg04464EB844390D27C79": {
+      "Type": "AWS::EC2::SecurityGroupEgress",
+      "Properties": {
+        "Description": "Allow HTTPS to VPC interface endpoints",
+        "DestinationSecurityGroupId": {
+          "Fn::GetAtt": [
+            "vpcvpcEndpointSg6B73F847",
+            "GroupId"
+          ]
+        },
+        "FromPort": 443,
+        "GroupId": {
+          "Fn::GetAtt": [
+            "vpcCodeBuildSGBD911DD1",
+            "GroupId"
+          ]
+        },
+        "IpProtocol": "tcp",
+        "ToPort": 443
+      }
+    },
+    "vpcRestrictedNaclCA5FAFC1": {
+      "Type": "AWS::EC2::NetworkAcl",
+      "Properties": {
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "DataClassification",
+            "Value": "OFFICIAL_SENSITIVE"
+          },
+          {
+            "Key": "Environment",
+            "Value": "staging"
+          },
+          {
+            "Key": "Exposure",
+            "Value": "isolated"
+          },
+          {
+            "Key": "Name",
+            "Value": "udp-restricted-nacl-stag"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "PII",
+            "Value": "true"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ],
+        "VpcId": {
+          "Ref": "vpc4346410E"
+        }
+      }
+    },
+    "vpcRestrictedNaclDenyInboundSSH832F8BEB": {
+      "Type": "AWS::EC2::NetworkAclEntry",
+      "Properties": {
+        "CidrBlock": "0.0.0.0/0",
+        "Egress": false,
+        "NetworkAclId": {
+          "Ref": "vpcRestrictedNaclCA5FAFC1"
+        },
+        "PortRange": {
+          "From": 22,
+          "To": 22
+        },
+        "Protocol": 6,
+        "RuleAction": "deny",
+        "RuleNumber": 50
+      }
+    },
+    "vpcRestrictedNaclDenyInboundRDPB7D8B4BC": {
+      "Type": "AWS::EC2::NetworkAclEntry",
+      "Properties": {
+        "CidrBlock": "0.0.0.0/0",
+        "Egress": false,
+        "NetworkAclId": {
+          "Ref": "vpcRestrictedNaclCA5FAFC1"
+        },
+        "PortRange": {
+          "From": 3389,
+          "To": 3389
+        },
+        "Protocol": 6,
+        "RuleAction": "deny",
+        "RuleNumber": 51
+      }
+    },
+    "vpcRestrictedNaclAllowAllInbound5DB4A1FB": {
+      "Type": "AWS::EC2::NetworkAclEntry",
+      "Properties": {
+        "CidrBlock": "10.0.0.0/16",
+        "Egress": false,
+        "NetworkAclId": {
+          "Ref": "vpcRestrictedNaclCA5FAFC1"
+        },
+        "Protocol": -1,
+        "RuleAction": "allow",
+        "RuleNumber": 100
+      }
+    },
+    "vpcRestrictedNaclAllowAllOutbound60621C90": {
+      "Type": "AWS::EC2::NetworkAclEntry",
+      "Properties": {
+        "CidrBlock": "10.0.0.0/16",
+        "Egress": true,
+        "NetworkAclId": {
+          "Ref": "vpcRestrictedNaclCA5FAFC1"
+        },
+        "Protocol": -1,
+        "RuleAction": "allow",
+        "RuleNumber": 100
+      }
+    },
+    "vpcIsolatedSubnetNaclAssoc079CA8D34": {
+      "Type": "AWS::EC2::SubnetNetworkAclAssociation",
+      "Properties": {
+        "NetworkAclId": {
+          "Ref": "vpcRestrictedNaclCA5FAFC1"
+        },
+        "SubnetId": {
+          "Ref": "vpcprivateSubnet1SubnetC9CE8AA0"
+        }
+      }
+    },
+    "vpcIsolatedSubnetNaclAssoc15A0C9C55": {
+      "Type": "AWS::EC2::SubnetNetworkAclAssociation",
+      "Properties": {
+        "NetworkAclId": {
+          "Ref": "vpcRestrictedNaclCA5FAFC1"
+        },
+        "SubnetId": {
+          "Ref": "vpcprivateSubnet2Subnet6F534740"
+        }
+      }
+    },
+    "vpcDenyAllNaclE80C2ACD": {
+      "Type": "AWS::EC2::NetworkAcl",
+      "Properties": {
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "DataClassification",
+            "Value": "OFFICIAL_SENSITIVE"
+          },
+          {
+            "Key": "Environment",
+            "Value": "staging"
+          },
+          {
+            "Key": "Exposure",
+            "Value": "isolated"
+          },
+          {
+            "Key": "Name",
+            "Value": "udp-deny-all-nacl-stag"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "PII",
+            "Value": "true"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ],
+        "VpcId": {
+          "Ref": "vpc4346410E"
+        }
+      }
+    },
+    "vpcPublicSubnetDenyAllNaclAssoc04A6D4E9B": {
+      "Type": "AWS::EC2::SubnetNetworkAclAssociation",
+      "Properties": {
+        "NetworkAclId": {
+          "Ref": "vpcDenyAllNaclE80C2ACD"
+        },
+        "SubnetId": {
+          "Ref": "vpcpublicSubnet1SubnetF36114F4"
+        }
+      }
+    },
+    "vpcPublicSubnetDenyAllNaclAssoc113BE62DB": {
+      "Type": "AWS::EC2::SubnetNetworkAclAssociation",
+      "Properties": {
+        "NetworkAclId": {
+          "Ref": "vpcDenyAllNaclE80C2ACD"
+        },
+        "SubnetId": {
+          "Ref": "vpcpublicSubnet2SubnetD7434154"
+        }
+      }
+    },
+    "vpcPrivateEgressSubnetDenyAllNaclAssoc0B620F78E": {
+      "Type": "AWS::EC2::SubnetNetworkAclAssociation",
+      "Properties": {
+        "NetworkAclId": {
+          "Ref": "vpcDenyAllNaclE80C2ACD"
+        },
+        "SubnetId": {
+          "Ref": "vpcprivateegresSubnet1Subnet31967428"
+        }
+      }
+    },
+    "vpcPrivateEgressSubnetDenyAllNaclAssoc1DCE62B4A": {
+      "Type": "AWS::EC2::SubnetNetworkAclAssociation",
+      "Properties": {
+        "NetworkAclId": {
+          "Ref": "vpcDenyAllNaclE80C2ACD"
+        },
+        "SubnetId": {
+          "Ref": "vpcprivateegresSubnet2Subnet9B57F6B4"
+        }
+      }
+    },
+    "vpcVpcFlowLogsBucket7D3C5E52": {
+      "Type": "AWS::S3::Bucket",
+      "Properties": {
+        "BucketEncryption": {
+          "ServerSideEncryptionConfiguration": [
+            {
+              "ServerSideEncryptionByDefault": {
+                "KMSMasterKeyID": {
+                  "Fn::GetAtt": [
+                    "kmsKey8FD3F2BB",
+                    "Arn"
+                  ]
+                },
+                "SSEAlgorithm": "aws:kms"
+              }
+            }
+          ]
+        },
+        "BucketName": "udp-vpc-flow-logs-stag-123456789012",
+        "ObjectLockConfiguration": {
+          "ObjectLockEnabled": "Enabled",
+          "Rule": {
+            "DefaultRetention": {
+              "Days": 365,
+              "Mode": "COMPLIANCE"
+            }
+          }
+        },
+        "ObjectLockEnabled": true,
+        "PublicAccessBlockConfiguration": {
+          "BlockPublicAcls": true,
+          "BlockPublicPolicy": true,
+          "IgnorePublicAcls": true,
+          "RestrictPublicBuckets": true
+        },
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "DataClassification",
+            "Value": "OFFICIAL_SENSITIVE"
+          },
+          {
+            "Key": "Environment",
+            "Value": "staging"
+          },
+          {
+            "Key": "Exposure",
+            "Value": "isolated"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "PII",
+            "Value": "true"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ],
+        "VersioningConfiguration": {
+          "Status": "Enabled"
+        }
+      },
+      "UpdateReplacePolicy": "Retain",
+      "DeletionPolicy": "Retain",
+      "Metadata": {
+        "checkov": {
+          "skip": [
+            {
+              "id": "CKV_AWS_18",
+              "comment": "Access logging not required for this bucket"
+            }
+          ]
+        }
+      }
+    },
+    "vpcVpcFlowLogsBucketPolicyF7659CFD": {
+      "Type": "AWS::S3::BucketPolicy",
+      "Properties": {
+        "Bucket": {
+          "Ref": "vpcVpcFlowLogsBucket7D3C5E52"
+        },
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "s3:*",
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false"
+                }
+              },
+              "Effect": "Deny",
+              "Principal": {
+                "AWS": "*"
+              },
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "vpcVpcFlowLogsBucket7D3C5E52",
+                    "Arn"
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "vpcVpcFlowLogsBucket7D3C5E52",
+                          "Arn"
+                        ]
+                      },
+                      "/*"
+                    ]
+                  ]
+                }
+              ]
+            }
+          ],
+          "Version": "2012-10-17"
+        }
+      }
+    },
+    "vpcVpcFlowLogGroupB046347F": {
+      "Type": "AWS::Logs::LogGroup",
+      "Properties": {
+        "KmsKeyId": {
+          "Fn::GetAtt": [
+            "kmsKey8FD3F2BB",
+            "Arn"
+          ]
+        },
+        "LogGroupName": "/aws/vpc/udp-api-vpc-flow-logs-stag",
+        "RetentionInDays": 180,
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "DataClassification",
+            "Value": "OFFICIAL_SENSITIVE"
+          },
+          {
+            "Key": "Environment",
+            "Value": "staging"
+          },
+          {
+            "Key": "Exposure",
+            "Value": "isolated"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "PII",
+            "Value": "true"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ]
+      },
+      "UpdateReplacePolicy": "Retain",
+      "DeletionPolicy": "Retain"
+    },
+    "CustomVpcRestrictDefaultSGCustomResourceProviderRole26592FE0": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com"
+              }
+            }
+          ]
+        },
+        "ManagedPolicyArns": [
+          {
+            "Fn::Sub": "arn:${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+          }
+        ],
+        "Policies": [
+          {
+            "PolicyName": "Inline",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "ec2:AuthorizeSecurityGroupIngress",
+                    "ec2:AuthorizeSecurityGroupEgress",
+                    "ec2:RevokeSecurityGroupIngress",
+                    "ec2:RevokeSecurityGroupEgress"
+                  ],
+                  "Resource": [
+                    {
+                      "Fn::Join": [
+                        "",
+                        [
+                          "arn:aws:ec2:eu-west-2:123456789012:security-group/",
+                          {
+                            "Fn::GetAtt": [
+                              "vpc4346410E",
+                              "DefaultSecurityGroup"
+                            ]
+                          }
+                        ]
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "CustomVpcRestrictDefaultSGCustomResourceProviderHandlerDC833E5E": {
+      "Type": "AWS::Lambda::Function",
+      "Properties": {
+        "Code": {
+          "S3Bucket": "cdk-hnb659fds-assets-123456789012-eu-west-2",
+          "S3Key": "<asset-hash>.zip"
+        },
+        "Timeout": 900,
+        "MemorySize": 128,
+        "Handler": "__entrypoint__.handler",
+        "Role": {
+          "Fn::GetAtt": [
+            "CustomVpcRestrictDefaultSGCustomResourceProviderRole26592FE0",
+            "Arn"
+          ]
+        },
+        "Runtime": "nodejs24.x",
+        "Description": "Lambda function for removing all inbound/outbound rules from the VPC default security group"
+      },
+      "DependsOn": [
+        "CustomVpcRestrictDefaultSGCustomResourceProviderRole26592FE0"
+      ],
+      "Metadata": {
+        "checkov": {
+          "skip": [
+            {
+              "id": "CKV_AWS_115",
+              "comment": "CDK-internal provider lambda - cannot set reserved concurrency"
+            },
+            {
+              "id": "CKV_AWS_116",
+              "comment": "CDK-internal provider lambda - DLQ not applicable"
+            },
+            {
+              "id": "CKV_AWS_117",
+              "comment": "CDK-internal provider lambda - cannot place in VPC"
+            }
+          ]
+        }
+      }
+    },
+    "LambdaSigningProfile1260BAC2": {
+      "Type": "AWS::Signer::SigningProfile",
+      "Properties": {
+        "PlatformId": "AWSLambda-SHA384-ECDSA",
+        "SignatureValidityPeriod": {
+          "Type": "MONTHS",
+          "Value": 135
+        },
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "Environment",
+            "Value": "staging"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ]
+      }
+    }
+  },
+  "Outputs": {
+    "vpcVpcIdE284377C": {
+      "Description": "VPC ID",
+      "Value": {
+        "Ref": "vpc4346410E"
+      }
+    },
+    "vpcVpcCidrDD27C879": {
+      "Description": "VPC Cidr Block",
+      "Value": {
+        "Fn::GetAtt": [
+          "vpc4346410E",
+          "CidrBlock"
+        ]
+      }
+    },
+    "vpcexcecuteApiEnpointId3C392002": {
+      "Description": "VPC Endpoint Id for Api Gateway execute-api",
+      "Value": {
+        "Ref": "vpcExcecuteApiEndpointB5CFDABA"
+      }
+    },
+    "LambdaSigningProfileName": {
+      "Description": "AWS Signer profile name used to sign Lambda deployment packages",
+      "Value": {
+        "Fn::GetAtt": [
+          "LambdaSigningProfile1260BAC2",
+          "ProfileName"
+        ]
+      },
+      "Export": {
+        "Name": "stag-vpc-LambdaSigningProfileName"
+      }
+    },
+    "VpcIdOutput": {
+      "Description": "VPC ID for cross stack reference",
+      "Value": {
+        "Ref": "vpc4346410E"
+      },
+      "Export": {
+        "Name": "stag-vpc-vpcId"
+      }
+    },
+    "VpcEndpointSecurityGroupIdOutput": {
+      "Description": "Security group id for VPC Endpoints",
+      "Value": {
+        "Fn::GetAtt": [
+          "vpcvpcEndpointSg6B73F847",
+          "GroupId"
+        ]
+      },
+      "Export": {
+        "Name": "stag-vpc-vpcEndpointSecurityGroupId"
+      }
+    },
+    "lambdaSecurityGroupIdOutput": {
+      "Description": "Security group id for VPC Lambda Functions",
+      "Value": {
+        "Fn::GetAtt": [
+          "vpclambdaSgA8CCB420",
+          "GroupId"
+        ]
+      },
+      "Export": {
+        "Name": "stag-vpc-lambdaSecurityGroupId"
+      }
+    },
+    "ExcexuteApiEndpointIdOutput": {
+      "Description": "VPC Endpoint ID for api gateway excecute-api",
+      "Value": {
+        "Ref": "vpcExcecuteApiEndpointB5CFDABA"
+      },
+      "Export": {
+        "Name": "stag-vpc-ExecuteApiEndpointId"
+      }
+    },
+    "PrivateSubnet0IdOutput": {
+      "Description": "Private subnet 0 ID",
+      "Value": {
+        "Ref": "vpcprivateSubnet1SubnetC9CE8AA0"
+      },
+      "Export": {
+        "Name": "stag-vpc-PrivateSubnet0Id"
+      }
+    },
+    "PrivateSubnet1IdOutput": {
+      "Description": "Private subnet 1 ID",
+      "Value": {
+        "Ref": "vpcprivateSubnet2Subnet6F534740"
+      },
+      "Export": {
+        "Name": "stag-vpc-PrivateSubnet1Id"
+      }
+    },
+    "ExportsOutputRefvpcExcecuteApiEndpointB5CFDABA91C4EF52": {
+      "Value": {
+        "Ref": "vpcExcecuteApiEndpointB5CFDABA"
+      },
+      "Export": {
+        "Name": "stag-vpc:ExportsOutputRefvpcExcecuteApiEndpointB5CFDABA91C4EF52"
+      }
+    },
+    "ExportsOutputFnGetAttLambdaSigningProfile1260BAC2ProfileVersionArnA36D052C": {
+      "Value": {
+        "Fn::GetAtt": [
+          "LambdaSigningProfile1260BAC2",
+          "ProfileVersionArn"
+        ]
+      },
+      "Export": {
+        "Name": "stag-vpc:ExportsOutputFnGetAttLambdaSigningProfile1260BAC2ProfileVersionArnA36D052C"
+      }
+    },
+    "ExportsOutputFnGetAttvpcdynamoDbEndpoint75F81D83DnsEntries4327D211": {
+      "Value": {
+        "Fn::Join": [
+          "||",
+          {
+            "Fn::GetAtt": [
+              "vpcdynamoDbEndpoint75F81D83",
+              "DnsEntries"
+            ]
+          }
+        ]
+      },
+      "Export": {
+        "Name": "stag-vpc:ExportsOutputFnGetAttvpcdynamoDbEndpoint75F81D83DnsEntries4327D211"
+      }
+    },
+    "ExportsOutputRefvpcprivateSubnet1SubnetC9CE8AA05BB99590": {
+      "Value": {
+        "Ref": "vpcprivateSubnet1SubnetC9CE8AA0"
+      },
+      "Export": {
+        "Name": "stag-vpc:ExportsOutputRefvpcprivateSubnet1SubnetC9CE8AA05BB99590"
+      }
+    },
+    "ExportsOutputRefvpcprivateSubnet2Subnet6F5347409E7B7216": {
+      "Value": {
+        "Ref": "vpcprivateSubnet2Subnet6F534740"
+      },
+      "Export": {
+        "Name": "stag-vpc:ExportsOutputRefvpcprivateSubnet2Subnet6F5347409E7B7216"
+      }
+    },
+    "ExportsOutputFnGetAttvpclambdaSgA8CCB420GroupId7059A72D": {
+      "Value": {
+        "Fn::GetAtt": [
+          "vpclambdaSgA8CCB420",
+          "GroupId"
+        ]
+      },
+      "Export": {
+        "Name": "stag-vpc:ExportsOutputFnGetAttvpclambdaSgA8CCB420GroupId7059A72D"
+      }
+    },
+    "ExportsOutputRefvpc4346410E5D3AE3EA": {
+      "Value": {
+        "Ref": "vpc4346410E"
+      },
+      "Export": {
+        "Name": "stag-vpc:ExportsOutputRefvpc4346410E5D3AE3EA"
+      }
+    },
+    "ExportsOutputFnGetAttvpcCodeBuildSGBD911DD1GroupIdFEF92BE4": {
+      "Value": {
+        "Fn::GetAtt": [
+          "vpcCodeBuildSGBD911DD1",
+          "GroupId"
+        ]
+      },
+      "Export": {
+        "Name": "stag-vpc:ExportsOutputFnGetAttvpcCodeBuildSGBD911DD1GroupIdFEF92BE4"
+      }
+    }
+  },
+  "Parameters": {
+    "BootstrapVersion": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/cdk-bootstrap/hnb659fds/version",
+      "Description": "Version of the CDK Bootstrap resources in this environment, automatically retrieved from SSM Parameter Store. [cdk:skip]"
+    }
+  },
+  "Rules": {
+    "CheckBootstrapVersion": {
+      "Assertions": [
+        {
+          "Assert": {
+            "Fn::Not": [
+              {
+                "Fn::Contains": [
+                  [
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5"
+                  ],
+                  {
+                    "Ref": "BootstrapVersion"
+                  }
+                ]
+              }
+            ]
+          },
+          "AssertDescription": "CDK bootstrap stack version 6 required. Please run 'cdk bootstrap' with a recent version of the CDK CLI."
+        }
+      ]
+    }
+  }
+}

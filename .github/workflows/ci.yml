@@ -119,6 +119,9 @@ jobs:
       - name: Unit Tests
         run: pnpm test:all
 
+      - name: CDK Template snapshot Tests
+        run: pnpm test:cdk
+
       - name: Checkov Security Scan
         run: |
           rm -rf cdk/cdk.out

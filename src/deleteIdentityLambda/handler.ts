@@ -2,6 +2,7 @@ import middy from '@middy/core';
 import httpResponseSerializer from '@middy/http-response-serializer';
 import type { APIGatewayProxyEventV2 } from 'aws-lambda';
 import { ServiceFactory, lazyIdxIdentityLinks } from '@libs/data-access';
+import type { DeleteIdentityResponse } from '@libs/utils';
 import {
   getTracer,
   captureLambdaHandler,
@@ -9,13 +10,11 @@ import {
   injectLambdaContext,
   udpErrorHandling,
   zodValidator,
-  DeleteIdentityResponse,
   requireEnvVars,
   isFeatureEnabled,
 } from '@libs/utils';
 
-const { STACK: stack, SERVICE_NAME: serviceName = 'udpDeleteIdentity' } =
-  process.env;
+const { STACK: stack, SERVICE_NAME: serviceName = 'udpDeleteIdentity' } = process.env;
 
 const tracer = getTracer({ serviceName });
 const logger = getLogger({
@@ -23,10 +22,7 @@ const logger = getLogger({
   environment: stack,
 });
 
-const { TABLE_NAME, IDENTITY_TABLE_NAME } = requireEnvVars(
-  'TABLE_NAME',
-  'IDENTITY_TABLE_NAME',
-);
+const { TABLE_NAME, IDENTITY_TABLE_NAME } = requireEnvVars('TABLE_NAME', 'IDENTITY_TABLE_NAME');
 
 const factory = new ServiceFactory({
   tableName: TABLE_NAME,

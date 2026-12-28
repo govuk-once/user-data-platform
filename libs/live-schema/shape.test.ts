@@ -20,13 +20,7 @@ describe('inferSchema', () => {
         sorn: { type: 'boolean' },
         notes: { type: 'null' },
       },
-      required: [
-        'vehicleRegistration',
-        'mileage',
-        'fuelEconomy',
-        'sorn',
-        'notes',
-      ],
+      required: ['vehicleRegistration', 'mileage', 'fuelEconomy', 'sorn', 'notes'],
     });
   });
 
@@ -43,9 +37,7 @@ describe('inferSchema', () => {
   });
 
   it('describes nested objects and merges array item shapes', () => {
-    expect(
-      inferSchema({ alerts: [{ id: 'a', route: 'x' }, { id: 'b' }], tags: [] }),
-    ).toEqual({
+    expect(inferSchema({ alerts: [{ id: 'a', route: 'x' }, { id: 'b' }], tags: [] })).toEqual({
       type: 'object',
       properties: {
         alerts: {
@@ -91,18 +83,17 @@ describe('mergeSchemas', () => {
   });
 
   it('drops a string format once a value without it is seen', () => {
-    expect(
-      mergeSchemas(inferSchema('2026-09-17'), inferSchema('not a date')),
-    ).toEqual({ type: 'string' });
-    expect(
-      mergeSchemas(inferSchema('2026-09-17'), inferSchema('2026-10-01')),
-    ).toEqual({ type: 'string', format: 'date' });
+    expect(mergeSchemas(inferSchema('2026-09-17'), inferSchema('not a date'))).toEqual({
+      type: 'string',
+    });
+    expect(mergeSchemas(inferSchema('2026-09-17'), inferSchema('2026-10-01'))).toEqual({
+      type: 'string',
+      format: 'date',
+    });
   });
 
   it('keeps nested required keys when a value is sometimes null', () => {
-    expect(
-      mergeSchemas(inferSchema({ a: 1 }), inferSchema(null)).required,
-    ).toEqual(['a']);
+    expect(mergeSchemas(inferSchema({ a: 1 }), inferSchema(null)).required).toEqual(['a']);
   });
 });
 
@@ -114,22 +105,14 @@ describe('schemasEqual', () => {
   });
 
   it('is stable: merging a payload already described changes nothing', () => {
-    const existing = mergeSchemas(
-      inferSchema({ a: 1, b: 'x' }),
-      inferSchema({ a: 2 }),
-    );
-    expect(
-      schemasEqual(mergeSchemas(existing, inferSchema({ a: 3 })), existing),
-    ).toBe(true);
+    const existing = mergeSchemas(inferSchema({ a: 1, b: 'x' }), inferSchema({ a: 2 }));
+    expect(schemasEqual(mergeSchemas(existing, inferSchema({ a: 3 })), existing)).toBe(true);
   });
 
   it('detects a new field', () => {
     const existing = inferSchema({ a: 1 });
-    expect(
-      schemasEqual(
-        mergeSchemas(existing, inferSchema({ a: 1, c: true })),
-        existing,
-      ),
-    ).toBe(false);
+    expect(schemasEqual(mergeSchemas(existing, inferSchema({ a: 1, c: true })), existing)).toBe(
+      false,
+    );
   });
 });

@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  buildReleaseMessage,
-  githubMarkdownToSlackMarkdown,
-} from './build-release-notification';
+import { buildReleaseMessage, githubMarkdownToSlackMarkdown } from './build-release-notification';
 
 describe('markdownToSlack', () => {
   it('drops the leading version header', () => {
@@ -17,15 +14,13 @@ describe('markdownToSlack', () => {
   });
 
   it('encodes inline links as Slack links', () => {
-    expect(
-      githubMarkdownToSlackMarkdown('see [#383](https://example.com/383)'),
-    ).toBe('see <https://example.com/383|#383>');
+    expect(githubMarkdownToSlackMarkdown('see [#383](https://example.com/383)')).toBe(
+      'see <https://example.com/383|#383>',
+    );
   });
 
   it('converts GitHub bold to Slack bold', () => {
-    expect(githubMarkdownToSlackMarkdown('a **breaking** change')).toBe(
-      'a *breaking* change',
-    );
+    expect(githubMarkdownToSlackMarkdown('a **breaking** change')).toBe('a *breaking* change');
   });
 
   it('converts list markers to bullet points', () => {
@@ -55,8 +50,7 @@ describe('markdownToSlack', () => {
 });
 
 describe('buildReleaseMessage', () => {
-  const url =
-    'https://github.com/govuk-once/user-data-platform/releases/tag/v1.43.0';
+  const url = 'https://github.com/govuk-once/user-data-platform/releases/tag/v1.43.0';
 
   it('builds the Chatbot custom-notification envelope', () => {
     const message = buildReleaseMessage({
@@ -93,8 +87,6 @@ describe('buildReleaseMessage', () => {
       url,
     });
 
-    expect(message.content.description).toBe(
-      `${'x'.repeat(1500)}\n\n<${url}|View release>`,
-    );
+    expect(message.content.description).toBe(`${'x'.repeat(1500)}\n\n<${url}|View release>`);
   });
 });

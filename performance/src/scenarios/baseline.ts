@@ -1,4 +1,4 @@
-import { Options } from 'k6/options';
+import type { Options } from 'k6/options';
 import { nfr } from '../config';
 import { createScenarioRunner } from '../helpers/scenario-runner';
 
