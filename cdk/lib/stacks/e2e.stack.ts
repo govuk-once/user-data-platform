@@ -80,7 +80,8 @@ export class E2EStack extends Stack {
       encryption: BucketEncryption.S3_MANAGED,
       blockPublicAccess: BlockPublicAccess.BLOCK_ALL,
       enforceSSL: true,
-      versioned: false,
+      // deliberatly unversioned, holds onlu test source zips CI uploads and expire in 7 days
+      versioned: false, // NOSONAR
       removalPolicy: getRemovalPolicy(environment),
       autoDeleteObjects: isDev,
       serverAccessLogsBucket: accessLogsBucket,
