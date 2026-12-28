@@ -1,8 +1,7 @@
 import type { StackProps } from 'aws-cdk-lib';
 import { CfnOutput, Duration, Stack, Tags } from 'aws-cdk-lib';
 import { CfnCluster } from 'aws-cdk-lib/aws-dsql';
-import type * as lambda from 'aws-cdk-lib/aws-lambda';
-import type { IFunction } from 'aws-cdk-lib/aws-lambda';
+import type { CodeSigningConfig, IFunction } from 'aws-cdk-lib/aws-lambda';
 import { FilterCriteria, FilterRule, StartingPosition } from 'aws-cdk-lib/aws-lambda';
 import type * as signer from 'aws-cdk-lib/aws-signer';
 import type { IQueue } from 'aws-cdk-lib/aws-sqs';
@@ -42,7 +41,7 @@ export type CommonProps = {
   vpcSubnets: SubnetSelection;
   securityGroups: SecurityGroup[];
   logRetentionDays: RetentionDays;
-  codeSigningConfig: lambda.CodeSigningConfig;
+  codeSigningConfig: CodeSigningConfig;
 };
 
 export class LiveSchemaStack extends Stack {

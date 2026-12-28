@@ -15,7 +15,7 @@ import { environmentLongNames, GovUkOnceEnvironments } from '../constants/enviro
 export interface AppContext {
   environment: GovUkOnceEnvironments;
   /** Isolates a deployment, e.g. `pr-123`, from DEVELOPER_ID. */
-  developerId?: string | undefined;
+  developerId?: string;
 }
 
 /** Values derived from AppContext rather than stored in it. */
