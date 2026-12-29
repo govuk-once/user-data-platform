@@ -8,6 +8,11 @@ export default defineConfig({
     globals: true,
     environment: 'node',
     include: ['**/*.test.ts'],
+    server: {
+      deps: {
+        inline: ['@govuk-connect/tag']
+      }
+    },
     coverage: {
       enabled: true,
       provider: 'v8',
