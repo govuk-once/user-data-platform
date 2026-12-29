@@ -1,7 +1,3 @@
-import middy from '@middy/core';
-import jsonBodyParser from '@middy/http-json-body-parser';
-import httpResponseSerializer from '@middy/http-response-serializer';
-import type { APIGatewayProxyEventV2 } from 'aws-lambda';
 import { v4 as uuidv4 } from 'uuid';
 import type { IdentityInput } from '@libs/data-access';
 import {
@@ -14,17 +10,16 @@ import { DsqlConnection } from '@libs/live-schema';
 import type { CreateUserRequest, CreateUserResponse } from '@libs/utils';
 import {
   getTracer,
-  captureLambdaHandler,
   getLogger,
-  injectLambdaContext,
-  udpErrorHandling,
-  zodValidator,
   requireEnvVars,
   isFeatureEnabled,
   MissingEnvironmentVariablesError,
   UDP_ERROR_TYPES,
   UdpIdentifierMismatchError,
   withRetry,
+  createApiHandler,
+  apiRoutes,
+  type ApiEvent,
 } from '@libs/utils';
 import { getOrCreateUdpId } from './udpIdentifiers';
 
@@ -175,7 +170,7 @@ const createUserWithIdx = async (appId: string) => {
   });
 };
 
-export const lambdaHandler = async (event: APIGatewayProxyEventV2) => {
+export const lambdaHandler = async (event: ApiEvent<typeof apiRoutes.createUser>) => {
   const input = {
     ...(event.body as unknown as CreateUserRequest),
   } as unknown as IdentityInput;
@@ -192,26 +187,8 @@ export const lambdaHandler = async (event: APIGatewayProxyEventV2) => {
   };
 };
 
-export const handler = middy()
-  .use(injectLambdaContext(logger))
-  .use(captureLambdaHandler(tracer, { captureResponse: false }))
-  .use({
-    before: () => {
-      tracer.putAnnotation('stack', stack);
-    },
-  })
-  .use(
-    httpResponseSerializer({
-      serializers: [
-        {
-          regex: /^application\/json$/,
-          serializer: ({ body }) => (body ? JSON.stringify(body) : null),
-        },
-      ],
-      defaultContentType: 'application/json',
-    }),
-  )
-  .use(udpErrorHandling(logger))
-  .use(jsonBodyParser())
-  .use(zodValidator('createUser', logger))
-  .handler(lambdaHandler);
+export const handler = createApiHandler(apiRoutes.createUser, lambdaHandler, {
+  logger,
+  tracer,
+  sanitise: false,
+});

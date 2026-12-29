@@ -1,7 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 // The enableIdx switch for deleteIdentity: flag off keeps the DynamoDB path, flag on
 // goes to IDX (with retries) and DynamoDB is not touched.
-import type { APIGatewayProxyEventV2, Context } from 'aws-lambda';
+import type { APIGatewayProxyEvent, Context } from 'aws-lambda';
+import { apiEvent } from '../../libs/utils/api/test-event';
 import {
   DeleteCommand,
   DynamoDBDocumentClient,
@@ -44,17 +45,12 @@ const context = {} as Context;
 const URN = 'urn:udp.gov.uk:token';
 const unavailable = () => new IdxRequestError('IDX returned 503', 'op', { statusCode: 503 });
 
-const event = (overrides: Partial<APIGatewayProxyEventV2>): APIGatewayProxyEventV2 =>
-  ({
+const event = (overrides: Partial<APIGatewayProxyEvent>) =>
+  apiEvent({
     headers: { 'content-type': 'application/json' },
-    requestContext: {} as any,
-    isBase64Encoded: false,
-    rawPath: '',
-    rawQueryString: '',
-    version: '2.0',
-    routeKey: '$default',
+    path: '',
     ...overrides,
-  }) as APIGatewayProxyEventV2;
+  });
 
 beforeEach(() => {
   vi.resetAllMocks();

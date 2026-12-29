@@ -1,19 +1,14 @@
-import middy from '@middy/core';
-import jsonBodyParser from '@middy/http-json-body-parser';
-import httpResponseSerializer from '@middy/http-response-serializer';
-import type { APIGatewayProxyEventV2 } from 'aws-lambda';
 import type { IdentityInput } from '@libs/data-access';
 import { ServiceFactory, lazyIdxIdentityLinks } from '@libs/data-access';
 import type { CreateIdentityRequest, CreateIdentityResponse } from '@libs/utils';
 import {
   getTracer,
-  captureLambdaHandler,
   getLogger,
-  injectLambdaContext,
-  udpErrorHandling,
-  zodValidator,
   requireEnvVars,
   isFeatureEnabled,
+  createApiHandler,
+  apiRoutes,
+  type ApiEvent,
 } from '@libs/utils';
 
 const { TABLE_NAME, IDENTITY_TABLE_NAME } = requireEnvVars('TABLE_NAME', 'IDENTITY_TABLE_NAME');
@@ -37,7 +32,7 @@ const factory = new ServiceFactory({
 
 const idx = lazyIdxIdentityLinks({ logger, roleSessionName: serviceName });
 
-export const lambdaHandler = async (event: APIGatewayProxyEventV2) => {
+export const lambdaHandler = async (event: ApiEvent<typeof apiRoutes.createIdentity>) => {
   const input = {
     ...(event.body as unknown as CreateIdentityRequest),
     serviceId: event.pathParameters.identifier,
@@ -58,26 +53,8 @@ export const lambdaHandler = async (event: APIGatewayProxyEventV2) => {
   };
 };
 
-export const handler = middy()
-  .use(injectLambdaContext(logger))
-  .use(captureLambdaHandler(tracer, { captureResponse: false }))
-  .use({
-    before: () => {
-      tracer.putAnnotation('stack', stack);
-    },
-  })
-  .use(
-    httpResponseSerializer({
-      serializers: [
-        {
-          regex: /^application\/json$/,
-          serializer: ({ body }) => (body ? JSON.stringify(body) : null),
-        },
-      ],
-      defaultContentType: 'application/json',
-    }),
-  )
-  .use(udpErrorHandling(logger))
-  .use(jsonBodyParser())
-  .use(zodValidator('createIdentity', logger))
-  .handler(lambdaHandler);
+export const handler = createApiHandler(apiRoutes.createIdentity, lambdaHandler, {
+  logger,
+  tracer,
+  sanitise: false,
+});

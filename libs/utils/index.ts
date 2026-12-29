@@ -7,4 +7,4 @@ export * from './env';
 export * from './featureFlags';
 export * from './metrics';
 export * from './retry';
-export * from './api'
+export * from './api';

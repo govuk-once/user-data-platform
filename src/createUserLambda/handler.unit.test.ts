@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import type { APIGatewayProxyEventV2, Context } from 'aws-lambda';
+import type { Context } from 'aws-lambda';
+import { apiEvent } from '../../libs/utils/api/test-event';
 import { handler } from './handler';
 
 import { DynamoDBDocumentClient, PutCommand, QueryCommand } from '@aws-sdk/lib-dynamodb';
@@ -99,18 +100,14 @@ describe('createItentityHandler', () => {
     mockGetSecret.mockResolvedValue(urnSecrets);
   });
 
-  const createUserEvent = (appId: string): APIGatewayProxyEventV2 => ({
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    requestContext: {} as any,
-    isBase64Encoded: false,
-    rawPath: '/v1/user',
-    rawQueryString: '',
-    version: '2.0',
-    routeKey: 'POST /v1/user',
-    body: JSON.stringify({ appId }) as any,
-  });
+  const createUserEvent = (appId: string) =>
+    apiEvent({
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      path: '/v1/user',
+      body: JSON.stringify({ appId }) as any,
+    });
 
   describe('Create App User', () => {
     const mockAppId = 'app123';
@@ -125,18 +122,13 @@ describe('createItentityHandler', () => {
 
     describe('Validation Errors', () => {
       it('Should throw validation error if the appId is not set in the body', async () => {
-        const event: APIGatewayProxyEventV2 = {
+        const event = apiEvent({
           headers: {
             'Content-Type': 'application/json',
           },
-          requestContext: {} as any,
-          isBase64Encoded: false,
-          rawPath: '/v1/user',
-          rawQueryString: '',
-          version: '2.0',
-          routeKey: 'POST /v1/user',
+          path: '/v1/user',
           body: JSON.stringify({}) as any,
-        };
+        });
 
         const result = await handler(event, mockContext);
 
@@ -151,20 +143,15 @@ describe('createItentityHandler', () => {
     });
 
     it('Should return a 500 if there is a DB error', async () => {
-      const event: APIGatewayProxyEventV2 = {
+      const event = apiEvent({
         headers: {
           'Content-Type': 'application/json',
         },
-        requestContext: {} as any,
-        isBase64Encoded: false,
-        rawPath: '/v1/user',
-        rawQueryString: '',
-        version: '2.0',
-        routeKey: 'POST /v1/user',
+        path: '/v1/user',
         body: JSON.stringify({
           appId: mockAppId,
         }) as any,
-      };
+      });
 
       dynamoMock.on(QueryCommand).resolves({ Items: [] });
       dynamoMock.on(PutCommand).rejects(new Error('DB Failure'));
@@ -180,20 +167,15 @@ describe('createItentityHandler', () => {
     });
 
     it('Should return a 204 if the user already exists', async () => {
-      const event: APIGatewayProxyEventV2 = {
+      const event = apiEvent({
         headers: {
           'Content-Type': 'application/json',
         },
-        requestContext: {} as any,
-        isBase64Encoded: false,
-        rawPath: '/v1/user',
-        rawQueryString: '',
-        version: '2.0',
-        routeKey: 'POST /v1/user',
+        path: '/v1/user',
         body: JSON.stringify({
           appId: mockAppId,
         }) as any,
-      };
+      });
 
       dynamoMock.on(QueryCommand).resolves({ Items: [mockAppIdentity] });
 
@@ -204,20 +186,15 @@ describe('createItentityHandler', () => {
     });
 
     it('Should return a 204 if the user is created', async () => {
-      const event: APIGatewayProxyEventV2 = {
+      const event = apiEvent({
         headers: {
           'Content-Type': 'application/json',
         },
-        requestContext: {} as any,
-        isBase64Encoded: false,
-        rawPath: '/v1/user',
-        rawQueryString: '',
-        version: '2.0',
-        routeKey: 'POST /v1/user',
+        path: '/v1/user',
         body: JSON.stringify({
           appId: mockAppId,
         }) as any,
-      };
+      });
 
       dynamoMock.on(QueryCommand).resolves({ Items: [] });
       dynamoMock.on(PutCommand).resolves({});

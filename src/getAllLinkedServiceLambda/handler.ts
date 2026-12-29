@@ -1,17 +1,12 @@
-import middy from '@middy/core';
-import httpResponseSerializer from '@middy/http-response-serializer';
-import type { APIGatewayProxyEventV2 } from 'aws-lambda';
 import { ServiceFactory } from '@libs/data-access';
 import type { LinkedServicesResponse } from '@libs/utils';
 import {
   getTracer,
-  captureLambdaHandler,
   getLogger,
-  injectLambdaContext,
-  responseSanitiser,
-  udpErrorHandling,
-  zodValidator,
   requireEnvVars,
+  createApiHandler,
+  apiRoutes,
+  type ApiEvent,
 } from '@libs/utils';
 
 const { TABLE_NAME, IDENTITY_TABLE_NAME } = requireEnvVars('TABLE_NAME', 'IDENTITY_TABLE_NAME');
@@ -33,7 +28,7 @@ const factory = new ServiceFactory({
   logger,
 });
 
-export const lambdaHandler = async (event: APIGatewayProxyEventV2) => {
+export const lambdaHandler = async (event: ApiEvent<typeof apiRoutes.getAllLinkedService>) => {
   const linkedServices = await factory
     .getService('identity')
     .getAllLinkedServices(event.pathParameters.serviceName, event.pathParameters.identifier);
@@ -44,26 +39,7 @@ export const lambdaHandler = async (event: APIGatewayProxyEventV2) => {
   };
 };
 
-export const handler = middy()
-  .use(injectLambdaContext(logger))
-  .use(captureLambdaHandler(tracer, { captureResponse: false }))
-  .use({
-    before: () => {
-      tracer.putAnnotation('stack', stack);
-    },
-  })
-  .use(
-    httpResponseSerializer({
-      serializers: [
-        {
-          regex: /^application\/json$/,
-          serializer: ({ body }) => (body ? JSON.stringify(body) : null),
-        },
-      ],
-      defaultContentType: 'application/json',
-    }),
-  )
-  .use(responseSanitiser({}))
-  .use(udpErrorHandling(logger))
-  .use(zodValidator('getAllLinkedService', logger))
-  .handler(lambdaHandler);
+export const handler = createApiHandler(apiRoutes.getAllLinkedService, lambdaHandler, {
+  logger,
+  tracer,
+});

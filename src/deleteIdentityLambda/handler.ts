@@ -1,17 +1,13 @@
-import middy from '@middy/core';
-import httpResponseSerializer from '@middy/http-response-serializer';
-import type { APIGatewayProxyEventV2 } from 'aws-lambda';
 import { ServiceFactory, lazyIdxIdentityLinks } from '@libs/data-access';
 import type { DeleteIdentityResponse } from '@libs/utils';
 import {
   getTracer,
-  captureLambdaHandler,
   getLogger,
-  injectLambdaContext,
-  udpErrorHandling,
-  zodValidator,
   requireEnvVars,
   isFeatureEnabled,
+  createApiHandler,
+  apiRoutes,
+  type ApiEvent,
 } from '@libs/utils';
 
 const { STACK: stack, SERVICE_NAME: serviceName = 'udpDeleteIdentity' } = process.env;
@@ -35,7 +31,7 @@ const factory = new ServiceFactory({
 
 const idx = lazyIdxIdentityLinks({ logger, roleSessionName: serviceName });
 
-export const lambdaHandler = async (event: APIGatewayProxyEventV2) => {
+export const lambdaHandler = async (event: ApiEvent<typeof apiRoutes.deleteIdentity>) => {
   const { serviceName: service, identifier } = event.pathParameters;
   if (await isFeatureEnabled('enableIdx', { logger })) {
     await idx().unlink(service, identifier);
@@ -51,25 +47,8 @@ export const lambdaHandler = async (event: APIGatewayProxyEventV2) => {
   };
 };
 
-export const handler = middy()
-  .use(injectLambdaContext(logger))
-  .use(captureLambdaHandler(tracer, { captureResponse: false }))
-  .use({
-    before: () => {
-      tracer.putAnnotation('stack', stack);
-    },
-  })
-  .use(
-    httpResponseSerializer({
-      serializers: [
-        {
-          regex: /^application\/json$/,
-          serializer: ({ body }) => (body ? JSON.stringify(body) : null),
-        },
-      ],
-      defaultContentType: 'application/json',
-    }),
-  )
-  .use(udpErrorHandling(logger))
-  .use(zodValidator('deleteIdentity', logger))
-  .handler(lambdaHandler);
+export const handler = createApiHandler(apiRoutes.deleteIdentity, lambdaHandler, {
+  logger,
+  tracer,
+  sanitise: false,
+});
