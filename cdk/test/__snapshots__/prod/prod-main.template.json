@@ -10747,6 +10747,73 @@
         }
       }
     },
+    "SharedParamapiId10CD8110": {
+      "Type": "AWS::SSM::Parameter",
+      "Properties": {
+        "Name": "/udp/prod/main/api-id",
+        "Tags": {
+          "BillingProject": "udp",
+          "Component": "user-data-platform",
+          "DataClassification": "OFFICIAL",
+          "Environment": "prod",
+          "Owner": "udp",
+          "PII": "false",
+          "Product": "udp",
+          "RepositoryUrl": "https://github.com/govuk-once/user-data-platform",
+          "Service": "udp",
+          "ServiceName": "user-data-platform",
+          "Source": "udp",
+          "TeamName": "udp",
+          "Version": "<package-version>"
+        },
+        "Type": "String",
+        "Value": {
+          "Ref": "ApiHttpApi4C294DC0"
+        }
+      }
+    },
+    "SharedParamapiUrlFD6D7BC3": {
+      "Type": "AWS::SSM::Parameter",
+      "Properties": {
+        "Name": "/udp/prod/main/api-url",
+        "Tags": {
+          "BillingProject": "udp",
+          "Component": "user-data-platform",
+          "DataClassification": "OFFICIAL",
+          "Environment": "prod",
+          "Owner": "udp",
+          "PII": "false",
+          "Product": "udp",
+          "RepositoryUrl": "https://github.com/govuk-once/user-data-platform",
+          "Service": "udp",
+          "ServiceName": "user-data-platform",
+          "Source": "udp",
+          "TeamName": "udp",
+          "Version": "<package-version>"
+        },
+        "Type": "String",
+        "Value": {
+          "Fn::Join": [
+            "",
+            [
+              "https://",
+              {
+                "Ref": "ApiHttpApi4C294DC0"
+              },
+              ".execute-api.eu-west-2.",
+              {
+                "Ref": "AWS::URLSuffix"
+              },
+              "/",
+              {
+                "Ref": "ApiHttpApiDeploymentStageprod42CCFA9C"
+              },
+              "/"
+            ]
+          ]
+        }
+      }
+    },
     "IdentifierExchangeConsumer190BB661": {
       "Type": "AWS::SSM::Parameter",
       "Properties": {

@@ -3404,6 +3404,302 @@
           }
         ]
       }
+    },
+    "CodeSigningConfigD8D41C10": {
+      "Type": "AWS::Lambda::CodeSigningConfig",
+      "Properties": {
+        "AllowedPublishers": {
+          "SigningProfileVersionArns": [
+            {
+              "Fn::GetAtt": [
+                "LambdaSigningProfile1260BAC2",
+                "ProfileVersionArn"
+              ]
+            }
+          ]
+        },
+        "CodeSigningPolicies": {
+          "UntrustedArtifactOnDeployment": "Enforce"
+        },
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "Environment",
+            "Value": "staging"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ]
+      }
+    },
+    "SharedParamvpcIdA399B137": {
+      "Type": "AWS::SSM::Parameter",
+      "Properties": {
+        "Name": "/udp/stag/network/vpc-id",
+        "Tags": {
+          "BillingProject": "udp",
+          "Component": "user-data-platform",
+          "DataClassification": "OFFICIAL",
+          "Environment": "staging",
+          "Owner": "udp",
+          "PII": "false",
+          "Product": "udp",
+          "RepositoryUrl": "https://github.com/govuk-once/user-data-platform",
+          "Service": "udp",
+          "Source": "udp"
+        },
+        "Type": "String",
+        "Value": {
+          "Ref": "vpc4346410E"
+        }
+      }
+    },
+    "SharedParamvpcCidr70504C57": {
+      "Type": "AWS::SSM::Parameter",
+      "Properties": {
+        "Name": "/udp/stag/network/vpc-cidr",
+        "Tags": {
+          "BillingProject": "udp",
+          "Component": "user-data-platform",
+          "DataClassification": "OFFICIAL",
+          "Environment": "staging",
+          "Owner": "udp",
+          "PII": "false",
+          "Product": "udp",
+          "RepositoryUrl": "https://github.com/govuk-once/user-data-platform",
+          "Service": "udp",
+          "Source": "udp"
+        },
+        "Type": "String",
+        "Value": {
+          "Fn::GetAtt": [
+            "vpc4346410E",
+            "CidrBlock"
+          ]
+        }
+      }
+    },
+    "SharedParamisolatedSubnetIds7D8448D3": {
+      "Type": "AWS::SSM::Parameter",
+      "Properties": {
+        "Name": "/udp/stag/network/isolated-subnet-ids",
+        "Tags": {
+          "BillingProject": "udp",
+          "Component": "user-data-platform",
+          "DataClassification": "OFFICIAL",
+          "Environment": "staging",
+          "Owner": "udp",
+          "PII": "false",
+          "Product": "udp",
+          "RepositoryUrl": "https://github.com/govuk-once/user-data-platform",
+          "Service": "udp",
+          "Source": "udp"
+        },
+        "Type": "String",
+        "Value": {
+          "Fn::Join": [
+            ",",
+            [
+              {
+                "Ref": "vpcprivateSubnet1SubnetC9CE8AA0"
+              },
+              {
+                "Ref": "vpcprivateSubnet2Subnet6F534740"
+              }
+            ]
+          ]
+        }
+      }
+    },
+    "SharedParamavailabilityZones4F6F81A7": {
+      "Type": "AWS::SSM::Parameter",
+      "Properties": {
+        "Name": "/udp/stag/network/availability-zones",
+        "Tags": {
+          "BillingProject": "udp",
+          "Component": "user-data-platform",
+          "DataClassification": "OFFICIAL",
+          "Environment": "staging",
+          "Owner": "udp",
+          "PII": "false",
+          "Product": "udp",
+          "RepositoryUrl": "https://github.com/govuk-once/user-data-platform",
+          "Service": "udp",
+          "Source": "udp"
+        },
+        "Type": "String",
+        "Value": "dummy1a,dummy1b"
+      }
+    },
+    "SharedParamlambdaSecurityGroupId3BB4AB3E": {
+      "Type": "AWS::SSM::Parameter",
+      "Properties": {
+        "Name": "/udp/stag/network/lambda-security-group-id",
+        "Tags": {
+          "BillingProject": "udp",
+          "Component": "user-data-platform",
+          "DataClassification": "OFFICIAL",
+          "Environment": "staging",
+          "Owner": "udp",
+          "PII": "false",
+          "Product": "udp",
+          "RepositoryUrl": "https://github.com/govuk-once/user-data-platform",
+          "Service": "udp",
+          "Source": "udp"
+        },
+        "Type": "String",
+        "Value": {
+          "Fn::GetAtt": [
+            "vpclambdaSgA8CCB420",
+            "GroupId"
+          ]
+        }
+      }
+    },
+    "SharedParamcodeBuildSecurityGroupId949382E5": {
+      "Type": "AWS::SSM::Parameter",
+      "Properties": {
+        "Name": "/udp/stag/network/codebuild-security-group-id",
+        "Tags": {
+          "BillingProject": "udp",
+          "Component": "user-data-platform",
+          "DataClassification": "OFFICIAL",
+          "Environment": "staging",
+          "Owner": "udp",
+          "PII": "false",
+          "Product": "udp",
+          "RepositoryUrl": "https://github.com/govuk-once/user-data-platform",
+          "Service": "udp",
+          "Source": "udp"
+        },
+        "Type": "String",
+        "Value": {
+          "Fn::GetAtt": [
+            "vpcCodeBuildSGBD911DD1",
+            "GroupId"
+          ]
+        }
+      }
+    },
+    "SharedParamexecuteApiEndpointId394B2300": {
+      "Type": "AWS::SSM::Parameter",
+      "Properties": {
+        "Name": "/udp/stag/network/execute-api-endpoint-id",
+        "Tags": {
+          "BillingProject": "udp",
+          "Component": "user-data-platform",
+          "DataClassification": "OFFICIAL",
+          "Environment": "staging",
+          "Owner": "udp",
+          "PII": "false",
+          "Product": "udp",
+          "RepositoryUrl": "https://github.com/govuk-once/user-data-platform",
+          "Service": "udp",
+          "Source": "udp"
+        },
+        "Type": "String",
+        "Value": {
+          "Ref": "vpcExcecuteApiEndpointB5CFDABA"
+        }
+      }
+    },
+    "SharedParamdynamoDbEndpointUrlC4ED518C": {
+      "Type": "AWS::SSM::Parameter",
+      "Properties": {
+        "Name": "/udp/stag/network/dynamodb-endpoint-url",
+        "Tags": {
+          "BillingProject": "udp",
+          "Component": "user-data-platform",
+          "DataClassification": "OFFICIAL",
+          "Environment": "staging",
+          "Owner": "udp",
+          "PII": "false",
+          "Product": "udp",
+          "RepositoryUrl": "https://github.com/govuk-once/user-data-platform",
+          "Service": "udp",
+          "Source": "udp"
+        },
+        "Type": "String",
+        "Value": {
+          "Fn::Join": [
+            "",
+            [
+              "https://",
+              {
+                "Fn::Select": [
+                  1,
+                  {
+                    "Fn::Split": [
+                      ":",
+                      {
+                        "Fn::Select": [
+                          0,
+                          {
+                            "Fn::GetAtt": [
+                              "vpcdynamoDbEndpoint75F81D83",
+                              "DnsEntries"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          ]
+        }
+      }
+    },
+    "SharedParamcodeSigningConfigArn5ED52171": {
+      "Type": "AWS::SSM::Parameter",
+      "Properties": {
+        "Name": "/udp/stag/network/code-signing-config-arn",
+        "Tags": {
+          "BillingProject": "udp",
+          "Component": "user-data-platform",
+          "DataClassification": "OFFICIAL",
+          "Environment": "staging",
+          "Owner": "udp",
+          "PII": "false",
+          "Product": "udp",
+          "RepositoryUrl": "https://github.com/govuk-once/user-data-platform",
+          "Service": "udp",
+          "Source": "udp"
+        },
+        "Type": "String",
+        "Value": {
+          "Fn::GetAtt": [
+            "CodeSigningConfigD8D41C10",
+            "CodeSigningConfigArn"
+          ]
+        }
+      }
     }
   },
   "Outputs": {

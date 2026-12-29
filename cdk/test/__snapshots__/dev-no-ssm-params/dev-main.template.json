@@ -121,6 +121,26 @@
             },
             {
               "Action": [
+                "kms:CreateGrant",
+                "kms:Decrypt",
+                "kms:DescribeKey",
+                "kms:Encrypt",
+                "kms:GenerateDataKey*",
+                "kms:ReEncrypt*"
+              ],
+              "Condition": {
+                "StringEquals": {
+                  "kms:ViaService": "secretsmanager.eu-west-2.amazonaws.com"
+                }
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "AWS": "arn:aws:iam::123456789012:root"
+              },
+              "Resource": "*"
+            },
+            {
+              "Action": [
                 "kms:Decrypt",
                 "kms:DescribeKey"
               ],
@@ -10698,6 +10718,232 @@
           ]
         }
       }
+    },
+    "SharedParamapiId10CD8110": {
+      "Type": "AWS::SSM::Parameter",
+      "Properties": {
+        "Name": "/udp/dev/main/api-id",
+        "Tags": {
+          "BillingProject": "udp",
+          "Component": "user-data-platform",
+          "DataClassification": "OFFICIAL",
+          "Environment": "dev",
+          "Owner": "udp",
+          "PII": "false",
+          "Product": "udp",
+          "RepositoryUrl": "https://github.com/govuk-once/user-data-platform",
+          "Service": "udp",
+          "ServiceName": "user-data-platform",
+          "Source": "udp",
+          "TeamName": "udp",
+          "Version": "<package-version>"
+        },
+        "Type": "String",
+        "Value": {
+          "Ref": "ApiHttpApi4C294DC0"
+        }
+      }
+    },
+    "SharedParamapiUrlFD6D7BC3": {
+      "Type": "AWS::SSM::Parameter",
+      "Properties": {
+        "Name": "/udp/dev/main/api-url",
+        "Tags": {
+          "BillingProject": "udp",
+          "Component": "user-data-platform",
+          "DataClassification": "OFFICIAL",
+          "Environment": "dev",
+          "Owner": "udp",
+          "PII": "false",
+          "Product": "udp",
+          "RepositoryUrl": "https://github.com/govuk-once/user-data-platform",
+          "Service": "udp",
+          "ServiceName": "user-data-platform",
+          "Source": "udp",
+          "TeamName": "udp",
+          "Version": "<package-version>"
+        },
+        "Type": "String",
+        "Value": {
+          "Fn::Join": [
+            "",
+            [
+              "https://",
+              {
+                "Ref": "ApiHttpApi4C294DC0"
+              },
+              ".execute-api.eu-west-2.",
+              {
+                "Ref": "AWS::URLSuffix"
+              },
+              "/",
+              {
+                "Ref": "ApiHttpApiDeploymentStagedevB0202F99"
+              },
+              "/"
+            ]
+          ]
+        }
+      }
+    },
+    "SharedParamdsarQueueArn7B73BA49": {
+      "Type": "AWS::SSM::Parameter",
+      "Properties": {
+        "Name": "/udp/dev/main/dsar-queue-arn",
+        "Tags": {
+          "BillingProject": "udp",
+          "Component": "user-data-platform",
+          "DataClassification": "OFFICIAL",
+          "Environment": "dev",
+          "Owner": "udp",
+          "PII": "false",
+          "Product": "udp",
+          "RepositoryUrl": "https://github.com/govuk-once/user-data-platform",
+          "Service": "udp",
+          "ServiceName": "user-data-platform",
+          "Source": "udp",
+          "TeamName": "udp",
+          "Version": "<package-version>"
+        },
+        "Type": "String",
+        "Value": {
+          "Fn::GetAtt": [
+            "dsarQueueQueueD6F94F0F",
+            "Arn"
+          ]
+        }
+      }
+    },
+    "SharedParamsarQueueArn3DD6AEF7": {
+      "Type": "AWS::SSM::Parameter",
+      "Properties": {
+        "Name": "/udp/dev/main/sar-queue-arn",
+        "Tags": {
+          "BillingProject": "udp",
+          "Component": "user-data-platform",
+          "DataClassification": "OFFICIAL",
+          "Environment": "dev",
+          "Owner": "udp",
+          "PII": "false",
+          "Product": "udp",
+          "RepositoryUrl": "https://github.com/govuk-once/user-data-platform",
+          "Service": "udp",
+          "ServiceName": "user-data-platform",
+          "Source": "udp",
+          "TeamName": "udp",
+          "Version": "<package-version>"
+        },
+        "Type": "String",
+        "Value": {
+          "Fn::GetAtt": [
+            "sarQueueQueueCE6D2C53",
+            "Arn"
+          ]
+        }
+      }
+    },
+    "SharedParamtestConsumerRoleArn85F57468": {
+      "Type": "AWS::SSM::Parameter",
+      "Properties": {
+        "Name": "/udp/dev/main/test-consumer-role-arn",
+        "Tags": {
+          "BillingProject": "udp",
+          "Component": "user-data-platform",
+          "DataClassification": "OFFICIAL",
+          "Environment": "dev",
+          "Owner": "udp",
+          "PII": "false",
+          "Product": "udp",
+          "RepositoryUrl": "https://github.com/govuk-once/user-data-platform",
+          "Service": "udp",
+          "ServiceName": "user-data-platform",
+          "Source": "udp",
+          "TeamName": "udp",
+          "Version": "<package-version>"
+        },
+        "Type": "String",
+        "Value": {
+          "Fn::GetAtt": [
+            "IamConsumersConsumerRoletest2605E940",
+            "Arn"
+          ]
+        }
+      }
+    },
+    "TestConsumerApiKeySecretAF7C27ED": {
+      "Type": "AWS::SecretsManager::Secret",
+      "Properties": {
+        "Description": "API key the e2e and perf tests call the API with",
+        "KmsKeyId": {
+          "Fn::GetAtt": [
+            "KmsKeyF138A6A4",
+            "Arn"
+          ]
+        },
+        "Name": "/udp/dev/main/test-consumer-api-key",
+        "SecretString": {
+          "Fn::GetAtt": [
+            "UsagePlansGetApiKeyValuetest8D41CAE2",
+            "value"
+          ]
+        },
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "DataClassification",
+            "Value": "OFFICIAL_SENSITIVE"
+          },
+          {
+            "Key": "Environment",
+            "Value": "dev"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "PII",
+            "Value": "false"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "ServiceName",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          },
+          {
+            "Key": "TeamName",
+            "Value": "udp"
+          },
+          {
+            "Key": "Version",
+            "Value": "<package-version>"
+          }
+        ]
+      },
+      "UpdateReplacePolicy": "Delete",
+      "DeletionPolicy": "Delete"
     },
     "IdentifierExchangeConsumer190BB661": {
       "Type": "AWS::SSM::Parameter",
