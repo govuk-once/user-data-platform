@@ -1,4 +1,5 @@
-import { ApiKey, RestApi, UsagePlan } from 'aws-cdk-lib/aws-apigateway';
+import type { RestApi } from 'aws-cdk-lib/aws-apigateway';
+import { ApiKey, UsagePlan } from 'aws-cdk-lib/aws-apigateway';
 import { Effect, PolicyStatement } from 'aws-cdk-lib/aws-iam';
 import {
   AwsCustomResource,
@@ -6,6 +7,7 @@ import {
   PhysicalResourceId,
 } from 'aws-cdk-lib/custom-resources';
 import { Construct } from 'constructs';
+import { ContextHelper } from '../utils/context-helper.js';
 
 export interface ConsumerThrottleConfig {
   readonly rateLimit?: number;
@@ -13,8 +15,6 @@ export interface ConsumerThrottleConfig {
 }
 
 export interface ConsumerUsagePlanConstructProps {
-  readonly developerId?: string;
-  readonly environment: string;
   readonly api: RestApi;
   readonly consumers: Record<string, ConsumerThrottleConfig>;
   readonly defaultRateLimit?: number;
@@ -24,23 +24,12 @@ export interface ConsumerUsagePlanConstructProps {
 export class ConsumerUsagePlanConstruct extends Construct {
   public readonly apiKeyValues: Map<string, string> = new Map();
 
-  constructor(
-    scope: Construct,
-    id: string,
-    props: ConsumerUsagePlanConstructProps,
-  ) {
+  constructor(scope: Construct, id: string, props: ConsumerUsagePlanConstructProps) {
     super(scope, id);
 
-    const {
-      developerId,
-      environment,
-      api,
-      consumers,
-      defaultBurstLimit = 10,
-      defaultRateLimit = 20,
-    } = props;
+    const { api, consumers, defaultBurstLimit = 10, defaultRateLimit = 20 } = props;
 
-    const prefix = developerId ? `${developerId}-${environment}` : environment;
+    const prefix = ContextHelper.get(this, 'prefix');
 
     for (const [consumerName, config] of Object.entries(consumers)) {
       const rateLimit = config.rateLimit ?? defaultRateLimit;
@@ -69,37 +58,33 @@ export class ConsumerUsagePlanConstruct extends Construct {
 
       usagePlan.addApiKey(apiKey);
 
-      const getApiKeyResource = new AwsCustomResource(
-        this,
-        `GetApiKeyValue-${consumerName}`,
-        {
-          onCreate: {
-            service: 'APIGateway',
-            action: 'getApiKey',
-            parameters: {
-              apiKey: apiKey.keyId,
-              includeValue: true,
-            },
-            physicalResourceId: PhysicalResourceId.of(apiKey.keyId),
+      const getApiKeyResource = new AwsCustomResource(this, `GetApiKeyValue-${consumerName}`, {
+        onCreate: {
+          service: 'APIGateway',
+          action: 'getApiKey',
+          parameters: {
+            apiKey: apiKey.keyId,
+            includeValue: true,
           },
-          onUpdate: {
-            service: 'APIGateway',
-            action: 'getApiKey',
-            parameters: {
-              apiKey: apiKey.keyId,
-              includeValue: true,
-            },
-            physicalResourceId: PhysicalResourceId.of(apiKey.keyId),
-          },
-          policy: AwsCustomResourcePolicy.fromStatements([
-            new PolicyStatement({
-              effect: Effect.ALLOW,
-              actions: ['apigateway:GET'],
-              resources: [`arn:aws:apigateway:*::/apikeys/*`],
-            }),
-          ]),
+          physicalResourceId: PhysicalResourceId.of(apiKey.keyId),
         },
-      );
+        onUpdate: {
+          service: 'APIGateway',
+          action: 'getApiKey',
+          parameters: {
+            apiKey: apiKey.keyId,
+            includeValue: true,
+          },
+          physicalResourceId: PhysicalResourceId.of(apiKey.keyId),
+        },
+        policy: AwsCustomResourcePolicy.fromStatements([
+          new PolicyStatement({
+            effect: Effect.ALLOW,
+            actions: ['apigateway:GET'],
+            resources: [`arn:aws:apigateway:*::/apikeys/*`],
+          }),
+        ]),
+      });
       getApiKeyResource.node.addDependency(apiKey);
 
       const keyValue = getApiKeyResource.getResponseField('value');

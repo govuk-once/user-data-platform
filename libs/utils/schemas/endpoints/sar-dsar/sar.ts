@@ -12,8 +12,7 @@ extendZodWithOpenApi(z);
 export const startSarHeaderSchema = z
   .object({
     'requesting-service': z.string('is required').min(1).openapi({
-      description:
-        'The name of the requesting service - often the One Login relying-party name',
+      description: 'The name of the requesting service - often the One Login relying-party name',
       example: 'GOVUKAPP',
     }),
     'requesting-service-user-id': z.string('is required').min(1).openapi({
@@ -36,8 +35,7 @@ export type StartSarResponse = z.infer<typeof startSarResponseSchema>;
 export const getSarStatusHeaderSchema = z
   .object({
     'requesting-service': z.string('is required').min(1).openapi({
-      description:
-        'The name of the requesting service - often the One Login relying-party name',
+      description: 'The name of the requesting service - often the One Login relying-party name',
       example: 'GOVUKAPP',
     }),
     'requesting-service-user-id': z.string('is required').min(1).openapi({
@@ -98,6 +96,4 @@ export const getSarStatusNotFoundResponseSchema = z.union([
   sarNotFoundResponseSchema,
 ]);
 
-export type GetSarStatusNotFoundResponse = z.infer<
-  typeof getSarStatusNotFoundResponseSchema
->;
+export type GetSarStatusNotFoundResponse = z.infer<typeof getSarStatusNotFoundResponseSchema>;

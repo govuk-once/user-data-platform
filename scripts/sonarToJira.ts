@@ -102,8 +102,7 @@ const maxTickets = 5;
 const jiraEnvironment = 'Staging';
 const stakeholderName = 'Richard Dunn';
 
-const stakeholderAccountIdOverride =
-  process.env.JIRA_STAKEHOLDER_ACCOUNT_ID?.trim();
+const stakeholderAccountIdOverride = process.env.JIRA_STAKEHOLDER_ACCOUNT_ID?.trim();
 
 const jiraFields = {
   source: 'customfield_10545',
@@ -144,13 +143,7 @@ const severityMappings: Record<SonarSeverity, SeverityMapping> = {
   },
 };
 
-const severityOrder: SonarSeverity[] = [
-  'BLOCKER',
-  'HIGH',
-  'MEDIUM',
-  'LOW',
-  'INFO',
-];
+const severityOrder: SonarSeverity[] = ['BLOCKER', 'HIGH', 'MEDIUM', 'LOW', 'INFO'];
 
 // Calendar-day remediation defaults from VM guidance.
 const remediationDays: Partial<Record<SonarSeverity, number>> = {
@@ -162,10 +155,7 @@ const remediationDays: Partial<Record<SonarSeverity, number>> = {
 
 const jiraAuth = Buffer.from(`${jiraEmail}:${jiraToken}`).toString('base64');
 
-function calculateDueDate(
-  severity: SonarSeverity,
-  detectionDate?: string,
-): string | undefined {
+function calculateDueDate(severity: SonarSeverity, detectionDate?: string): string | undefined {
   const days = remediationDays[severity];
 
   if (days === undefined) {
@@ -175,9 +165,7 @@ function calculateDueDate(
   const detected = detectionDate ? new Date(detectionDate) : new Date();
 
   if (Number.isNaN(detected.getTime())) {
-    throw new Error(
-      `Invalid SonarCloud detection date: ${String(detectionDate)}`,
-    );
+    throw new Error(`Invalid SonarCloud detection date: ${String(detectionDate)}`);
   }
 
   const due = new Date(detected);
@@ -187,10 +175,7 @@ function calculateDueDate(
   return due.toISOString().slice(0, 10);
 }
 
-async function sonarGet<T>(
-  path: string,
-  params: Record<string, string>,
-): Promise<T> {
+async function sonarGet<T>(path: string, params: Record<string, string>): Promise<T> {
   const url = new URL(path, `${sonarUrl}/`);
 
   for (const [key, value] of Object.entries(params)) {
@@ -205,18 +190,13 @@ async function sonarGet<T>(
   });
 
   if (!response.ok) {
-    throw new Error(
-      `SonarCloud ${path} HTTP ${String(response.status)}: ${await response.text()}`,
-    );
+    throw new Error(`SonarCloud ${path} HTTP ${String(response.status)}: ${await response.text()}`);
   }
 
   return (await response.json()) as T;
 }
 
-async function jiraRequest(
-  path: string,
-  options: RequestInit = {},
-): Promise<Response> {
+async function jiraRequest(path: string, options: RequestInit = {}): Promise<Response> {
   const headers = new Headers(options.headers);
 
   headers.set('Authorization', `Basic ${jiraAuth}`);
@@ -229,9 +209,7 @@ async function jiraRequest(
   });
 
   if (!response.ok) {
-    throw new Error(
-      `Jira HTTP ${String(response.status)}: ${await response.text()}`,
-    );
+    throw new Error(`Jira HTTP ${String(response.status)}: ${await response.text()}`);
   }
 
   return response;
@@ -256,8 +234,7 @@ async function resolveStakeholderAccountId(): Promise<string> {
 
   const matches = users.filter(
     (user) =>
-      user.displayName?.trim().toLowerCase() ===
-        stakeholderName.toLowerCase() &&
+      user.displayName?.trim().toLowerCase() === stakeholderName.toLowerCase() &&
       user.active !== false &&
       user.accountType !== 'app',
   );
@@ -362,12 +339,14 @@ async function getRuleDetails(ruleKey: string): Promise<{
 }
 
 function getSeverity(issue: SonarIssue): SonarSeverity {
-  const securityImpacts = (issue.impacts ?? [])
-    .filter((impact) => impact.softwareQuality === 'SECURITY')
-    .map((impact) => impact.severity);
+  const securityImpacts = new Set(
+    (issue.impacts ?? [])
+      .filter((impact) => impact.softwareQuality === 'SECURITY')
+      .map((impact) => impact.severity),
+  );
 
   for (const severity of severityOrder) {
-    if (securityImpacts.includes(severity)) {
+    if (securityImpacts.has(severity)) {
       return severity;
     }
   }
@@ -396,9 +375,7 @@ function trace(issue: SonarIssue): {
   sink: string;
   flow: string[];
 } {
-  const locations = issue.flows?.find(
-    (flow) => (flow.locations?.length ?? 0) >= 2,
-  )?.locations;
+  const locations = issue.flows?.find((flow) => (flow.locations?.length ?? 0) >= 2)?.locations;
 
   const firstLocation = locations?.[0];
   const lastLocation = locations?.at(-1);
@@ -411,10 +388,9 @@ function trace(issue: SonarIssue): {
     };
   }
 
-  const primary = [
-    issue.component,
-    issue.line === undefined ? '' : `:${String(issue.line)}`,
-  ].join('');
+  const primary = [issue.component, issue.line === undefined ? '' : `:${String(issue.line)}`].join(
+    '',
+  );
 
   return {
     source: 'Source-to-sink trace not supplied for this finding',
@@ -426,10 +402,7 @@ function trace(issue: SonarIssue): {
 function issueLabel(key: string): string {
   const identifier = `${sonarProject}:${key}`;
 
-  const hash = createHash('sha256')
-    .update(identifier)
-    .digest('hex')
-    .slice(0, 24);
+  const hash = createHash('sha256').update(identifier).digest('hex').slice(0, 24);
 
   return `sonar-${hash}`;
 }
@@ -440,10 +413,7 @@ async function existingTicket(label: string): Promise<string | undefined> {
   do {
     const url = new URL('/rest/api/3/search/jql', `${jiraUrl}/`);
 
-    url.searchParams.set(
-      'jql',
-      `project = ${jiraProject} AND labels = "${label}"`,
-    );
+    url.searchParams.set('jql', `project = ${jiraProject} AND labels = "${label}"`);
 
     url.searchParams.set('fields', 'labels');
 
@@ -457,9 +427,7 @@ async function existingTicket(label: string): Promise<string | undefined> {
 
     const data = (await response.json()) as JiraSearch;
 
-    const existing = data.issues.find((item) =>
-      item.fields?.labels?.includes(label),
-    )?.key;
+    const existing = data.issues.find((item) => item.fields?.labels?.includes(label))?.key;
 
     if (existing) {
       return existing;
@@ -582,9 +550,7 @@ function createDescription(
 
     paragraph(`Finding URL: ${findingUrl(issue)}`),
 
-    ...(issue.creationDate
-      ? [paragraph(`First detected: ${issue.creationDate}`)]
-      : []),
+    ...(issue.creationDate ? [paragraph(`First detected: ${issue.creationDate}`)] : []),
 
     divider(),
 
@@ -592,17 +558,13 @@ function createDescription(
 
     paragraph(rule.remediation),
 
-    paragraph(
-      'Review the full rule guidance in SonarCloud before implementing the remediation.',
-    ),
+    paragraph('Review the full rule guidance in SonarCloud before implementing the remediation.'),
 
     divider(),
 
     heading('DEFINITION OF DONE'),
 
-    paragraph(
-      'Finding remediated and verified according to the vulnerability management process.',
-    ),
+    paragraph('Finding remediated and verified according to the vulnerability management process.'),
   ];
 
   return {
@@ -634,10 +596,7 @@ function environmentAdf(value: string): {
   };
 }
 
-async function createTicket(
-  issue: SonarIssue,
-  stakeholderAccountId: string,
-): Promise<string> {
+async function createTicket(issue: SonarIssue, stakeholderAccountId: string): Promise<string> {
   const ruleKey = requiredRule(issue);
 
   const severity = getSeverity(issue);
@@ -649,8 +608,7 @@ async function createTicket(
 
   const labels = ['automated', issueLabel(issue.key)];
 
-  const summary =
-    `[SonarCloud][${mappedSeverity.label}] ${issue.message}`.slice(0, 255);
+  const summary = `[SonarCloud][${mappedSeverity.label}] ${issue.message}`.slice(0, 255);
 
   const description = createDescription(issue, rule, mappedSeverity);
 
@@ -712,9 +670,7 @@ async function createTicket(
 async function runProduction(): Promise<void> {
   const findings = await getFindings();
 
-  console.log(
-    `Found ${String(findings.length)} HIGH/BLOCKER security findings on main`,
-  );
+  console.log(`Found ${String(findings.length)} HIGH/BLOCKER security findings on main`);
 
   let created = 0;
   let stakeholderAccountId: string | undefined;
@@ -751,16 +707,12 @@ async function runProduction(): Promise<void> {
 
     const key = await createTicket(issue, stakeholderAccountId);
 
-    console.log(
-      `Created ${jiraUrl}/browse/${key} for ${issue.key} | Due: ${dueDate ?? 'N/A'}`,
-    );
+    console.log(`Created ${jiraUrl}/browse/${key} for ${issue.key} | Due: ${dueDate ?? 'N/A'}`);
 
     const today = new Date().toISOString().slice(0, 10);
 
     if (dueDate && dueDate < today) {
-      console.warn(
-        `Remediation due date already passed for ${issue.key}: ${dueDate}`,
-      );
+      console.warn(`Remediation due date already passed for ${issue.key}: ${dueDate}`);
     }
 
     created += 1;
@@ -775,8 +727,7 @@ function validateExecution(): void {
   }
 
   const isMainPush =
-    process.env.GITHUB_EVENT_NAME === 'push' &&
-    process.env.GITHUB_REF === 'refs/heads/main';
+    process.env.GITHUB_EVENT_NAME === 'push' && process.env.GITHUB_REF === 'refs/heads/main';
 
   if (!isMainPush) {
     throw new Error('Jira integration must run on a push to main');

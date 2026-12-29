@@ -10,10 +10,10 @@ plus how it is implemented. Code lives in:
 
 | What                              | Where                                             |
 | --------------------------------- | ------------------------------------------------- |
-| SLO targets, burn rate, journeys  | `cdk/constants/slo.ts`                            |
+| SLO targets, burn rate, journeys  | `cdk/lib/constants/slo.ts`                            |
 | Severity → channel/topic routing  | `cdk/lib/constructs/alarm-routing.ts`             |
 | Critical alarms C1–C7             | `cdk/lib/constructs/critical-alarms-construct.ts` |
-| Warning (operational) alarms      | `cdk/lib/stacks/monitoring-stack.ts`              |
+| Warning (operational) alarms      | `cdk/lib/stacks/monitoring.stack.ts`              |
 | Decrypt/integrity metric (for C5) | `libs/data-access/services/EncryptionService.ts`  |
 
 ## What counts as critical
@@ -200,6 +200,6 @@ those minutes are ignored.
 
 ## Changing thresholds
 
-SLO targets and the burn rate live in `cdk/constants/slo.ts`. Change them
+SLO targets and the burn rate live in `cdk/lib/constants/slo.ts`. Change them
 there, not in the construct, so the docs, thresholds and alert text stay in
 step. Update this page in the same PR.

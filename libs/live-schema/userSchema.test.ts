@@ -3,11 +3,7 @@ import { mockClient } from 'aws-sdk-client-mock';
 import { GenerateMacCommand, KMSClient } from '@aws-sdk/client-kms';
 import type { DsqlConnection } from './dsql';
 import { inferSchema } from './shape';
-import {
-  LiveUserSchemaRepository,
-  UserIdHasher,
-  toUserShape,
-} from './userSchema';
+import { LiveUserSchemaRepository, UserIdHasher, toUserShape } from './userSchema';
 import { LIVE_USER_SCHEMAS_TABLE } from './tables';
 
 describe('toUserShape', () => {
@@ -28,11 +24,9 @@ describe('toUserShape', () => {
   });
 
   it('leaves out null fields as not provided', () => {
-    expect(
-      toUserShape(
-        inferSchema({ vehicleRegistration: 'AB12', motExpiry: null }),
-      ),
-    ).toEqual({ vehicleRegistration: 'string' });
+    expect(toUserShape(inferSchema({ vehicleRegistration: 'AB12', motExpiry: null }))).toEqual({
+      vehicleRegistration: 'string',
+    });
   });
 
   it('nests objects and describes arrays by their items', () => {
@@ -102,9 +96,7 @@ describe('UserIdHasher', () => {
     const hasher = new UserIdHasher('hmac-key', new KMSClient({}));
 
     await expect(hasher.hash('udp-id-1')).rejects.toThrow('throttled');
-    await expect(hasher.hash('udp-id-1')).resolves.toBe(
-      Buffer.from('mac').toString('hex'),
-    );
+    await expect(hasher.hash('udp-id-1')).resolves.toBe(Buffer.from('mac').toString('hex'));
   });
 });
 

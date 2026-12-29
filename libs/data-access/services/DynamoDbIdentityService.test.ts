@@ -1,10 +1,6 @@
 /* eslint-disable  @typescript-eslint/no-explicit-any */
 
-import {
-  CreateUserInput,
-  IdentityInput,
-  IdentityRecordEntity,
-} from '../types/Entity';
+import type { CreateUserInput, IdentityInput, IdentityRecordEntity } from '../types/Entity';
 import { DynamoDBIdentityService } from './DynamoDbIdentityService';
 import { mockClient } from 'aws-sdk-client-mock';
 import {
@@ -115,10 +111,7 @@ describe('Identity Service', () => {
     it('should create a new App user with the given udpId', async () => {
       dynamoMock.on(QueryCommand).resolves({ Items: [] });
 
-      const result = await service.createAppUser(
-        { appId: 'test' },
-        'given-udp-id',
-      );
+      const result = await service.createAppUser({ appId: 'test' }, 'given-udp-id');
 
       expect(getCommandCall(PutCommand, 1)).toMatchObject({
         Item: { pk: 'app#test', sk: 'given-udp-id', udpId: 'given-udp-id' },
@@ -129,10 +122,7 @@ describe('Identity Service', () => {
     it('should keep the existing udpId even when one is given', async () => {
       dynamoMock.on(QueryCommand).resolves({ Items: [mockAppIdentityRecord] });
 
-      const result = await service.createAppUser(
-        { appId: 'test' },
-        'given-udp-id',
-      );
+      const result = await service.createAppUser({ appId: 'test' }, 'given-udp-id');
 
       expect(dynamoMock.commandCalls(PutCommand).length).toEqual(0);
       expect(result).toEqual({
@@ -147,9 +137,7 @@ describe('Identity Service', () => {
         .resolvesOnce({ Items: [mockAppIdentityRecord] })
         .resolvesOnce({ Items: [] });
 
-      await expect(service.findAppUserUdpId('test')).resolves.toBe(
-        mockAppIdentityRecord.udpId,
-      );
+      await expect(service.findAppUserUdpId('test')).resolves.toBe(mockAppIdentityRecord.udpId);
       await expect(service.findAppUserUdpId('test')).resolves.toBeUndefined();
       expect(getCommandCall(QueryCommand, 1)).toMatchObject({
         ExpressionAttributeValues: { ':pk': 'app#test' },
@@ -161,16 +149,11 @@ describe('Identity Service', () => {
         appId: 'test',
       };
       const pk = `app#${input.appId}`;
-      const mockError = new BaseUDPError(
-        'error',
-        UDP_ERROR_TYPES.INTERNAL_SERVER_ERROR,
-      );
+      const mockError = new BaseUDPError('error', UDP_ERROR_TYPES.INTERNAL_SERVER_ERROR);
 
       dynamoMock.on(QueryCommand).rejects(mockError);
 
-      await expect(service.createAppUser(input)).rejects.toThrowError(
-        mockError,
-      );
+      await expect(service.createAppUser(input)).rejects.toThrowError(mockError);
 
       expect(getCommandCall(QueryCommand, 1)).toMatchObject({
         TableName: identityTableName,
@@ -389,15 +372,10 @@ describe('Identity Service', () => {
       const serviceId = 'test';
       const serviceName = 'test-service';
 
-      const mockError = new BaseUDPError(
-        'Error',
-        UDP_ERROR_TYPES.INTERNAL_SERVER_ERROR,
-      );
+      const mockError = new BaseUDPError('Error', UDP_ERROR_TYPES.INTERNAL_SERVER_ERROR);
       dynamoMock.on(QueryCommand).rejects(mockError);
 
-      await expect(
-        service.getByServiceId(serviceName, serviceId),
-      ).rejects.toThrowError(mockError);
+      await expect(service.getByServiceId(serviceName, serviceId)).rejects.toThrowError(mockError);
     });
   });
 
@@ -481,15 +459,10 @@ describe('Identity Service', () => {
       const serviceId = 'test';
       const serviceName = 'test-service';
 
-      const mockError = new BaseUDPError(
-        'Error',
-        UDP_ERROR_TYPES.INTERNAL_SERVER_ERROR,
-      );
+      const mockError = new BaseUDPError('Error', UDP_ERROR_TYPES.INTERNAL_SERVER_ERROR);
       dynamoMock.on(QueryCommand).rejects(mockError);
 
-      await expect(
-        service.deleteById(serviceName, serviceId),
-      ).rejects.toThrowError(mockError);
+      await expect(service.deleteById(serviceName, serviceId)).rejects.toThrowError(mockError);
     });
   });
 
@@ -544,19 +517,16 @@ describe('Identity Service', () => {
       dynamoMock.on(QueryCommand).resolves({ Items: identities });
       dynamoMock.on(DeleteCommand).rejects(new Error('Internal server error'));
 
-      await expect(service.deleteAllByUdpId(udpId)).rejects.toThrow(
-        'Internal server error',
-      );
+      await expect(service.deleteAllByUdpId(udpId)).rejects.toThrow('Internal server error');
     });
   });
 
   describe('constructor', () => {
     it('should create service with DynamoDB repository', () => {
-      const testServiceConstructor: DynamoDBIdentityService =
-        new ServiceFactory({
-          tableName,
-          identityTableName,
-        }).getService('identity');
+      const testServiceConstructor: DynamoDBIdentityService = new ServiceFactory({
+        tableName,
+        identityTableName,
+      }).getService('identity');
       expect(testServiceConstructor).toBeInstanceOf(DynamoDBIdentityService);
     });
   });
@@ -659,9 +629,9 @@ describe('Identity Service', () => {
     it('should throw IdentityRecordNotFoundError when the initial identity does not exist', async () => {
       dynamoMock.on(QueryCommand).resolvesOnce({ Items: [] });
 
-      await expect(
-        service.getAllLinkedServices(serviceName, serviceId),
-      ).rejects.toThrow(IdentityRecordNotFoundError);
+      await expect(service.getAllLinkedServices(serviceName, serviceId)).rejects.toThrow(
+        IdentityRecordNotFoundError,
+      );
     });
 
     it('should throw underlying error if DB failure', async () => {
@@ -669,9 +639,7 @@ describe('Identity Service', () => {
 
       dynamoMock.on(QueryCommand).rejects(mockError);
 
-      await expect(
-        service.getAllLinkedServices(serviceName, serviceId),
-      ).rejects.toThrow(mockError);
+      await expect(service.getAllLinkedServices(serviceName, serviceId)).rejects.toThrow(mockError);
     });
   });
 
@@ -684,9 +652,7 @@ describe('Identity Service', () => {
       const result = await service.checkHealth();
 
       expect(result).toBe(true);
-      expect(
-        dynamoMock.commandCalls(DescribeTableCommand)[0].args[0].input,
-      ).toEqual({
+      expect(dynamoMock.commandCalls(DescribeTableCommand)[0].args[0].input).toEqual({
         TableName: identityTableName,
       });
     });
@@ -702,9 +668,7 @@ describe('Identity Service', () => {
     });
 
     it('should return false when DescribeTableCommand throws an error', async () => {
-      dynamoMock
-        .on(DescribeTableCommand)
-        .rejects(new Error('ResourceNotFoundException'));
+      dynamoMock.on(DescribeTableCommand).rejects(new Error('ResourceNotFoundException'));
 
       const result = await service.checkHealth();
 

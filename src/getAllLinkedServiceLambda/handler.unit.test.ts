@@ -1,10 +1,11 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { APIGatewayProxyEventV2, Context } from 'aws-lambda';
+import type { Context } from 'aws-lambda';
+import { apiEvent } from '../../libs/utils/api/test-event';
 import { handler } from './handler';
 
 import { DynamoDBDocumentClient, QueryCommand } from '@aws-sdk/lib-dynamodb';
 import { mockClient } from 'aws-sdk-client-mock';
-import { IdentityRecordEntity } from 'libs/data-access/types/Entity';
+import type { IdentityRecordEntity } from 'libs/data-access/types/Entity';
 
 vi.hoisted(() => {
   process.env['TABLE_NAME'] = 'test-table';
@@ -46,8 +47,7 @@ const mockContext: Context = {
   callbackWaitsForEmptyEventLoop: true,
   functionName: 'getAllLinkedServiceLambda',
   functionVersion: '1',
-  invokedFunctionArn:
-    'arn:aws:lambda:us-east-1:123456789012:function:getAllLinkedServiceLambda',
+  invokedFunctionArn: 'arn:aws:lambda:us-east-1:123456789012:function:getAllLinkedServiceLambda',
   memoryLimitInMB: '128',
   awsRequestId: 'test-request-id',
   logGroupName: '/aws/lambda/getAllLinkedServiceLambda',
@@ -66,19 +66,14 @@ describe('getAllLinkedServiceLambda', () => {
 
   describe('400 Bad Request', () => {
     it('should return 400 if serviceName path param is missing', async () => {
-      const event: APIGatewayProxyEventV2 = {
+      const event = apiEvent({
         headers: { 'Content-Type': 'application/json' },
-        requestContext: {} as any,
-        isBase64Encoded: false,
-        rawPath: '/v1/identity/linked-services',
-        rawQueryString: '',
-        version: '2.0',
-        routeKey: 'GET /v1/identity/{serviceName}/{identifier}/linked-services',
+        path: '/v1/identity/linked-services',
         pathParameters: {
           serviceName: undefined,
           identifier: undefined,
         },
-      };
+      });
 
       const result = await handler(event, mockContext);
 
@@ -94,19 +89,14 @@ describe('getAllLinkedServiceLambda', () => {
 
   describe('200 Success', () => {
     it('should return 200 with an array of linked service names', async () => {
-      const event: APIGatewayProxyEventV2 = {
+      const event = apiEvent({
         headers: { 'Content-Type': 'application/json' },
-        requestContext: {} as any,
-        isBase64Encoded: false,
-        rawPath: `/v1/identity/${mockServiceName}/${mockServiceId}/linked-services`,
-        rawQueryString: '',
-        version: '2.0',
-        routeKey: 'GET /v1/identity/{serviceName}/{identifier}/linked-services',
+        path: `/v1/identity/${mockServiceName}/${mockServiceId}/linked-services`,
         pathParameters: {
           serviceName: mockServiceName,
           identifier: mockServiceId,
         },
-      };
+      });
 
       dynamoMock
         .on(QueryCommand)
@@ -123,19 +113,14 @@ describe('getAllLinkedServiceLambda', () => {
 
     it('should return 200 with ttl included for non-expired identities that have one set', async () => {
       const futureTtl = Math.floor(Date.parse('2030-01-01') / 1000);
-      const event: APIGatewayProxyEventV2 = {
+      const event = apiEvent({
         headers: { 'Content-Type': 'application/json' },
-        requestContext: {} as any,
-        isBase64Encoded: false,
-        rawPath: `/v1/identity/${mockServiceName}/${mockServiceId}/linked-services`,
-        rawQueryString: '',
-        version: '2.0',
-        routeKey: 'GET /v1/identity/{serviceName}/{identifier}/linked-services',
+        path: `/v1/identity/${mockServiceName}/${mockServiceId}/linked-services`,
         pathParameters: {
           serviceName: mockServiceName,
           identifier: mockServiceId,
         },
-      };
+      });
 
       dynamoMock
         .on(QueryCommand)
@@ -153,19 +138,14 @@ describe('getAllLinkedServiceLambda', () => {
     });
 
     it('should return 200 with an empty array when no linked services exist', async () => {
-      const event: APIGatewayProxyEventV2 = {
+      const event = apiEvent({
         headers: { 'Content-Type': 'application/json' },
-        requestContext: {} as any,
-        isBase64Encoded: false,
-        rawPath: `/v1/identity/${mockServiceName}/${mockServiceId}/linked-services`,
-        rawQueryString: '',
-        version: '2.0',
-        routeKey: 'GET /v1/identity/{serviceName}/{identifier}/linked-services',
+        path: `/v1/identity/${mockServiceName}/${mockServiceId}/linked-services`,
         pathParameters: {
           serviceName: mockServiceName,
           identifier: mockServiceId,
         },
-      };
+      });
 
       dynamoMock
         .on(QueryCommand)
@@ -183,19 +163,14 @@ describe('getAllLinkedServiceLambda', () => {
 
   describe('404 Not Found', () => {
     it('should return 404 if the identity does not exist', async () => {
-      const event: APIGatewayProxyEventV2 = {
+      const event = apiEvent({
         headers: { 'Content-Type': 'application/json' },
-        requestContext: {} as any,
-        isBase64Encoded: false,
-        rawPath: `/v1/identity/${mockServiceName}/${mockServiceId}/linked-services`,
-        rawQueryString: '',
-        version: '2.0',
-        routeKey: 'GET /v1/identity/{serviceName}/{identifier}/linked-services',
+        path: `/v1/identity/${mockServiceName}/${mockServiceId}/linked-services`,
         pathParameters: {
           serviceName: mockServiceName,
           identifier: mockServiceId,
         },
-      };
+      });
 
       dynamoMock.on(QueryCommand).resolves({ Items: [] });
 
@@ -213,19 +188,14 @@ describe('getAllLinkedServiceLambda', () => {
 
   describe('500 Internal Server Error', () => {
     it('should return 500 on unexpected DB error', async () => {
-      const event: APIGatewayProxyEventV2 = {
+      const event = apiEvent({
         headers: { 'Content-Type': 'application/json' },
-        requestContext: {} as any,
-        isBase64Encoded: false,
-        rawPath: `/v1/identity/${mockServiceName}/${mockServiceId}/linked-services`,
-        rawQueryString: '',
-        version: '2.0',
-        routeKey: 'GET /v1/identity/{serviceName}/{identifier}/linked-services',
+        path: `/v1/identity/${mockServiceName}/${mockServiceId}/linked-services`,
         pathParameters: {
           serviceName: mockServiceName,
           identifier: mockServiceId,
         },
-      };
+      });
 
       dynamoMock.on(QueryCommand).rejects(new Error('DB Failure'));
 
