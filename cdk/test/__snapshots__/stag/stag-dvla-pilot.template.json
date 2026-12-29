@@ -1,0 +1,457 @@
+{
+  "Description": "DVLA pilot purge stack ",
+  "Parameters": {
+    "SsmParameterValueudpstagnetworkvpcidC96584B6F00A464EAD1953AFF4B05118Parameter": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/udp/stag/network/vpc-id"
+    },
+    "SsmParameterValueudpstagnetworkvpccidrC96584B6F00A464EAD1953AFF4B05118Parameter": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/udp/stag/network/vpc-cidr"
+    },
+    "SsmParameterValueudpstagnetworkavailabilityzonesC96584B6F00A464EAD1953AFF4B05118Parameter": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/udp/stag/network/availability-zones"
+    },
+    "SsmParameterValueudpstagnetworkisolatedsubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/udp/stag/network/isolated-subnet-ids"
+    },
+    "SsmParameterValueudpstagnetworklambdasecuritygroupidC96584B6F00A464EAD1953AFF4B05118Parameter": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/udp/stag/network/lambda-security-group-id"
+    },
+    "SsmParameterValueudpstagnetworkdynamodbendpointurlC96584B6F00A464EAD1953AFF4B05118Parameter": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/udp/stag/network/dynamodb-endpoint-url"
+    },
+    "SsmParameterValueudpstagmainkmskeyarnC96584B6F00A464EAD1953AFF4B05118Parameter": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/udp/stag/main/kms-key-arn"
+    },
+    "SsmParameterValueudpstagmaindbkmskeyarnC96584B6F00A464EAD1953AFF4B05118Parameter": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/udp/stag/main/db-kms-key-arn"
+    },
+    "SsmParameterValueudpstagnetworkcodesigningconfigarnC96584B6F00A464EAD1953AFF4B05118Parameter": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/udp/stag/network/code-signing-config-arn"
+    },
+    "BootstrapVersion": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/cdk-bootstrap/hnb659fds/version",
+      "Description": "Version of the CDK Bootstrap resources in this environment, automatically retrieved from SSM Parameter Store. [cdk:skip]"
+    }
+  },
+  "Resources": {
+    "dvlaPilotPurgeLogGroupDEFA4E5C": {
+      "Type": "AWS::Logs::LogGroup",
+      "Properties": {
+        "KmsKeyId": {
+          "Ref": "SsmParameterValueudpstagmainkmskeyarnC96584B6F00A464EAD1953AFF4B05118Parameter"
+        },
+        "LogGroupName": "/aws/lambda/dvla-pilot-purge-stag",
+        "RetentionInDays": 365,
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "DataClassification",
+            "Value": "OFFICIAL_SENSITIVE"
+          },
+          {
+            "Key": "Environment",
+            "Value": "staging"
+          },
+          {
+            "Key": "Exposure",
+            "Value": "internal"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "PII",
+            "Value": "true"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ]
+      },
+      "UpdateReplacePolicy": "Retain",
+      "DeletionPolicy": "Retain"
+    },
+    "dvlaPilotPurgeFunctionServiceRole5E48D2F0": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com"
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "ManagedPolicyArns": [
+          {
+            "Fn::Join": [
+              "",
+              [
+                "arn:",
+                {
+                  "Ref": "AWS::Partition"
+                },
+                ":iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+              ]
+            ]
+          },
+          {
+            "Fn::Join": [
+              "",
+              [
+                "arn:",
+                {
+                  "Ref": "AWS::Partition"
+                },
+                ":iam::aws:policy/service-role/AWSLambdaVPCAccessExecutionRole"
+              ]
+            ]
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "DataClassification",
+            "Value": "OFFICIAL_SENSITIVE"
+          },
+          {
+            "Key": "Environment",
+            "Value": "staging"
+          },
+          {
+            "Key": "Exposure",
+            "Value": "internal"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "PII",
+            "Value": "true"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ]
+      }
+    },
+    "dvlaPilotPurgeFunctionServiceRoleDefaultPolicy08AD7983": {
+      "Type": "AWS::IAM::Policy",
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "xray:PutTelemetryRecords",
+                "xray:PutTraceSegments"
+              ],
+              "Effect": "Allow",
+              "Resource": "*"
+            },
+            {
+              "Action": [
+                "dynamodb:DeleteItem",
+                "dynamodb:Scan"
+              ],
+              "Effect": "Allow",
+              "Resource": [
+                "arn:aws:dynamodb:eu-west-2:123456789012:table/udp-identity-stag",
+                "arn:aws:dynamodb:eu-west-2:123456789012:table/udp-identity-stag/index/*"
+              ]
+            },
+            {
+              "Action": [
+                "kms:Decrypt",
+                "kms:Encrypt",
+                "kms:GenerateDataKey*",
+                "kms:ReEncrypt*"
+              ],
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Ref": "SsmParameterValueudpstagmaindbkmskeyarnC96584B6F00A464EAD1953AFF4B05118Parameter"
+                },
+                {
+                  "Ref": "SsmParameterValueudpstagmainkmskeyarnC96584B6F00A464EAD1953AFF4B05118Parameter"
+                }
+              ]
+            },
+            {
+              "Action": [
+                "secretsmanager:DescribeSecret",
+                "secretsmanager:GetSecretValue"
+              ],
+              "Effect": "Allow",
+              "Resource": "arn:aws:secretsmanager:eu-west-2:123456789012:secret:/identity/dvla/pilot/purge-key-??????"
+            },
+            {
+              "Action": "kms:Decrypt",
+              "Condition": {
+                "ForAnyValue:StringEquals": {
+                  "kms:ResourceAliases": "alias/udp-params-secrets-encryption-key-staging"
+                }
+              },
+              "Effect": "Allow",
+              "Resource": "arn:aws:kms:eu-west-2:123456789012:key/*"
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PolicyName": "dvlaPilotPurgeFunctionServiceRoleDefaultPolicy08AD7983",
+        "Roles": [
+          {
+            "Ref": "dvlaPilotPurgeFunctionServiceRole5E48D2F0"
+          }
+        ]
+      }
+    },
+    "dvlaPilotPurgeFunctionD97A3AB0": {
+      "Type": "AWS::Lambda::Function",
+      "Properties": {
+        "Code": {
+          "S3Bucket": "cdk-hnb659fds-assets-123456789012-eu-west-2",
+          "S3Key": "<asset-hash>.zip"
+        },
+        "CodeSigningConfigArn": {
+          "Ref": "SsmParameterValueudpstagnetworkcodesigningconfigarnC96584B6F00A464EAD1953AFF4B05118Parameter"
+        },
+        "Environment": {
+          "Variables": {
+            "NODE_ENV": "stag",
+            "STACK": "stag",
+            "SERVICE_NAME": "dvlaPilotPurge",
+            "PURGE_KEY_SECRET_NAME": "/identity/dvla/pilot/purge-key",
+            "DYNAMODB_ENDPOINT": {
+              "Ref": "SsmParameterValueudpstagnetworkdynamodbendpointurlC96584B6F00A464EAD1953AFF4B05118Parameter"
+            },
+            "IDENTITY_TABLE_NAME": "udp-identity-stag",
+            "KMS_KEY_ID": {
+              "Fn::Select": [
+                1,
+                {
+                  "Fn::Split": [
+                    "/",
+                    {
+                      "Fn::Select": [
+                        5,
+                        {
+                          "Fn::Split": [
+                            ":",
+                            {
+                              "Ref": "SsmParameterValueudpstagmaindbkmskeyarnC96584B6F00A464EAD1953AFF4B05118Parameter"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        "FunctionName": "dvla-pilot-purge-stag",
+        "Handler": "index.handler",
+        "KmsKeyArn": {
+          "Ref": "SsmParameterValueudpstagmainkmskeyarnC96584B6F00A464EAD1953AFF4B05118Parameter"
+        },
+        "LoggingConfig": {
+          "LogGroup": {
+            "Ref": "dvlaPilotPurgeLogGroupDEFA4E5C"
+          }
+        },
+        "MemorySize": 512,
+        "ReservedConcurrentExecutions": 50,
+        "Role": {
+          "Fn::GetAtt": [
+            "dvlaPilotPurgeFunctionServiceRole5E48D2F0",
+            "Arn"
+          ]
+        },
+        "Runtime": "nodejs24.x",
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "DataClassification",
+            "Value": "OFFICIAL_SENSITIVE"
+          },
+          {
+            "Key": "Environment",
+            "Value": "staging"
+          },
+          {
+            "Key": "Exposure",
+            "Value": "internal"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "PII",
+            "Value": "true"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ],
+        "Timeout": 30,
+        "TracingConfig": {
+          "Mode": "Active"
+        },
+        "VpcConfig": {
+          "SecurityGroupIds": [
+            {
+              "Ref": "SsmParameterValueudpstagnetworklambdasecuritygroupidC96584B6F00A464EAD1953AFF4B05118Parameter"
+            }
+          ],
+          "SubnetIds": [
+            {
+              "Fn::Select": [
+                0,
+                {
+                  "Fn::Split": [
+                    ",",
+                    {
+                      "Ref": "SsmParameterValueudpstagnetworkisolatedsubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "Fn::Select": [
+                1,
+                {
+                  "Fn::Split": [
+                    ",",
+                    {
+                      "Ref": "SsmParameterValueudpstagnetworkisolatedsubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "DependsOn": [
+        "dvlaPilotPurgeFunctionServiceRoleDefaultPolicy08AD7983",
+        "dvlaPilotPurgeFunctionServiceRole5E48D2F0"
+      ],
+      "Metadata": {
+        "checkov": {
+          "skip": [
+            {
+              "id": "CKV_AWS_116",
+              "comment": "Synchronous API handler — DLQ applies only to async invocations"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "Rules": {
+    "CheckBootstrapVersion": {
+      "Assertions": [
+        {
+          "Assert": {
+            "Fn::Not": [
+              {
+                "Fn::Contains": [
+                  [
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5"
+                  ],
+                  {
+                    "Ref": "BootstrapVersion"
+                  }
+                ]
+              }
+            ]
+          },
+          "AssertDescription": "CDK bootstrap stack version 6 required. Please run 'cdk bootstrap' with a recent version of the CDK CLI."
+        }
+      ]
+    }
+  }
+}

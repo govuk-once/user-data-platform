@@ -18,11 +18,7 @@ import {
   StartSigningJobCommand,
   DescribeSigningJobCommand,
 } from '@aws-sdk/client-signer';
-import {
-  S3Client,
-  PutObjectCommand,
-  GetObjectCommand,
-} from '@aws-sdk/client-s3';
+import { S3Client, PutObjectCommand, GetObjectCommand } from '@aws-sdk/client-s3';
 import { createReadStream, createWriteStream } from 'node:fs';
 import { readdir } from 'node:fs/promises';
 import { resolve, dirname } from 'node:path';
@@ -108,14 +104,10 @@ async function awaitAndDownload({ lambdaName, jobId, zipPath, bucket }) {
 
   const signedKey = result.signedObject?.s3?.key;
   if (!signedKey) {
-    throw new Error(
-      `No signed object key returned for ${lambdaName} (job ${jobId})`,
-    );
+    throw new Error(`No signed object key returned for ${lambdaName} (job ${jobId})`);
   }
 
-  const { Body } = await s3Client.send(
-    new GetObjectCommand({ Bucket: bucket, Key: signedKey }),
-  );
+  const { Body } = await s3Client.send(new GetObjectCommand({ Bucket: bucket, Key: signedKey }));
   await pipeline(Body, createWriteStream(zipPath));
 
   console.log(`  ✓ ${lambdaName}`);
@@ -133,9 +125,7 @@ console.log(
   `Signing ${lambdaDirs.length} Lambda asset(s) using profile '${SIGNING_PROFILE_NAME}'...`,
 );
 
-const jobs = await Promise.all(
-  lambdaDirs.map((name) => startSigningJob(name, bucket)),
-);
+const jobs = await Promise.all(lambdaDirs.map((name) => startSigningJob(name, bucket)));
 await Promise.all(jobs.map(awaitAndDownload));
 
 console.log(`\nAll ${lambdaDirs.length} Lambda asset(s) signed successfully.`);

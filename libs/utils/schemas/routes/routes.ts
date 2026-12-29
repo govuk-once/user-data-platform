@@ -9,10 +9,7 @@ import {
   createIdentityRequestSchema,
   createIdentityResponseSchema,
 } from '../endpoints/identity/createIdentity';
-import {
-  createUserRequestSchema,
-  CreateUserResponseSchema,
-} from '../endpoints/user/createUser';
+import { createUserRequestSchema, CreateUserResponseSchema } from '../endpoints/user/createUser';
 import type { RouteConfig } from './types';
 import { readIdentityResponseSchema } from '../endpoints/identity/readIdentity';
 import { deleteIdentityResponseSchema } from '../endpoints/identity/deleteIdentity';
@@ -22,16 +19,10 @@ import {
   dataEndpointPathSchema,
   dataWriteEndpointHeaderSchema,
 } from '../endpoints/data/defaults';
-import {
-  postDataRequestSchema,
-  postDataResponseSchema,
-} from '../endpoints/data/postData';
+import { postDataRequestSchema, postDataResponseSchema } from '../endpoints/data/postData';
 import { getDataResponseSchema } from '../endpoints/data/getData';
 import { deleteDataResponseSchema } from '../endpoints/data/deleteData';
-import {
-  startDsarHeaderSchema,
-  startDsarResponseSchema,
-} from '../endpoints/sar-dsar/dsar';
+import { startDsarHeaderSchema, startDsarResponseSchema } from '../endpoints/sar-dsar/dsar';
 import {
   getSarStatusHeaderSchema,
   getSarStatusNotFoundResponseSchema,
@@ -42,10 +33,7 @@ import {
 } from '../endpoints/sar-dsar/sar';
 import { exchangeIdentityQuerySchama } from '../endpoints/identity/exchangeIdentity';
 import { linkedServicesResponseSchema } from '../endpoints/identity/linkedServices';
-import {
-  patchDataRequestSchema,
-  patchDataResponseSchema,
-} from '../endpoints/data/patchData';
+import { patchDataRequestSchema, patchDataResponseSchema } from '../endpoints/data/patchData';
 import { healthCheckResponseSchema } from '../endpoints/health/healthCheck';
 
 export * from './types';
@@ -59,8 +47,7 @@ export const routes: Record<string, RouteConfig> = {
     method: 'GET',
     path: '/v1/_health',
     summary: 'Health Check',
-    description:
-      'Returns the health status of the service and DynamoDB connectivity',
+    description: 'Returns the health status of the service and DynamoDB connectivity',
     tags: ['health'],
     successResponses: [
       {
@@ -79,12 +66,7 @@ export const routes: Record<string, RouteConfig> = {
   },
   createUser: {
     name: 'createUser',
-    dynamoDbActions: [
-      'dynamodb:PutItem',
-      'dynamodb:GetItem',
-      'dynamodb:Query',
-      'dynamodb:Scan',
-    ],
+    dynamoDbActions: ['dynamodb:PutItem', 'dynamodb:GetItem', 'dynamodb:Query', 'dynamodb:Scan'],
     identityTableActions: [
       'dynamodb:PutItem',
       'dynamodb:GetItem',
@@ -122,18 +104,13 @@ export const routes: Record<string, RouteConfig> = {
   exchangeIdentity: {
     name: 'exchangeIdentity',
     dynamoDbActions: [],
-    identityTableActions: [
-      'dynamodb:GetItem',
-      'dynamodb:Query',
-      'dynamodb:Scan',
-    ],
+    identityTableActions: ['dynamodb:GetItem', 'dynamodb:Query', 'dynamodb:Scan'],
     authorizationScopes: ['udp/read'],
     idxConsumer: true,
     method: 'GET',
     path: '/v1/identity/exchange',
     summary: 'Exchange Identity Record',
-    description:
-      'Look up a linked identity record for a different service vai the shared udpId',
+    description: 'Look up a linked identity record for a different service vai the shared udpId',
     tags: ['identity'],
     headers: dataEndpointHeaderSchema,
     query: exchangeIdentityQuerySchama,
@@ -164,12 +141,7 @@ export const routes: Record<string, RouteConfig> = {
   },
   createIdentity: {
     name: 'createIdentity',
-    dynamoDbActions: [
-      'dynamodb:PutItem',
-      'dynamodb:GetItem',
-      'dynamodb:Query',
-      'dynamodb:Scan',
-    ],
+    dynamoDbActions: ['dynamodb:PutItem', 'dynamodb:GetItem', 'dynamodb:Query', 'dynamodb:Scan'],
     identityTableActions: [
       'dynamodb:PutItem',
       'dynamodb:GetItem',
@@ -208,11 +180,7 @@ export const routes: Record<string, RouteConfig> = {
   readIdentity: {
     name: 'readIdentity',
     dynamoDbActions: ['dynamodb:GetItem', 'dynamodb:Query'],
-    identityTableActions: [
-      'dynamodb:GetItem',
-      'dynamodb:Query',
-      'dynamodb:Scan',
-    ],
+    identityTableActions: ['dynamodb:GetItem', 'dynamodb:Query', 'dynamodb:Scan'],
     authorizationScopes: ['udp/read'],
     idxConsumer: true,
     method: 'GET',
@@ -329,11 +297,7 @@ export const routes: Record<string, RouteConfig> = {
   },
   patchData: {
     name: 'patchData',
-    dynamoDbActions: [
-      'dynamodb:UpdateItem',
-      'dynamodb:GetItem',
-      'dynamodb:Query',
-    ],
+    dynamoDbActions: ['dynamodb:UpdateItem', 'dynamodb:GetItem', 'dynamodb:Query'],
     identityTableActions: ['dynamodb:GetItem', 'dynamodb:Query'],
     authorizationScopes: ['udp/write'],
     idxConsumer: true,
@@ -558,8 +522,7 @@ export const routes: Record<string, RouteConfig> = {
     method: 'GET',
     path: '/v1/identity/{serviceName}/{identifier}/linked-services',
     summary: 'Get All Linked Services',
-    description:
-      'Returns all service names linked to the same UDP user via the shared udpId',
+    description: 'Returns all service names linked to the same UDP user via the shared udpId',
     tags: ['identity'],
     params: identityEndpointPathSchema,
     successResponses: [

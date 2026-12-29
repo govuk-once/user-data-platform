@@ -12,15 +12,18 @@ import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
 
 import { ServiceFactory } from '@libs/data-access';
 
-const { TABLE_NAME, IDENTITY_TABLE_NAME, BUCKET_NAME, DLQ_URL } =
-  requireEnvVars('TABLE_NAME', 'IDENTITY_TABLE_NAME', 'BUCKET_NAME', 'DLQ_URL');
+const { TABLE_NAME, IDENTITY_TABLE_NAME, BUCKET_NAME, DLQ_URL } = requireEnvVars(
+  'TABLE_NAME',
+  'IDENTITY_TABLE_NAME',
+  'BUCKET_NAME',
+  'DLQ_URL',
+);
 
-const { STACK: stack, SERVICE_NAME: serviceName = 'createSARFile' } =
-  process.env;
+const { STACK: stack, SERVICE_NAME: lambdaServiceName = 'createSARFile' } = process.env;
 
-const tracer = getTracer({ serviceName });
+const tracer = getTracer({ serviceName: lambdaServiceName });
 const logger = getLogger({
-  serviceName,
+  serviceName: lambdaServiceName,
   environment: stack,
 });
 
@@ -83,9 +86,7 @@ export const lambdaHandler = async (event: SQSEvent) => {
         logger.info('Retrieved udpId from identity', { sarID, udpId });
 
         // Step 2: Query all data records for this udpId
-        const dataRecords = await factory
-          .getService('data')
-          .getAllByUdpID(udpId);
+        const dataRecords = await factory.getService('data').getAllByUdpID(udpId);
 
         logger.info('Retrieved data records', {
           sarID,
