@@ -13,10 +13,10 @@
     "cold-start-impact": "npm run build && k6 run dist/scenarios/cold-start-impact.js",
     "write-heavy-burst": "npm run build && k6 run dist/scenarios/write-heavy-burst.js"
   },
-  "devDependencies": {
-    "@types/k6": "^0.54.0"
-  },
   "dependencies": {
     "k6": "^0.0.0"
+  },
+  "devDependencies": {
+    "@types/k6": "^0.54.0"
   }
 }

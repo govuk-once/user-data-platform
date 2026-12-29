@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
-import { Construct } from 'constructs';
-import { Duration, Stack, StackProps, RemovalPolicy, Token } from 'aws-cdk-lib';
+import type { Construct } from 'constructs';
+import type { StackProps } from 'aws-cdk-lib';
+import { Duration, Stack, RemovalPolicy, Token } from 'aws-cdk-lib';
 
 import * as iam from 'aws-cdk-lib/aws-iam';
 import * as kms from 'aws-cdk-lib/aws-kms';
@@ -22,9 +23,7 @@ export class MacieStack extends Stack {
     const macieCrRole = new iam.Role(this, 'MacieCrRole', {
       assumedBy: new iam.ServicePrincipal('lambda.amazonaws.com'),
       managedPolicies: [
-        iam.ManagedPolicy.fromAwsManagedPolicyName(
-          'service-role/AWSLambdaBasicExecutionRole',
-        ),
+        iam.ManagedPolicy.fromAwsManagedPolicyName('service-role/AWSLambdaBasicExecutionRole'),
       ],
     });
     macieCrRole.addToPolicy(
@@ -50,9 +49,7 @@ export class MacieStack extends Stack {
     macieCrRole.addToPolicy(
       new iam.PolicyStatement({
         actions: ['s3:PutBucketLogging'],
-        resources: [
-          `arn:${this.partition}:s3:::macie-results-${this.account}-${this.region}`,
-        ],
+        resources: [`arn:${this.partition}:s3:::macie-results-${this.account}-${this.region}`],
       }),
     );
     GovUKTag.of(macieCrRole).DataClassification.OFFICIAL_SENSITIVE();
@@ -66,9 +63,7 @@ export class MacieStack extends Stack {
           status: 'ENABLED',
           findingPublishingFrequency: 'FIFTEEN_MINUTES',
         },
-        physicalResourceId: cr.PhysicalResourceId.of(
-          `macie-${this.account}-${this.region}`,
-        ),
+        physicalResourceId: cr.PhysicalResourceId.of(`macie-${this.account}-${this.region}`),
         ignoreErrorCodesMatching: 'ConflictException',
       },
       onUpdate: {
@@ -78,16 +73,11 @@ export class MacieStack extends Stack {
           status: 'ENABLED',
           findingPublishingFrequency: 'FIFTEEN_MINUTES',
         },
-        physicalResourceId: cr.PhysicalResourceId.of(
-          `macie-${this.account}-${this.region}`,
-        ),
+        physicalResourceId: cr.PhysicalResourceId.of(`macie-${this.account}-${this.region}`),
         ignoreErrorCodesMatching: 'ResourceNotFoundException',
       },
     });
-    GovUKTag.of(this.enablement)
-      .DataClassification.OFFICIAL()
-      .PII.FALSE()
-      .Exposure.ISOLATED();
+    GovUKTag.of(this.enablement).DataClassification.OFFICIAL().PII.FALSE().Exposure.ISOLATED();
 
     const macieSourceArns = [
       `arn:${this.partition}:macie2:${this.region}:${this.account}:export-configuration:*`,
@@ -131,8 +121,7 @@ export class MacieStack extends Stack {
           removalPolicy: RemovalPolicy.RETAIN,
         });
     const resultsBucket: s3.IBucket =
-      createdResultsBucket ??
-      s3.Bucket.fromBucketName(this, 'ResultsBucket', bucketName);
+      createdResultsBucket ?? s3.Bucket.fromBucketName(this, 'ResultsBucket', bucketName);
     GovUKTag.of(resultsBucket)
       .DataClassification.OFFICIAL_SENSITIVE()
       .Exposure.INTERNAL()
@@ -186,10 +175,7 @@ export class MacieStack extends Stack {
         });
     if (accessLogsBucket) {
       Checkov.suppressAWS18(accessLogsBucket);
-      GovUKTag.of(accessLogsBucket)
-        .DataClassification.OFFICIAL()
-        .Exposure.INTERNAL()
-        .PII.FALSE();
+      GovUKTag.of(accessLogsBucket).DataClassification.OFFICIAL().Exposure.INTERNAL().PII.FALSE();
     }
 
     // Only the stack that creates the access-logs bucket owns its policy.
@@ -207,9 +193,7 @@ export class MacieStack extends Stack {
             new iam.PolicyStatement({
               sid: 'AllowS3ServerAccessLogDelivery',
               effect: iam.Effect.ALLOW,
-              principals: [
-                new iam.ServicePrincipal('logging.s3.amazonaws.com'),
-              ],
+              principals: [new iam.ServicePrincipal('logging.s3.amazonaws.com')],
               actions: ['s3:PutObject'],
               resources: [`${accessLogsBucketArn}/access-logs/*`],
               conditions: {
@@ -224,9 +208,7 @@ export class MacieStack extends Stack {
     // Set on the L1 when this stack creates the results bucket, so the
     // template itself declares logging (and Checkov CKV_AWS_18 sees it).
     if (createdResultsBucket) {
-      (
-        createdResultsBucket.node.defaultChild as s3.CfnBucket
-      ).loggingConfiguration = {
+      (createdResultsBucket.node.defaultChild as s3.CfnBucket).loggingConfiguration = {
         destinationBucketName: accessLogsBucketName,
         logFilePrefix: 'access-logs/',
       };
@@ -255,15 +237,11 @@ export class MacieStack extends Stack {
         `macie-results-logging-${this.account}-${this.region}`,
       ),
     };
-    const resultsBucketLogging = new cr.AwsCustomResource(
-      this,
-      'ResultsBucketLogging',
-      {
-        role: macieCrRole,
-        onCreate: putBucketLogging,
-        onUpdate: putBucketLogging,
-      },
-    );
+    const resultsBucketLogging = new cr.AwsCustomResource(this, 'ResultsBucketLogging', {
+      role: macieCrRole,
+      onCreate: putBucketLogging,
+      onUpdate: putBucketLogging,
+    });
     if (accessLogsBucketPolicy) {
       resultsBucketLogging.node.addDependency(accessLogsBucketPolicy);
     }
@@ -281,9 +259,7 @@ export class MacieStack extends Stack {
           },
         },
       },
-      physicalResourceId: cr.PhysicalResourceId.of(
-        `macie-export-${this.account}-${this.region}`,
-      ),
+      physicalResourceId: cr.PhysicalResourceId.of(`macie-export-${this.account}-${this.region}`),
     };
 
     const exportConfig = new cr.AwsCustomResource(this, 'ExportConfig', {
@@ -355,9 +331,7 @@ export class MacieStack extends Stack {
 
   private bucketExists(name: string): boolean {
     if (Token.isUnresolved(this.region)) {
-      throw new Error(
-        'MacieStack requires an explicit env (account/region) for bucket lookup',
-      );
+      throw new Error('MacieStack requires an explicit env (account/region) for bucket lookup');
     }
     const cached = cache.get(name);
     if (cached !== undefined) return cached;
@@ -367,23 +341,15 @@ export class MacieStack extends Stack {
       const awsPath = execFileSync('/usr/bin/which', ['aws'], {
         encoding: 'utf8',
       }).trim();
-      execFileSync(
-        awsPath,
-        ['s3api', 'head-bucket', '--bucket', name, '--region', this.region],
-        { stdio: 'pipe' },
-      );
+      execFileSync(awsPath, ['s3api', 'head-bucket', '--bucket', name, '--region', this.region], {
+        stdio: 'pipe',
+      });
       exists = true;
     } catch (e: unknown) {
-      if (
-        typeof e === 'object' &&
-        e !== null &&
-        ('stdout' in e || 'stderr' in e)
-      ) {
+      if (typeof e === 'object' && e !== null && ('stdout' in e || 'stderr' in e)) {
         const stderrRaw = (e as { stderr?: unknown }).stderr;
         const stderrStr = typeof stderrRaw === 'string' ? stderrRaw : '';
-        const errStr = Buffer.isBuffer(stderrRaw)
-          ? stderrRaw.toString('utf8')
-          : stderrStr;
+        const errStr = Buffer.isBuffer(stderrRaw) ? stderrRaw.toString('utf8') : stderrStr;
         exists = errStr.includes('(403)') || errStr.includes('Forbidden');
       }
     }

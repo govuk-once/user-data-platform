@@ -20,6 +20,4 @@ export const linkedServicesResponseSchema = z.object({
   }),
 });
 
-export type LinkedServicesResponse = z.infer<
-  typeof linkedServicesResponseSchema
->;
+export type LinkedServicesResponse = z.infer<typeof linkedServicesResponseSchema>;

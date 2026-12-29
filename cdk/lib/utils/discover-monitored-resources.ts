@@ -27,11 +27,7 @@ export async function discoverMonitoredResources(
 
   for await (const page of paginator) {
     for (const resource of page.ResourceTagMappingList ?? []) {
-      const classified = classifyResource(
-        resource.ResourceARN,
-        environment,
-        developerId,
-      );
+      const classified = classifyResource(resource.ResourceARN, environment, developerId);
       if (!classified) continue;
       if (classified.type === 'lambda') lambdaNames.push(classified.name);
       else tableNames.push(classified.name);
@@ -39,8 +35,8 @@ export async function discoverMonitoredResources(
   }
 
   return {
-    lambdaNames: [...new Set(lambdaNames)].sort((a, b) => a.localeCompare(b)),
-    tableNames: [...new Set(tableNames)].sort((a, b) => a.localeCompare(b)),
+    lambdaNames: [...new Set(lambdaNames)].toSorted((a, b) => a.localeCompare(b)),
+    tableNames: [...new Set(tableNames)].toSorted((a, b) => a.localeCompare(b)),
   };
 }
 
@@ -53,26 +49,18 @@ function classifyResource(
 
   if (arn.includes(':function:')) {
     const name = arn.split(':function:')[1];
-    return name && matchesEnv(name, environment, developerId)
-      ? { type: 'lambda', name }
-      : null;
+    return name && matchesEnv(name, environment, developerId) ? { type: 'lambda', name } : null;
   }
 
   if (arn.includes(':table/')) {
     const name = arn.split(':table/')[1];
-    return name && matchesEnv(name, environment, developerId)
-      ? { type: 'table', name }
-      : null;
+    return name && matchesEnv(name, environment, developerId) ? { type: 'table', name } : null;
   }
 
   return null;
 }
 
-function matchesEnv(
-  name: string,
-  environment: string,
-  developerId?: string,
-): boolean {
+function matchesEnv(name: string, environment: string, developerId?: string): boolean {
   return developerId
     ? name.startsWith(`${developerId}-`) && name.endsWith(`-${environment}`)
     : !name.startsWith('pr-') && name.endsWith(`-${environment}`);

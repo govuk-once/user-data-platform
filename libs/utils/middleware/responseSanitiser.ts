@@ -17,11 +17,7 @@ type SanitiseOptions = {
   deep?: boolean;
 };
 
-const sanitiseObject = (
-  value: unknown,
-  omitKeys: Set<string>,
-  deep: boolean,
-): unknown => {
+const sanitiseObject = (value: unknown, omitKeys: Set<string>, deep: boolean): unknown => {
   if (Array.isArray(value)) {
     return value.map((v) => sanitiseObject(v, omitKeys, deep));
   }
@@ -30,10 +26,7 @@ const sanitiseObject = (
     const sanitised = Object.fromEntries(
       Object.entries(value)
         .filter(([key]) => !omitKeys.has(key))
-        .map(([keyof, val]) => [
-          keyof,
-          deep ? sanitiseObject(val, omitKeys, deep) : val,
-        ]),
+        .map(([keyof, val]) => [keyof, deep ? sanitiseObject(val, omitKeys, deep) : val]),
     );
 
     return sanitised;
@@ -52,16 +45,11 @@ export function responseSanitiser(options: SanitiseOptions): MiddlewareObj {
       const deep = options.deep ?? false;
 
       const parsedBody =
-        typeof response.body === 'string'
-          ? JSON.parse(response.body)
-          : response.body;
+        typeof response.body === 'string' ? JSON.parse(response.body) : response.body;
 
       const sanitised = sanitiseObject(parsedBody, ommitSet, deep);
 
-      response.body =
-        typeof response.body === 'string'
-          ? JSON.stringify(sanitised)
-          : sanitised;
+      response.body = typeof response.body === 'string' ? JSON.stringify(sanitised) : sanitised;
     },
   };
 }
