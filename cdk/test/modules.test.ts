@@ -133,7 +133,7 @@ describe('shared resource lookups', () => {
     const mappings = Template.fromStack(stack).findResources('AWS::Lambda::EventSourceMapping');
     // As deployed: a new ID would create a duplicate mapping, which Lambda rejects.
     expect(Object.keys(mappings)).toEqual([
-      'dsarRequestFunctionSqsEventSourcedevmaindsarQueueQueueB81E83ADACF85CC9',
+      'dsarRequestFunctionSqsEventSourcedevmaindsarQueueQueueB81E83ADACF85CC9', // pragma: allowlist secret
     ]);
   });
 });
