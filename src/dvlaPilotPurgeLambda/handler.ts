@@ -1,14 +1,7 @@
 import middy from '@middy/core';
-import {
-  AttributeValue,
-  DeleteItemCommand,
-  DynamoDBClient,
-  ScanCommand,
-} from '@aws-sdk/client-dynamodb';
-import {
-  GetSecretValueCommand,
-  SecretsManagerClient,
-} from '@aws-sdk/client-secrets-manager';
+import type { AttributeValue } from '@aws-sdk/client-dynamodb';
+import { DeleteItemCommand, DynamoDBClient, ScanCommand } from '@aws-sdk/client-dynamodb';
+import { GetSecretValueCommand, SecretsManagerClient } from '@aws-sdk/client-secrets-manager';
 import {
   captureLambdaHandler,
   getLogger,
@@ -22,8 +15,7 @@ const { IDENTITY_TABLE_NAME, PURGE_KEY_SECRET_NAME } = requireEnvVars(
   'PURGE_KEY_SECRET_NAME',
 );
 
-const { STACK: stack, SERVICE_NAME: serviceName = 'dvlaPilotPurge' } =
-  process.env;
+const { STACK: stack, SERVICE_NAME: serviceName = 'dvlaPilotPurge' } = process.env;
 
 const tracer = getTracer({ serviceName });
 const logger = getLogger({
@@ -106,9 +98,7 @@ const deleteBatch = async (batch: IdentityTableKey[]): Promise<number> => {
     ),
   );
 
-  const failureCount = results.filter(
-    (result) => result.status === 'rejected',
-  ).length;
+  const failureCount = results.filter((result) => result.status === 'rejected').length;
 
   return failureCount;
 };
@@ -157,9 +147,7 @@ export const lambdaHandler = async (event: { key: string }): Promise<void> => {
   });
 
   if (totalFailureCount > 0) {
-    logger.warn(
-      `${totalFailureCount} records failed to delete; re-execute the Lambda to retry.`,
-    );
+    logger.warn(`${totalFailureCount} records failed to delete; re-execute the Lambda to retry.`);
   }
 };
 

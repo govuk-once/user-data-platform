@@ -22,11 +22,9 @@ const logger = getLogger({
 const { IDENTITY_TABLE_NAME } = requireEnvVars('IDENTITY_TABLE_NAME');
 
 const client = DynamoDBDocumentClient.from(
-  new DynamoDBClient({
-    ...(process.env.DYNAMODB_ENDPOINT
-      ? { endpoint: process.env.DYNAMODB_ENDPOINT }
-      : {}),
-  }),
+  new DynamoDBClient(
+    process.env.DYNAMODB_ENDPOINT ? { endpoint: process.env.DYNAMODB_ENDPOINT } : {},
+  ),
 );
 
 export const lambdaHandler = async () => {
@@ -48,16 +46,16 @@ export const lambdaHandler = async () => {
     for (const item of response.Items ?? []) {
       totalRecords++;
       const pk = item.pk as string;
-      const serviceName = pk.split('#')[0] ?? 'unknown';
-      counts[serviceName] = (counts[serviceName] ?? 0) + 1;
+      const linkType = pk.split('#')[0] ?? 'unknown';
+      counts[linkType] = (counts[linkType] ?? 0) + 1;
     }
 
     exclusiveStartKey = response.LastEvaluatedKey;
   } while (exclusiveStartKey);
 
   const linkTypes = Object.entries(counts)
-    .sort(([, a], [, b]) => b - a)
-    .map(([serviceName, count]) => ({ serviceName, count }));
+    .toSorted(([, a], [, b]) => b - a)
+    .map(([linkType, count]) => ({ serviceName: linkType, count }));
 
   logger.info('Identity table scan complete', { totalRecords, linkTypes });
 
@@ -84,8 +82,7 @@ export const handler = middy()
       serializers: [
         {
           regex: /^application\/json$/,
-          serializer: ({ body }) =>
-            body && typeof body === 'object' ? JSON.stringify(body) : '',
+          serializer: ({ body }) => (body && typeof body === 'object' ? JSON.stringify(body) : ''),
         },
       ],
       defaultContentType: 'application/json',

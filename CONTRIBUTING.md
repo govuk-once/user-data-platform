@@ -262,8 +262,8 @@ This project uses pre-commit hooks to maintain code quality. Hooks run automatic
 - End-of-file fixing
 - YAML/JSON validation
 - Secret detection
-- Prettier formatting
-- ESLint linting
+- oxfmt formatting (`pnpm format:write`)
+- oxlint linting (`pnpm lint:all`)
 - **Commit message validation** (conventional commits)
 - OpenAPI documentation generation
 
@@ -274,7 +274,7 @@ To run hooks manually:
 pre-commit run --all-files
 
 # Run specific hook
-pre-commit run eslint --all-files
+pre-commit run dev-lint --all-files
 
 # Manage detected secrets
 detect-secrets audit .secrets.baseline

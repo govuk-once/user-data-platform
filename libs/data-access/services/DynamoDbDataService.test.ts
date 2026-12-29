@@ -1,12 +1,8 @@
 /* eslint-disable  @typescript-eslint/no-explicit-any */
 
-import { DynamoDbDataService } from './DynamoDbDataService';
+import type { DynamoDbDataService } from './DynamoDbDataService';
 import { ServiceFactory } from '../factory/ServiceFactory';
-import {
-  DataInput,
-  DynamoDBDataEntity,
-  IdentityRecordEntity,
-} from '../types/Entity';
+import type { DataInput, DynamoDBDataEntity, IdentityRecordEntity } from '../types/Entity';
 import { mockClient } from 'aws-sdk-client-mock';
 import {
   DeleteCommand,
@@ -17,16 +13,8 @@ import {
   UpdateCommand,
 } from '@aws-sdk/lib-dynamodb';
 import { DescribeTableCommand } from '@aws-sdk/client-dynamodb';
-import {
-  DecryptCommand,
-  GenerateDataKeyCommand,
-  KMSClient,
-} from '@aws-sdk/client-kms';
-import {
-  DataRecordNotFoundError,
-  OutOfSequenceError,
-  UDP_ERROR_TYPES,
-} from '@libs/utils';
+import { DecryptCommand, GenerateDataKeyCommand, KMSClient } from '@aws-sdk/client-kms';
+import { DataRecordNotFoundError, OutOfSequenceError, UDP_ERROR_TYPES } from '@libs/utils';
 
 const dynamoMock = mockClient(DynamoDBDocumentClient);
 const kmsMock = mockClient(KMSClient);
@@ -67,12 +55,7 @@ describe('DynamoDb Data Service', () => {
       dynamoMock.on(GetCommand).resolves({});
       dynamoMock.on(PutCommand).resolves({});
 
-      const response = await service.save(
-        mockIdentity,
-        mockResource,
-        input,
-        requestedAt,
-      );
+      const response = await service.save(mockIdentity, mockResource, input, requestedAt);
 
       expect(getCommandCall(PutCommand, 1)).toMatchObject({
         TableName: tableName,
@@ -127,12 +110,7 @@ describe('DynamoDb Data Service', () => {
       dynamoMock.on(GetCommand).resolves({});
       dynamoMock.on(PutCommand).resolves({});
 
-      const response = await service.save(
-        mockIdentity,
-        mockResource,
-        input,
-        requestedAt,
-      );
+      const response = await service.save(mockIdentity, mockResource, input, requestedAt);
 
       expect(getCommandCall(PutCommand, 1)).toMatchObject({
         TableName: tableName,
@@ -161,12 +139,7 @@ describe('DynamoDb Data Service', () => {
       dynamoMock.on(GetCommand).resolves({});
       dynamoMock.on(PutCommand).resolves({});
 
-      const response = await service.save(
-        mockIdentity,
-        mockResource,
-        input,
-        requestedAt,
-      );
+      const response = await service.save(mockIdentity, mockResource, input, requestedAt);
 
       expect(getCommandCall(PutCommand, 1)).toMatchObject({
         TableName: tableName,
@@ -203,9 +176,9 @@ describe('DynamoDb Data Service', () => {
         },
       });
 
-      await expect(
-        service.save(mockIdentity, mockResource, input, requestedAt),
-      ).rejects.toThrow(OutOfSequenceError);
+      await expect(service.save(mockIdentity, mockResource, input, requestedAt)).rejects.toThrow(
+        OutOfSequenceError,
+      );
     });
 
     it('should succeed when existing record has older last_updated', async () => {
@@ -224,12 +197,7 @@ describe('DynamoDb Data Service', () => {
       });
       dynamoMock.on(PutCommand).resolves({});
 
-      const response = await service.save(
-        mockIdentity,
-        mockResource,
-        input,
-        requestedAt,
-      );
+      const response = await service.save(mockIdentity, mockResource, input, requestedAt);
 
       expect(response.last_updated).toEqual(requestedAt);
     });
@@ -243,9 +211,9 @@ describe('DynamoDb Data Service', () => {
       dynamoMock.on(GetCommand).resolves({});
       dynamoMock.on(PutCommand).rejects(mockError);
 
-      await expect(
-        service.save(mockIdentity, mockResource, input, requestedAt),
-      ).rejects.toThrow(mockError);
+      await expect(service.save(mockIdentity, mockResource, input, requestedAt)).rejects.toThrow(
+        mockError,
+      );
     });
   });
 
@@ -297,9 +265,7 @@ describe('DynamoDb Data Service', () => {
 
       dynamoMock.on(GetCommand).rejects(mockError);
 
-      await expect(
-        service.getByKey(mockIdentity, mockResource),
-      ).rejects.toThrow(mockError);
+      await expect(service.getByKey(mockIdentity, mockResource)).rejects.toThrow(mockError);
     });
   });
 
@@ -357,23 +323,12 @@ describe('DynamoDb Data Service', () => {
         },
       });
 
-      await service.patchByKey(
-        mockIdentity,
-        mockResource,
-        { new: 'data' },
-        requestedAt,
-      );
+      await service.patchByKey(mockIdentity, mockResource, { new: 'data' }, requestedAt);
 
       const updateCall = getCommandCall(UpdateCommand, 1);
-      expect(updateCall.UpdateExpression).toContain(
-        '#last_updated = :last_updated',
-      );
-      expect(updateCall.ExpressionAttributeNames['#last_updated']).toBe(
-        'last_updated',
-      );
-      expect(updateCall.ExpressionAttributeValues[':last_updated']).toBe(
-        requestedAt,
-      );
+      expect(updateCall.UpdateExpression).toContain('#last_updated = :last_updated');
+      expect(updateCall.ExpressionAttributeNames['#last_updated']).toBe('last_updated');
+      expect(updateCall.ExpressionAttributeValues[':last_updated']).toBe(requestedAt);
     });
 
     it('should throw OutOfSequenceError when existing record has newer last_updated', async () => {
@@ -388,12 +343,7 @@ describe('DynamoDb Data Service', () => {
       });
 
       await expect(
-        service.patchByKey(
-          mockIdentity,
-          mockResource,
-          { new: 'data' },
-          requestedAt,
-        ),
+        service.patchByKey(mockIdentity, mockResource, { new: 'data' }, requestedAt),
       ).rejects.toThrow(OutOfSequenceError);
     });
 
@@ -455,9 +405,9 @@ describe('DynamoDb Data Service', () => {
     it('throws a DataRecordNotFoundError when the record does not exist', async () => {
       dynamoMock.on(GetCommand).resolves({});
 
-      await expect(
-        service.patchByKey(mockIdentity, mockResource, { b: 2 }),
-      ).rejects.toBeInstanceOf(DataRecordNotFoundError);
+      await expect(service.patchByKey(mockIdentity, mockResource, { b: 2 })).rejects.toBeInstanceOf(
+        DataRecordNotFoundError,
+      );
       expect(dynamoMock.commandCalls(UpdateCommand).length).toBe(0);
     });
   });
@@ -503,9 +453,7 @@ describe('DynamoDb Data Service', () => {
       const mockError = new Error('Failure');
       dynamoMock.on(DeleteCommand).rejects(mockError);
 
-      await expect(
-        service.deleteByKey(mockIdentity, mockResource),
-      ).rejects.toThrow(mockError);
+      await expect(service.deleteByKey(mockIdentity, mockResource)).rejects.toThrow(mockError);
     });
   });
 
@@ -612,10 +560,7 @@ describe('DynamoDb Data Service', () => {
 
       dynamoMock.on(GetCommand).resolves({ Item: storedItem });
 
-      const result = await encryptedService.getByKey(
-        mockIdentity,
-        mockResource,
-      );
+      const result = await encryptedService.getByKey(mockIdentity, mockResource);
 
       expect(result.data).toEqual(input.data);
       expect('__dataKey' in result).toBe(false);
@@ -631,9 +576,7 @@ describe('DynamoDb Data Service', () => {
       const result = await service.checkHealth();
 
       expect(result).toBe(true);
-      expect(
-        dynamoMock.commandCalls(DescribeTableCommand)[0].args[0].input,
-      ).toEqual({
+      expect(dynamoMock.commandCalls(DescribeTableCommand)[0].args[0].input).toEqual({
         TableName: tableName,
       });
     });
@@ -649,9 +592,7 @@ describe('DynamoDb Data Service', () => {
     });
 
     it('should return false when DescribeTableCommand throws an error', async () => {
-      dynamoMock
-        .on(DescribeTableCommand)
-        .rejects(new Error('ResourceNotFoundException'));
+      dynamoMock.on(DescribeTableCommand).rejects(new Error('ResourceNotFoundException'));
 
       const result = await service.checkHealth();
 
