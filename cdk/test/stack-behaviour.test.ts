@@ -162,9 +162,24 @@ describe.each(['dev', 'stag', 'prod', 'dev-developer'])('%s', (snapshotCase) => 
     it('PR stacks use the environment VPC without deploying it', () => {
       expect(Object.keys(stacks).filter((stack) => stack.endsWith('-vpc'))).toEqual([]);
     });
-
-    it('looks shared resources up by name, never through CloudFormation imports', () => {
-      expect(JSON.stringify(stacks)).not.toContain('Fn::ImportValue');
-    });
   }
+});
+
+/**
+ * Passing one stack's resource to another makes CDK add an `ExportsOutput…`
+ * export, which then can't be changed or removed while anything imports it.
+ * Publish the value through SharedResources instead (see cdk/README.md).
+ */
+describe('stacks share resources by name', () => {
+  const files = fs
+    .readdirSync(SNAPSHOTS, { recursive: true, encoding: 'utf8' })
+    .filter((file) => file.endsWith('.template.json'));
+
+  it.each(files)('%s has no generated exports or imports', (file) => {
+    const template = fs.readFileSync(path.join(SNAPSHOTS, file), 'utf8');
+    const outputs = Object.keys(JSON.parse(template).Outputs ?? {});
+
+    expect(outputs.filter((name) => name.startsWith('ExportsOutput'))).toEqual([]);
+    expect(template).not.toContain('Fn::ImportValue');
+  });
 });

@@ -27,8 +27,6 @@ export function createEventQueues(
       encryptionMasterKey: kmsKey,
     });
     eventQueues.set(eventQueueName, queue);
-    // Retain export while downstream stacks remove their imports.
-    stack.exportValue(queue.queueArn);
   }
   return eventQueues;
 }

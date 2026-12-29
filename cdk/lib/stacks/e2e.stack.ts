@@ -89,10 +89,6 @@ export class E2EStack extends Stack {
       kmsKeyArn: lookup(this, mainParameters.kmsKeyArn),
     });
 
-    // The deployed perf stack imported this before it used the bucket's name.
-    // Remove with the other retained exports (see MainStack.retainExports).
-    this.exportValue(this.sourceBucket.bucketName);
-
     new CfnOutput(this, 'CodeBuildProjectName', {
       value: this.codebuildProject.project.projectName,
       description: 'Codebuild project name for E2E tests',

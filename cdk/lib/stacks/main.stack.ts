@@ -243,7 +243,6 @@ export class MainStack extends Stack {
     this.createCfnOutputs(id, db.table, identityDb.table);
 
     publishIdentifierExchangeConsumer(this, this.lambdaApiConstructs, vpcEndpointId);
-    this.retainExports();
 
     GovUKTag.buriedOf(this, 'AWS679f53fac')
       .DataClassification.OFFICIAL()
@@ -280,38 +279,6 @@ export class MainStack extends Stack {
         encryptionKey: this.kmsKey,
       });
       GovUKTag.of(secret).DataClassification.OFFICIAL_SENSITIVE().PII.FALSE();
-    }
-  }
-
-  /**
-   * Exports the deployed stacks imported before they looked these up in SSM.
-   * CloudFormation can't delete an export until its last importer has been
-   * redeployed. Remove once `aws cloudformation list-imports` shows none in
-   * any environment.
-   */
-  private retainExports(): void {
-    for (const value of [
-      this.table.tableArn,
-      this.table.tableName,
-      this.identityTable.tableArn,
-      this.identityTable.tableName,
-      this.kmsKey.keyArn,
-      this.dbKmsKey.keyArn,
-      this.dbKmsKey.keyId,
-    ]) {
-      this.exportValue(value);
-    }
-
-    // Only the e2e and perf stacks imported these, and prod has neither.
-    if (ContextHelper.get(this, 'isNotProd')) {
-      for (const value of [
-        this.api.restApiId,
-        this.api.deploymentStage.stageName,
-        this.e2eTestConsumerRole?.roleArn,
-        this.e2eTestConsumerApiKeyValue,
-      ]) {
-        if (value) this.exportValue(value);
-      }
     }
   }
 

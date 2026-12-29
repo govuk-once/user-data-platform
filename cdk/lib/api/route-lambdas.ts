@@ -109,9 +109,6 @@ function createRouteLambda(
     Tags.of(lambdaConstruct.function).add('Monitor', 'true');
   }
 
-  // Retain export while downstream stacks remove their imports.
-  stack.exportValue(lambdaConstruct.function.functionName);
-
   return lambdaConstruct;
 }
 
