@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import type { APIGatewayProxyEventV2, Context } from 'aws-lambda';
+import type { Context } from 'aws-lambda';
+import { apiEvent } from '../../libs/utils/api/test-event';
 
 import {
   DynamoDBDocumentClient,
@@ -90,22 +91,18 @@ describe('postDataLambda handler', () => {
     vi.clearAllMocks();
   });
 
-  const createEvent = (headers, pathParameters, body): APIGatewayProxyEventV2 => ({
-    headers: {
-      'requesting-service': mockAppService,
-      'requested-at': new Date().toISOString(),
-      'Content-Type': 'application/json',
-      ...headers,
-    },
-    requestContext: {} as any,
-    isBase64Encoded: false,
-    rawPath: '',
-    pathParameters,
-    rawQueryString: '',
-    version: '2.0',
-    routeKey: '$default',
-    body: JSON.stringify(body),
-  });
+  const createEvent = (headers, pathParameters, body) =>
+    apiEvent({
+      headers: {
+        'requesting-service': mockAppService,
+        'requested-at': new Date().toISOString(),
+        'Content-Type': 'application/json',
+        ...headers,
+      },
+      path: '',
+      pathParameters,
+      body: JSON.stringify(body),
+    });
 
   describe('successful operations', () => {
     it('should return 200 and save entity with valid data', async () => {

@@ -1,18 +1,12 @@
-import middy from '@middy/core';
-import jsonBodyParser from '@middy/http-json-body-parser';
-import httpResponseSerializer from '@middy/http-response-serializer';
-import type { APIGatewayProxyEventV2 } from 'aws-lambda';
 import {
-  injectLambdaContext,
   getLogger,
   getTracer,
-  captureLambdaHandler,
-  udpErrorHandling,
-  zodValidator,
-  responseSanitiser,
   requireEnvVars,
   withWriteRetry,
   isOwnSequencedWrite,
+  createApiHandler,
+  apiRoutes,
+  type ApiEvent,
 } from '@libs/utils';
 import { ServiceFactory, createIdentityLookup } from '@libs/data-access';
 import type { DataInput } from 'libs/data-access/types/Entity';
@@ -42,7 +36,7 @@ const getIdentity = createIdentityLookup({
   roleSessionName: serviceName,
 });
 
-export const lambdaHandler = async (event: APIGatewayProxyEventV2) => {
+export const lambdaHandler = async (event: ApiEvent<typeof apiRoutes.postData>) => {
   const identity = await getIdentity(
     event.headers['requesting-service'],
     event.headers['requesting-service-user-id'],
@@ -72,27 +66,4 @@ export const lambdaHandler = async (event: APIGatewayProxyEventV2) => {
   };
 };
 
-export const handler = middy()
-  .use(injectLambdaContext(logger))
-  .use(captureLambdaHandler(tracer, { captureResponse: false }))
-  .use({
-    before: () => {
-      tracer.putAnnotation('stack', stack);
-    },
-  })
-  .use(
-    httpResponseSerializer({
-      serializers: [
-        {
-          regex: /^application\/json$/,
-          serializer: ({ body }) => (body ? JSON.stringify(body) : null),
-        },
-      ],
-      defaultContentType: 'application/json',
-    }),
-  )
-  .use(responseSanitiser({}))
-  .use(udpErrorHandling(logger))
-  .use(jsonBodyParser())
-  .use(zodValidator('postData', logger))
-  .handler(lambdaHandler);
+export const handler = createApiHandler(apiRoutes.postData, lambdaHandler, { logger, tracer });

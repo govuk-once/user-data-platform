@@ -1,18 +1,14 @@
-import middy from '@middy/core';
-import httpResponseSerializer from '@middy/http-response-serializer';
-import type { APIGatewayProxyEventV2 } from 'aws-lambda';
 import { ServiceFactory, createIdentityLookup } from '@libs/data-access';
 import type { DeleteDataResponse } from '@libs/utils';
 import {
   getLogger,
-  injectLambdaContext,
   getTracer,
-  captureLambdaHandler,
-  udpErrorHandling,
-  zodValidator,
   requireEnvVars,
   withWriteRetry,
   isAlreadyDeleted,
+  createApiHandler,
+  apiRoutes,
+  type ApiEvent,
 } from '@libs/utils';
 
 const serviceName = 'udpDeleteData';
@@ -41,7 +37,7 @@ const getIdentity = createIdentityLookup({
   roleSessionName: serviceName,
 });
 
-export const lambdaHandler = async (event: APIGatewayProxyEventV2) => {
+export const lambdaHandler = async (event: ApiEvent<typeof apiRoutes.deleteData>) => {
   const identity = await getIdentity(
     event.headers['requesting-service'],
     event.headers['requesting-service-user-id'],
@@ -65,26 +61,8 @@ export const lambdaHandler = async (event: APIGatewayProxyEventV2) => {
   };
 };
 
-export const handler = middy()
-  .use(injectLambdaContext(logger))
-  .use(captureLambdaHandler(tracer, { captureResponse: false }))
-  .use({
-    before: () => {
-      tracer.putAnnotation('stack', stack);
-    },
-  })
-  .use(
-    httpResponseSerializer({
-      serializers: [
-        {
-          regex: /^application\/json$/,
-          serializer: ({ body }) =>
-            body && typeof body === 'object' ? JSON.stringify(body) : null,
-        },
-      ],
-      defaultContentType: 'application/json',
-    }),
-  )
-  .use(udpErrorHandling(logger))
-  .use(zodValidator('deleteData', logger))
-  .handler(lambdaHandler);
+export const handler = createApiHandler(apiRoutes.deleteData, lambdaHandler, {
+  logger,
+  tracer,
+  sanitise: false,
+});

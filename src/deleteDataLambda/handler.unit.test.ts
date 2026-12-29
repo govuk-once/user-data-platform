@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import type { APIGatewayProxyEventV2, Context } from 'aws-lambda';
+import type { Context } from 'aws-lambda';
+import { apiEvent } from '../../libs/utils/api/test-event';
 import { DeleteCommand, DynamoDBDocumentClient, QueryCommand } from '@aws-sdk/lib-dynamodb';
 import { mockClient } from 'aws-sdk-client-mock';
 import type { IdentityRecordEntity } from 'libs/data-access/types/Entity';
@@ -82,16 +83,13 @@ describe('deleteDataLambda handler', () => {
     vi.clearAllMocks();
   });
 
-  const createEvent = (headers, pathParameters): APIGatewayProxyEventV2 => ({
-    headers: { ...headers, 'requesting-service': 'app' },
-    requestContext: {} as any,
-    isBase64Encoded: false,
-    rawPath: `/v1/${mockResourcePath}`,
-    pathParameters,
-    rawQueryString: '',
-    version: '2.0',
-    routeKey: `DELETE /v1/${mockResourcePath}`,
-  });
+  const createEvent = (headers, pathParameters) =>
+    apiEvent({
+      headers: { ...headers, 'requesting-service': 'app' },
+      path: `/v1/${mockResourcePath}`,
+      pathParameters,
+      httpMethod: 'DELETE',
+    });
 
   describe('successful operations', () => {
     it('should return 200 when successfully deleted', async () => {
