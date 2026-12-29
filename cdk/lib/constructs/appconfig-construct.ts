@@ -1,5 +1,6 @@
 import { Construct } from 'constructs';
 import * as appconfig from 'aws-cdk-lib/aws-appconfig';
+import { ContextHelper } from '../utils/context-helper.js';
 
 export type AppConfigFeatureFlags = {
   version: string;
@@ -21,8 +22,6 @@ export type AppConfigFeatureFlags = {
 };
 
 export interface AppConfigConstructProps {
-  readonly developerId?: string;
-  readonly environment: string;
   readonly applicationName: string;
   readonly configurationProfileName?: string;
   readonly deploymentStrategyName?: string;
@@ -39,19 +38,17 @@ export class AppConfigConstruct extends Construct {
 
   constructor(scope: Construct, id: string, props: AppConfigConstructProps) {
     super(scope, id);
+    const developerId = ContextHelper.get(this, 'developerId');
+    const environment = ContextHelper.get(this, 'environment');
 
     const {
-      developerId,
-      environment,
       applicationName,
       configurationProfileName = 'feature-flags',
       deploymentStrategyName = 'feature-flag-all-at-once',
       featureFlags,
     } = props;
 
-    const appName = developerId
-      ? `${developerId}-${applicationName}`
-      : applicationName;
+    const appName = developerId ? `${developerId}-${applicationName}` : applicationName;
 
     this.application = new appconfig.CfnApplication(this, 'Application', {
       name: appName,
@@ -64,41 +61,34 @@ export class AppConfigConstruct extends Construct {
       description: `AppConfig environment for ${environment}`,
     });
 
-    this.configurationProfile = new appconfig.CfnConfigurationProfile(
-      this,
-      'FeatureFlagsProfile',
-      {
-        applicationId: this.application.ref,
-        locationUri: 'hosted',
-        name: configurationProfileName,
-        type: 'AWS.AppConfig.FeatureFlags',
-      },
-    );
+    this.configurationProfile = new appconfig.CfnConfigurationProfile(this, 'FeatureFlagsProfile', {
+      applicationId: this.application.ref,
+      locationUri: 'hosted',
+      name: configurationProfileName,
+      type: 'AWS.AppConfig.FeatureFlags',
+    });
 
-    this.hostedConfigurationVersion =
-      new appconfig.CfnHostedConfigurationVersion(this, 'FeatureFlagsVersion', {
+    this.hostedConfigurationVersion = new appconfig.CfnHostedConfigurationVersion(
+      this,
+      'FeatureFlagsVersion',
+      {
         applicationId: this.application.ref,
         configurationProfileId: this.configurationProfile.ref,
         content: JSON.stringify(featureFlags, null, 2),
         contentType: 'application/json',
         description: `Feature flags for ${environment}`,
-      });
-
-    this.deploymentStrategy = new appconfig.CfnDeploymentStrategy(
-      this,
-      'DeploymentStrategy',
-      {
-        name: developerId
-          ? `${developerId}-${deploymentStrategyName}`
-          : deploymentStrategyName,
-        description: 'Immediate feature flag rollout',
-        deploymentDurationInMinutes: 1,
-        growthFactor: 100,
-        growthType: 'LINEAR',
-        finalBakeTimeInMinutes: 1,
-        replicateTo: 'NONE',
       },
     );
+
+    this.deploymentStrategy = new appconfig.CfnDeploymentStrategy(this, 'DeploymentStrategy', {
+      name: developerId ? `${developerId}-${deploymentStrategyName}` : deploymentStrategyName,
+      description: 'Immediate feature flag rollout',
+      deploymentDurationInMinutes: 1,
+      growthFactor: 100,
+      growthType: 'LINEAR',
+      finalBakeTimeInMinutes: 1,
+      replicateTo: 'NONE',
+    });
 
     this.deployment = new appconfig.CfnDeployment(this, 'Deployment', {
       applicationId: this.application.ref,

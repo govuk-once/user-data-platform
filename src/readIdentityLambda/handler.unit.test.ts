@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 // The enableIdx switch for readIdentity: flag off keeps the DynamoDB path, flag on
 // goes to IDX (with retries) and DynamoDB is not touched.
-import { APIGatewayProxyEventV2, Context } from 'aws-lambda';
+import type { APIGatewayProxyEventV2, Context } from 'aws-lambda';
 import {
   DeleteCommand,
   DynamoDBDocumentClient,
@@ -27,7 +27,7 @@ const idx = vi.hoisted(() => {
 });
 
 vi.mock('@libs/utils', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@libs/utils')>()),
+  ...(await importOriginal<object>()),
   isFeatureEnabled: idx.isFeatureEnabled,
 }));
 
@@ -45,9 +45,7 @@ const URN = 'urn:udp.gov.uk:token';
 // const unavailable = () =>
 //   new IdxRequestError('IDX returned 503', 'op', { statusCode: 503 });
 
-const event = (
-  overrides: Partial<APIGatewayProxyEventV2>,
-): APIGatewayProxyEventV2 =>
+const event = (overrides: Partial<APIGatewayProxyEventV2>): APIGatewayProxyEventV2 =>
   ({
     headers: { 'content-type': 'application/json' },
     requestContext: {} as any,

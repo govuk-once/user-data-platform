@@ -1,6 +1,7 @@
 import middy from '@middy/core';
 import httpResponseSerializer from '@middy/http-response-serializer';
 import type { APIGatewayProxyEventV2 } from 'aws-lambda';
+import type { GetSarStatusResponse } from '@libs/utils';
 import {
   getLogger,
   getTracer,
@@ -9,14 +10,12 @@ import {
   responseSanitiser,
   udpErrorHandling,
   zodValidator,
-  GetSarStatusResponse,
   SarNotFoundError,
   requireEnvVars,
 } from '@libs/utils';
 import { ServiceFactory } from '@libs/data-access';
 
-const { STACK: stack, SERVICE_NAME: serviceName = 'udpGetSarStatus' } =
-  process.env;
+const { STACK: stack, SERVICE_NAME: serviceName = 'udpGetSarStatus' } = process.env;
 
 const tracer = getTracer({ serviceName });
 const logger = getLogger({
@@ -24,10 +23,7 @@ const logger = getLogger({
   environment: stack,
 });
 
-const { TABLE_NAME, IDENTITY_TABLE_NAME } = requireEnvVars(
-  'TABLE_NAME',
-  'IDENTITY_TABLE_NAME',
-);
+const { TABLE_NAME, IDENTITY_TABLE_NAME } = requireEnvVars('TABLE_NAME', 'IDENTITY_TABLE_NAME');
 
 const factory = new ServiceFactory({
   tableName: TABLE_NAME,
@@ -99,8 +95,7 @@ export const handler = middy()
       serializers: [
         {
           regex: /^application\/json$/,
-          serializer: ({ body }) =>
-            body && typeof body === 'object' ? JSON.stringify(body) : '',
+          serializer: ({ body }) => (body && typeof body === 'object' ? JSON.stringify(body) : ''),
         },
       ],
       defaultContentType: 'application/json',

@@ -1,0 +1,859 @@
+{
+  "Description": "Performance test stack  for snapshot",
+  "Resources": {
+    "CodeBuildBuildLogGroup41CC3400": {
+      "Type": "AWS::Logs::LogGroup",
+      "Properties": {
+        "LogGroupName": "/aws/codebuild/snapshot-dev-perf-tests",
+        "RetentionInDays": 30,
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "DataClassification",
+            "Value": "OFFICIAL"
+          },
+          {
+            "Key": "Environment",
+            "Value": "development"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "PII",
+            "Value": "false"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ]
+      },
+      "UpdateReplacePolicy": "Delete",
+      "DeletionPolicy": "Delete",
+      "Metadata": {
+        "checkov": {
+          "skip": [
+            {
+              "id": "CKV_AWS_158",
+              "comment": "Ephemeral CodeBuild test logs - CMK not required"
+            }
+          ]
+        }
+      }
+    },
+    "CodeBuildCodeBuildRoleBA9C6D5C": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "codebuild.amazonaws.com"
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "Description": "IAM role for Performance Test Codebuild Project - snapshot-dev",
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "DataClassification",
+            "Value": "OFFICIAL"
+          },
+          {
+            "Key": "Environment",
+            "Value": "development"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ]
+      }
+    },
+    "CodeBuildCodeBuildRoleDefaultPolicyB26F3F0B": {
+      "Type": "AWS::IAM::Policy",
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "logs:CreateLogGroup",
+                "logs:CreateLogStream",
+                "logs:PutLogEvents"
+              ],
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "CodeBuildBuildLogGroup41CC3400",
+                    "Arn"
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "CodeBuildBuildLogGroup41CC3400",
+                          "Arn"
+                        ]
+                      },
+                      ":*"
+                    ]
+                  ]
+                }
+              ],
+              "Sid": "CloudwatchLogs"
+            },
+            {
+              "Action": "cloudwatch:PutMetricData",
+              "Condition": {
+                "StringEquals": {
+                  "cloudwatch:namespace": "UDP/PerformanceTests"
+                }
+              },
+              "Effect": "Allow",
+              "Resource": "*",
+              "Sid": "CloudWatchPutMetrics"
+            },
+            {
+              "Action": [
+                "ec2:CreateNetworkInterface",
+                "ec2:DeleteNetworkInterface",
+                "ec2:DescribeDhcOptions",
+                "ec2:DescribeNetworkInterfaces",
+                "ec2:DescribeSecurityGroups",
+                "ec2:DescribeSubnets",
+                "ec2:DescribeVpcs"
+              ],
+              "Effect": "Allow",
+              "Resource": "*",
+              "Sid": "VpcNetworking"
+            },
+            {
+              "Action": "ec2:CreateNetworkInterfacePermission",
+              "Condition": {
+                "StringEquals": {
+                  "ec2:AuthorizedService": "codebuild.amazonaws.com"
+                }
+              },
+              "Effect": "Allow",
+              "Resource": "arn:aws:ec2:eu-west-2:123456789012:network-interface/*",
+              "Sid": "CreateNetworkInterfacePermission"
+            },
+            {
+              "Action": "execute-api:Invoke",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:aws:execute-api:eu-west-2:123456789012:",
+                    {
+                      "Fn::ImportValue": "snapshot-dev-main:ExportsOutputRefApiHttpApi4C294DC0B896E62F"
+                    },
+                    "/*"
+                  ]
+                ]
+              },
+              "Sid": "ApiGatewayInvoke"
+            },
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::ImportValue": "snapshot-dev-main:ExportsOutputFnGetAttIamConsumersConsumerRoletest2605E940ArnC03FEA40"
+              },
+              "Sid": "AssumeE2ETestRole"
+            },
+            {
+              "Action": [
+                "kms:Decrypt",
+                "kms:DescribeKey",
+                "kms:GenerateDataKey*"
+              ],
+              "Effect": "Allow",
+              "Resource": "*",
+              "Sid": "KMSDecrypt"
+            },
+            {
+              "Action": "ecr:GetAuthorizationToken",
+              "Effect": "Allow",
+              "Resource": "*",
+              "Sid": "ECRAuth"
+            },
+            {
+              "Action": [
+                "ecr:BatchCheckLayerAvailability",
+                "ecr:BatchGetImage",
+                "ecr:GetDownloadUrlForLayer"
+              ],
+              "Effect": "Allow",
+              "Resource": "*",
+              "Sid": "ECRPull"
+            },
+            {
+              "Action": [
+                "s3:GetObject",
+                "s3:GetObjectVersion"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:aws:s3:::",
+                    {
+                      "Fn::ImportValue": "snapshot-dev-e2e:ExportsOutputRefSourceBucketDDD2130AFF6DDDA5"
+                    },
+                    "/*"
+                  ]
+                ]
+              },
+              "Sid": "S3SourceAccess"
+            },
+            {
+              "Action": [
+                "s3:GetBucketLocation",
+                "s3:ListBucket"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:aws:s3:::",
+                    {
+                      "Fn::ImportValue": "snapshot-dev-e2e:ExportsOutputRefSourceBucketDDD2130AFF6DDDA5"
+                    }
+                  ]
+                ]
+              },
+              "Sid": "S3BucketAccess"
+            },
+            {
+              "Action": [
+                "dynamodb:BatchWriteItem",
+                "dynamodb:DescribeTable",
+                "dynamodb:PutItem"
+              ],
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:aws:dynamodb:eu-west-2:123456789012:table/",
+                      {
+                        "Fn::ImportValue": "snapshot-dev-main:ExportsOutputRefDynamoDbTable95067AFD0299079E"
+                      }
+                    ]
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:aws:dynamodb:eu-west-2:123456789012:table/",
+                      {
+                        "Fn::ImportValue": "snapshot-dev-main:ExportsOutputRefIdentityDynamoDbTableE10ABB0E1BDB2896"
+                      }
+                    ]
+                  ]
+                }
+              ],
+              "Sid": "DynamoDBSeedWrite"
+            },
+            {
+              "Action": [
+                "s3:GetBucket*",
+                "s3:GetObject*",
+                "s3:List*"
+              ],
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:aws:s3:::",
+                      {
+                        "Fn::ImportValue": "snapshot-dev-e2e:ExportsOutputRefSourceBucketDDD2130AFF6DDDA5"
+                      },
+                      "/snapshot-dev/source.zip"
+                    ]
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:aws:s3:::",
+                      {
+                        "Fn::ImportValue": "snapshot-dev-e2e:ExportsOutputRefSourceBucketDDD2130AFF6DDDA5"
+                      }
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "CodeBuildBuildLogGroup41CC3400",
+                  "Arn"
+                ]
+              }
+            },
+            {
+              "Action": "ec2:CreateNetworkInterfacePermission",
+              "Condition": {
+                "StringEquals": {
+                  "ec2:Subnet": [
+                    {
+                      "Fn::Join": [
+                        "",
+                        [
+                          "arn:",
+                          {
+                            "Ref": "AWS::Partition"
+                          },
+                          ":ec2:",
+                          {
+                            "Ref": "AWS::Region"
+                          },
+                          ":",
+                          {
+                            "Ref": "AWS::AccountId"
+                          },
+                          ":subnet/",
+                          {
+                            "Fn::ImportValue": "dev-vpc:ExportsOutputRefvpcprivateSubnet1SubnetC9CE8AA05BB99590"
+                          }
+                        ]
+                      ]
+                    },
+                    {
+                      "Fn::Join": [
+                        "",
+                        [
+                          "arn:",
+                          {
+                            "Ref": "AWS::Partition"
+                          },
+                          ":ec2:",
+                          {
+                            "Ref": "AWS::Region"
+                          },
+                          ":",
+                          {
+                            "Ref": "AWS::AccountId"
+                          },
+                          ":subnet/",
+                          {
+                            "Fn::ImportValue": "dev-vpc:ExportsOutputRefvpcprivateSubnet2Subnet6F5347409E7B7216"
+                          }
+                        ]
+                      ]
+                    }
+                  ],
+                  "ec2:AuthorizedService": "codebuild.amazonaws.com"
+                }
+              },
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:",
+                    {
+                      "Ref": "AWS::Partition"
+                    },
+                    ":ec2:",
+                    {
+                      "Ref": "AWS::Region"
+                    },
+                    ":",
+                    {
+                      "Ref": "AWS::AccountId"
+                    },
+                    ":network-interface/*"
+                  ]
+                ]
+              }
+            },
+            {
+              "Action": [
+                "logs:CreateLogGroup",
+                "logs:CreateLogStream",
+                "logs:PutLogEvents"
+              ],
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:aws:logs:eu-west-2:123456789012:log-group:/aws/codebuild/",
+                      {
+                        "Ref": "CodeBuildPerfProjectB8E65AAF"
+                      },
+                      ":*"
+                    ]
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:aws:logs:eu-west-2:123456789012:log-group:/aws/codebuild/",
+                      {
+                        "Ref": "CodeBuildPerfProjectB8E65AAF"
+                      }
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "Action": [
+                "codebuild:BatchPutCodeCoverages",
+                "codebuild:BatchPutTestCases",
+                "codebuild:CreateReport",
+                "codebuild:CreateReportGroup",
+                "codebuild:UpdateReport"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:aws:codebuild:eu-west-2:123456789012:report-group/",
+                    {
+                      "Ref": "CodeBuildPerfProjectB8E65AAF"
+                    },
+                    "-*"
+                  ]
+                ]
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PolicyName": "CodeBuildCodeBuildRoleDefaultPolicyB26F3F0B",
+        "Roles": [
+          {
+            "Ref": "CodeBuildCodeBuildRoleBA9C6D5C"
+          }
+        ]
+      },
+      "Metadata": {
+        "checkov": {
+          "skip": [
+            {
+              "id": "CKV_AWS_111",
+              "comment": "CDK-generated CodeBuild policy — VPC ENI / build wildcards required; non-prod test infra"
+            }
+          ]
+        }
+      }
+    },
+    "CodeBuildPerfProjectB8E65AAF": {
+      "Type": "AWS::CodeBuild::Project",
+      "Properties": {
+        "Artifacts": {
+          "Type": "NO_ARTIFACTS"
+        },
+        "Cache": {
+          "Modes": [
+            "LOCAL_SOURCE_CACHE"
+          ],
+          "Type": "LOCAL"
+        },
+        "Description": "Runs k6 performance tests in VPC for snapshot-dev",
+        "EncryptionKey": "alias/aws/s3",
+        "Environment": {
+          "ComputeType": "BUILD_GENERAL1_SMALL",
+          "EnvironmentVariables": [
+            {
+              "Name": "API_BASE_URL",
+              "Type": "PLAINTEXT",
+              "Value": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "https://",
+                    {
+                      "Fn::ImportValue": "snapshot-dev-main:ExportsOutputRefApiHttpApi4C294DC0B896E62F"
+                    },
+                    ".execute-api.eu-west-2.",
+                    {
+                      "Ref": "AWS::URLSuffix"
+                    },
+                    "/",
+                    {
+                      "Fn::ImportValue": "snapshot-dev-main:ExportsOutputRefApiHttpApiDeploymentStagedevB0202F99894ECD7B"
+                    },
+                    "/"
+                  ]
+                ]
+              }
+            },
+            {
+              "Name": "AWS_REGION",
+              "Type": "PLAINTEXT",
+              "Value": "eu-west-2"
+            },
+            {
+              "Name": "PERF_TARGET",
+              "Type": "PLAINTEXT",
+              "Value": "smoke"
+            },
+            {
+              "Name": "ENVIRONMENT",
+              "Type": "PLAINTEXT",
+              "Value": "dev"
+            },
+            {
+              "Name": "IDENTITY_TABLE_NAME",
+              "Type": "PLAINTEXT",
+              "Value": {
+                "Fn::ImportValue": "snapshot-dev-main:ExportsOutputRefIdentityDynamoDbTableE10ABB0E1BDB2896"
+              }
+            },
+            {
+              "Name": "DYNAMODB_TABLE_NAME",
+              "Type": "PLAINTEXT",
+              "Value": {
+                "Fn::ImportValue": "snapshot-dev-main:ExportsOutputRefDynamoDbTable95067AFD0299079E"
+              }
+            },
+            {
+              "Name": "API_KEY",
+              "Type": "PLAINTEXT",
+              "Value": {
+                "Fn::ImportValue": "snapshot-dev-main:ExportsOutputFnGetAttUsagePlansGetApiKeyValuetest8D41CAE2value4BCB6E7A"
+              }
+            }
+          ],
+          "Image": "aws/codebuild/standard:7.0",
+          "ImagePullCredentialsType": "CODEBUILD",
+          "PrivilegedMode": false,
+          "Type": "LINUX_CONTAINER"
+        },
+        "LogsConfig": {
+          "CloudWatchLogs": {
+            "GroupName": {
+              "Ref": "CodeBuildBuildLogGroup41CC3400"
+            },
+            "Status": "ENABLED"
+          }
+        },
+        "Name": "snapshot-dev-perf-tests",
+        "ServiceRole": {
+          "Fn::GetAtt": [
+            "CodeBuildCodeBuildRoleBA9C6D5C",
+            "Arn"
+          ]
+        },
+        "Source": {
+          "BuildSpec": "cdk/buildspec-perf.yml",
+          "Location": {
+            "Fn::Join": [
+              "",
+              [
+                {
+                  "Fn::ImportValue": "snapshot-dev-e2e:ExportsOutputRefSourceBucketDDD2130AFF6DDDA5"
+                },
+                "/snapshot-dev/source.zip"
+              ]
+            ]
+          },
+          "Type": "S3"
+        },
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "Environment",
+            "Value": "development"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ],
+        "TimeoutInMinutes": 30,
+        "VpcConfig": {
+          "SecurityGroupIds": [
+            {
+              "Fn::ImportValue": "dev-vpc:ExportsOutputFnGetAttvpcCodeBuildSGBD911DD1GroupIdFEF92BE4"
+            }
+          ],
+          "Subnets": [
+            {
+              "Fn::ImportValue": "dev-vpc:ExportsOutputRefvpcprivateSubnet1SubnetC9CE8AA05BB99590"
+            },
+            {
+              "Fn::ImportValue": "dev-vpc:ExportsOutputRefvpcprivateSubnet2Subnet6F5347409E7B7216"
+            }
+          ],
+          "VpcId": {
+            "Fn::ImportValue": "dev-vpc:ExportsOutputRefvpc4346410E5D3AE3EA"
+          }
+        }
+      },
+      "DependsOn": [
+        "CodeBuildPerfProjectPolicyDocument6A7ED7EA"
+      ]
+    },
+    "CodeBuildPerfProjectPolicyDocument6A7ED7EA": {
+      "Type": "AWS::IAM::Policy",
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "ec2:CreateNetworkInterface",
+                "ec2:DeleteNetworkInterface",
+                "ec2:DescribeDhcpOptions",
+                "ec2:DescribeNetworkInterfaces",
+                "ec2:DescribeSecurityGroups",
+                "ec2:DescribeSubnets",
+                "ec2:DescribeVpcs"
+              ],
+              "Effect": "Allow",
+              "Resource": "*"
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PolicyName": "CodeBuildPerfProjectPolicyDocument6A7ED7EA",
+        "Roles": [
+          {
+            "Ref": "CodeBuildCodeBuildRoleBA9C6D5C"
+          }
+        ]
+      },
+      "Metadata": {
+        "checkov": {
+          "skip": [
+            {
+              "id": "CKV_AWS_111",
+              "comment": "CDK-generated CodeBuild policy — VPC ENI / build wildcards required; non-prod test infra"
+            }
+          ]
+        }
+      }
+    },
+    "PerfTestFailureRuleF436049E": {
+      "Type": "AWS::Events::Rule",
+      "Properties": {
+        "Description": "Alert on performance test failures for snapshot-dev",
+        "EventPattern": {
+          "source": [
+            "aws.codebuild"
+          ],
+          "detail-type": [
+            "CodeBuild Build State Change"
+          ],
+          "detail": {
+            "build-status": [
+              "FAILED",
+              "STOPED",
+              "TIMED_OUT"
+            ],
+            "project-name": [
+              {
+                "Ref": "CodeBuildPerfProjectB8E65AAF"
+              }
+            ]
+          }
+        },
+        "Name": "snapshot-dev-perf-test-failure",
+        "State": "ENABLED",
+        "Tags": [
+          {
+            "Key": "BillingProject",
+            "Value": "udp"
+          },
+          {
+            "Key": "Component",
+            "Value": "user-data-platform"
+          },
+          {
+            "Key": "DataClassification",
+            "Value": "OFFICIAL"
+          },
+          {
+            "Key": "Environment",
+            "Value": "development"
+          },
+          {
+            "Key": "Owner",
+            "Value": "udp"
+          },
+          {
+            "Key": "PII",
+            "Value": "false"
+          },
+          {
+            "Key": "Product",
+            "Value": "udp"
+          },
+          {
+            "Key": "RepositoryUrl",
+            "Value": "https://github.com/govuk-once/user-data-platform"
+          },
+          {
+            "Key": "Service",
+            "Value": "udp"
+          },
+          {
+            "Key": "Source",
+            "Value": "udp"
+          }
+        ],
+        "Targets": [
+          {
+            "Arn": "arn:aws:sns:eu-west-2:123456789012:snapshot-dev-warning-alarms",
+            "Id": "Target0"
+          }
+        ]
+      }
+    }
+  },
+  "Outputs": {
+    "PerfCodeBuildProjectName": {
+      "Description": "Codebuild project name for performance test",
+      "Value": {
+        "Ref": "CodeBuildPerfProjectB8E65AAF"
+      },
+      "Export": {
+        "Name": "snapshot-dev-perf-PerfCodeBuildProjectName"
+      }
+    },
+    "PerfCodeBuildProjectArn": {
+      "Description": "Codebuild project ARN for performance test",
+      "Value": {
+        "Fn::GetAtt": [
+          "CodeBuildPerfProjectB8E65AAF",
+          "Arn"
+        ]
+      },
+      "Export": {
+        "Name": "snapshot-dev-perf-PerfCodeBuildProjectArn"
+      }
+    }
+  },
+  "Parameters": {
+    "BootstrapVersion": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/cdk-bootstrap/hnb659fds/version",
+      "Description": "Version of the CDK Bootstrap resources in this environment, automatically retrieved from SSM Parameter Store. [cdk:skip]"
+    }
+  },
+  "Rules": {
+    "CheckBootstrapVersion": {
+      "Assertions": [
+        {
+          "Assert": {
+            "Fn::Not": [
+              {
+                "Fn::Contains": [
+                  [
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5"
+                  ],
+                  {
+                    "Ref": "BootstrapVersion"
+                  }
+                ]
+              }
+            ]
+          },
+          "AssertDescription": "CDK bootstrap stack version 6 required. Please run 'cdk bootstrap' with a recent version of the CDK CLI."
+        }
+      ]
+    }
+  }
+}

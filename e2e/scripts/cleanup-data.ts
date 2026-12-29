@@ -1,15 +1,11 @@
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
-import {
-  BatchWriteCommand,
-  DynamoDBDocumentClient,
-  ScanCommand,
-} from '@aws-sdk/lib-dynamodb';
+import { BatchWriteCommand, DynamoDBDocumentClient, ScanCommand } from '@aws-sdk/lib-dynamodb';
 
 // Configuration from environment variables
 const config = {
   awsRegion: process.env.AWS_REGION || 'eu-west-2',
-  identityTableName: process.env.IDENTITY_TABLE_NAME,
-  dataTableName: process.env.DYNAMODB_TABLE_NAME,
+  identityTableName: process.env.IDENTITY_TABLE_NAME ?? '',
+  dataTableName: process.env.DYNAMODB_TABLE_NAME ?? '',
   testPrefix: process.env.TEST_PREFIX || 'perf',
   batchSize: 25, // DynamoDB BatchWrite limit
   maxRetries: 5,
@@ -18,15 +14,12 @@ const config = {
 
 // Validate required config
 if (!config.identityTableName || !config.dataTableName) {
-  throw new Error(
-    'IDENTITY_TABLE_NAME and DYNAMODB_TABLE_NAME environment variables are required',
-  );
+  throw new Error('IDENTITY_TABLE_NAME and DYNAMODB_TABLE_NAME environment variables are required');
 }
 
-const client = DynamoDBDocumentClient.from(
-  new DynamoDBClient({ region: config.awsRegion }),
-  { marshallOptions: { removeUndefinedValues: true } },
-);
+const client = DynamoDBDocumentClient.from(new DynamoDBClient({ region: config.awsRegion }), {
+  marshallOptions: { removeUndefinedValues: true },
+});
 
 interface CleanupStats {
   identitiesScanned: number;
@@ -73,9 +66,7 @@ async function batchDeleteWithRetry(
     batches.push(items.slice(i, i + config.batchSize));
   }
 
-  console.log(
-    `Deleting ${items.length} ${itemType} records in ${batches.length} batches...`,
-  );
+  console.log(`Deleting ${items.length} ${itemType} records in ${batches.length} batches...`);
 
   for (let i = 0; i < batches.length; i++) {
     let unprocessedItems = batches[i];
@@ -89,18 +80,17 @@ async function batchDeleteWithRetry(
           })),
         };
 
-        const response = await client.send(
-          new BatchWriteCommand({ RequestItems: requestItems }),
-        );
+        const response = await client.send(new BatchWriteCommand({ RequestItems: requestItems }));
 
         // Check for unprocessed items
         const unprocessed = response.UnprocessedItems?.[tableName];
 
         if (unprocessed && unprocessed.length > 0) {
-          unprocessedItems = unprocessed.map((req) => ({
-            pk: req.DeleteRequest!.Key!.pk as string,
-            sk: req.DeleteRequest!.Key!.sk as string,
-          }));
+          unprocessedItems = unprocessed.flatMap(({ DeleteRequest }) =>
+            DeleteRequest?.Key
+              ? [{ pk: DeleteRequest.Key.pk as string, sk: DeleteRequest.Key.sk as string }]
+              : [],
+          );
           retryCount++;
           stats.retries++;
 
@@ -127,6 +117,7 @@ async function batchDeleteWithRetry(
         if (retryCount >= config.maxRetries) {
           throw new Error(
             `Failed to delete batch ${i + 1} after ${config.maxRetries} retries: ${error}`,
+            { cause: error },
           );
         }
 
@@ -147,9 +138,7 @@ async function batchDeleteWithRetry(
     // Progress update every 10 batches
     if ((i + 1) % 10 === 0) {
       const progress = (((i + 1) / batches.length) * 100).toFixed(1);
-      console.log(
-        `Progress: ${progress}% (${i + 1}/${batches.length} batches)`,
-      );
+      console.log(`Progress: ${progress}% (${i + 1}/${batches.length} batches)`);
     }
 
     // Small delay between batches to avoid throttling
@@ -170,9 +159,7 @@ async function scanTableForPrefix(
   let lastEvaluatedKey: Record<string, unknown> | undefined;
   let scanCount = 0;
 
-  console.log(
-    `Scanning ${tableName} for items with prefix '${prefixPattern}'...`,
-  );
+  console.log(`Scanning ${tableName} for items with prefix '${prefixPattern}'...`);
 
   do {
     const command = new ScanCommand({
@@ -203,15 +190,11 @@ async function scanTableForPrefix(
 
     // Progress update
     if (scanCount % 10 === 0) {
-      console.log(
-        `Scanned ${scanCount} pages, found ${items.length} matching items so far...`,
-      );
+      console.log(`Scanned ${scanCount} pages, found ${items.length} matching items so far...`);
     }
   } while (lastEvaluatedKey);
 
-  console.log(
-    `Scan complete. Found ${items.length} items matching prefix '${prefixPattern}'`,
-  );
+  console.log(`Scan complete. Found ${items.length} items matching prefix '${prefixPattern}'`);
   return items;
 }
 
@@ -229,22 +212,13 @@ async function cleanupData(): Promise<void> {
   try {
     // Scan and delete from identity table
     console.log('Scanning identity table...');
-    const identityItems = await scanTableForPrefix(
-      config.identityTableName!,
-      config.testPrefix,
-    );
+    const identityItems = await scanTableForPrefix(config.identityTableName, config.testPrefix);
     stats.identitiesScanned = identityItems.length;
     console.log('');
 
     if (identityItems.length > 0) {
-      await batchDeleteWithRetry(
-        config.identityTableName!,
-        identityItems,
-        'identity',
-      );
-      console.log(
-        `✅ Successfully deleted ${stats.identitiesDeleted} identity records`,
-      );
+      await batchDeleteWithRetry(config.identityTableName, identityItems, 'identity');
+      console.log(`✅ Successfully deleted ${stats.identitiesDeleted} identity records`);
     } else {
       console.log('No identity records found to delete');
     }
@@ -252,15 +226,12 @@ async function cleanupData(): Promise<void> {
 
     // Scan and delete from data table
     console.log('Scanning data table...');
-    const dataItems = await scanTableForPrefix(
-      config.dataTableName!,
-      config.testPrefix,
-    );
+    const dataItems = await scanTableForPrefix(config.dataTableName, config.testPrefix);
     stats.dataScanned = dataItems.length;
     console.log('');
 
     if (dataItems.length > 0) {
-      await batchDeleteWithRetry(config.dataTableName!, dataItems, 'data');
+      await batchDeleteWithRetry(config.dataTableName, dataItems, 'data');
       console.log(`✓ Successfully deleted ${stats.dataDeleted} data records`);
     } else {
       console.log('No data records found to delete');
@@ -268,9 +239,7 @@ async function cleanupData(): Promise<void> {
     console.log('');
 
     stats.endTime = Date.now();
-    const durationSeconds = ((stats.endTime - stats.startTime) / 1000).toFixed(
-      2,
-    );
+    const durationSeconds = ((stats.endTime - stats.startTime) / 1000).toFixed(2);
 
     console.log('=== Cleanup Complete ===');
     console.log(`Total Duration: ${durationSeconds}s`);

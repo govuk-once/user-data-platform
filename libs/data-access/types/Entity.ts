@@ -1,4 +1,4 @@
-import { EncryptionService } from '../services/EncryptionService';
+import type { EncryptionService } from '../services/EncryptionService';
 
 /**
  * Base entity interface that all entities must extend.

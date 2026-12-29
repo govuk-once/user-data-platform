@@ -1,20 +1,23 @@
 import { Stack } from 'aws-cdk-lib';
-import * as cloudwatch from 'aws-cdk-lib/aws-cloudwatch';
+import type * as cloudwatch from 'aws-cdk-lib/aws-cloudwatch';
 import { SnsAction } from 'aws-cdk-lib/aws-cloudwatch-actions';
 import * as sns from 'aws-cdk-lib/aws-sns';
 import { Construct } from 'constructs';
-import { GovUkOnceEnvironments } from 'cdk/constants/environment';
+import { GovUkOnceEnvironments } from '../constants/environment.js';
+import { ContextHelper } from '../utils/context-helper.js';
 
 /**
  * Severity as defined by the UDP critical alerting strategy
  * (docs/critical-alerting.md).
  */
-export enum AlarmSeverity {
+export const AlarmSeverity = {
   /** Users are significantly affected or data is at risk. Pages. */
-  Critical = 'critical',
+  Critical: 'critical',
   /** Useful signal that should not wake anybody up on its own. */
-  Warning = 'warning',
-}
+  Warning: 'warning',
+} as const;
+
+export type AlarmSeverity = (typeof AlarmSeverity)[keyof typeof AlarmSeverity];
 
 /** SNS topic created in every account by the platform notifications spoke. */
 export const NOTIFICATIONS_HUB_TOPIC_NAME = 'notifications-cloudwatch-alarms';
@@ -26,8 +29,6 @@ export const CRITICAL_ALARMS_CHANNEL = 'govuk-connect-critical-alarms';
 const HUB_SEVERITY = { critical: 1, high: 2 } as const;
 
 export interface AlarmRoutingProps {
-  readonly environment: string;
-  readonly developerId?: string;
   /** Existing topic carrying PagerDuty/email subscriptions for criticals. */
   readonly criticalTopic: sns.ITopic;
   readonly warningTopic: sns.ITopic;
@@ -52,8 +53,10 @@ export class AlarmRouting extends Construct {
 
   constructor(scope: Construct, id: string, props: AlarmRoutingProps) {
     super(scope, id);
+    const developerId = ContextHelper.get(this, 'developerId');
+    const environment = ContextHelper.get(this, 'environment');
 
-    const { environment, developerId, criticalTopic, warningTopic } = props;
+    const { criticalTopic, warningTopic } = props;
     const stack = Stack.of(this);
 
     this.isProd = !developerId && environment === GovUkOnceEnvironments.Prod;
@@ -88,10 +91,7 @@ export class AlarmRouting extends Construct {
 
   /** Attaches alarm + OK actions for the given severity. */
   public route(alarm: cloudwatch.AlarmBase, severity: AlarmSeverity): void {
-    const legacy =
-      severity === AlarmSeverity.Critical
-        ? this.criticalAction
-        : this.warningAction;
+    const legacy = severity === AlarmSeverity.Critical ? this.criticalAction : this.warningAction;
 
     alarm.addAlarmAction(legacy);
 
