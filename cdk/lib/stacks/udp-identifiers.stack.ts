@@ -4,7 +4,6 @@ import { CfnCluster } from 'aws-cdk-lib/aws-dsql';
 import type { IVpc } from 'aws-cdk-lib/aws-ec2';
 import { SecurityGroup, SubnetType, Vpc } from 'aws-cdk-lib/aws-ec2';
 import { PolicyStatement } from 'aws-cdk-lib/aws-iam';
-import type * as signer from 'aws-cdk-lib/aws-signer';
 import { StringParameter } from 'aws-cdk-lib/aws-ssm';
 import { Trigger } from 'aws-cdk-lib/triggers';
 import type { Construct } from 'constructs';
@@ -18,7 +17,8 @@ import {
   createDsqlVpcEndpoint,
   dsqlPrivateLinkHostname,
 } from '../utils/dsql.utils.js';
-import { createCodeSigningConfig, lambdaServiceEnvironment } from '../utils/lambda.utils.js';
+import { importCodeSigningConfig } from '../utils/import-shared-resources.js';
+import { lambdaServiceEnvironment } from '../utils/lambda.utils.js';
 import { SharedResources } from '../utils/shared-resources.js';
 
 export interface UdpIdentifiersStackProps extends StackProps {
@@ -29,7 +29,6 @@ export interface UdpIdentifiersStackProps extends StackProps {
    * deployed, if both clusters share a service identifier.
    */
   createDsqlVpcEndpoint: boolean;
-  signingProfile: signer.SigningProfile;
 }
 
 /**
@@ -46,7 +45,7 @@ export class UdpIdentifiersStack extends Stack {
   constructor(scope: Construct, id: string, props: UdpIdentifiersStackProps) {
     super(scope, id, props);
 
-    const { createDsqlVpcEndpoint: withVpcEndpoint, signingProfile } = props;
+    const { createDsqlVpcEndpoint: withVpcEndpoint } = props;
     const environment = ContextHelper.get(this, 'environment');
 
     const vpc = Vpc.fromLookup(this, 'Vpc', {
@@ -106,7 +105,7 @@ export class UdpIdentifiersStack extends Stack {
       vpcSubnets: isolatedSubnets,
       securityGroups: [this.createLambdaSecurityGroup(vpc)],
       logRetentionDays: getLogRetentionPeriod(environment),
-      codeSigningConfig: createCodeSigningConfig(this, signingProfile),
+      codeSigningConfig: importCodeSigningConfig(this),
       timeout: Duration.minutes(5),
       environmentVariables: {
         ...lambdaServiceEnvironment(this, 'udpIdentifiersMigration'),

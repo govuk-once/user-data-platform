@@ -462,7 +462,7 @@
                   [
                     "arn:aws:execute-api:eu-west-2:123456789012:",
                     {
-                      "Fn::ImportValue": "snapshot-dev-main:ExportsOutputRefApiHttpApi4C294DC0B896E62F"
+                      "Ref": "SsmParameterValueudpsnapshotdevmainapiidC96584B6F00A464EAD1953AFF4B05118Parameter"
                     },
                     "/*"
                   ]
@@ -476,24 +476,14 @@
                 "dynamodb:Query"
               ],
               "Effect": "Allow",
-              "Resource": {
-                "Fn::Join": [
-                  "",
-                  [
-                    "arn:aws:dynamodb:eu-west-2:123456789012:table/",
-                    {
-                      "Fn::ImportValue": "snapshot-dev-main:ExportsOutputRefIdentityDynamoDbTableE10ABB0E1BDB2896"
-                    }
-                  ]
-                ]
-              },
+              "Resource": "arn:aws:dynamodb:eu-west-2:123456789012:table/snapshot-udp-identity-dev",
               "Sid": "DynamoDBCleanup"
             },
             {
               "Action": "sts:AssumeRole",
               "Effect": "Allow",
               "Resource": {
-                "Fn::ImportValue": "snapshot-dev-main:ExportsOutputFnGetAttIamConsumersConsumerRoletest2605E940ArnC03FEA40"
+                "Ref": "SsmParameterValueudpsnapshotdevmaintestconsumerrolearnC96584B6F00A464EAD1953AFF4B05118Parameter"
               },
               "Sid": "AssumeE2ETestRole"
             },
@@ -511,7 +501,7 @@
               "Action": "kms:RotateKeyOnDemand",
               "Effect": "Allow",
               "Resource": {
-                "Fn::ImportValue": "snapshot-dev-main:ExportsOutputFnGetAttKmsKeyF138A6A4Arn471BA330"
+                "Ref": "SsmParameterValueudpsnapshotdevmainkmskeyarnC96584B6F00A464EAD1953AFF4B05118Parameter"
               },
               "Sid": "KMSRotateKey"
             },
@@ -616,6 +606,11 @@
               ]
             },
             {
+              "Action": "secretsmanager:GetSecretValue",
+              "Effect": "Allow",
+              "Resource": "arn:aws:secretsmanager:eu-west-2:123456789012:secret:/udp/snapshot-dev/main/test-consumer-api-key-??????"
+            },
+            {
               "Action": [
                 "logs:CreateLogStream",
                 "logs:PutLogEvents"
@@ -651,7 +646,17 @@
                           },
                           ":subnet/",
                           {
-                            "Fn::ImportValue": "dev-vpc:ExportsOutputRefvpcprivateSubnet1SubnetC9CE8AA05BB99590"
+                            "Fn::Select": [
+                              0,
+                              {
+                                "Fn::Split": [
+                                  ",",
+                                  {
+                                    "Ref": "SsmParameterValueudpdevnetworkisolatedsubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+                                  }
+                                ]
+                              }
+                            ]
                           }
                         ]
                       ]
@@ -674,7 +679,17 @@
                           },
                           ":subnet/",
                           {
-                            "Fn::ImportValue": "dev-vpc:ExportsOutputRefvpcprivateSubnet2Subnet6F5347409E7B7216"
+                            "Fn::Select": [
+                              1,
+                              {
+                                "Fn::Split": [
+                                  ",",
+                                  {
+                                    "Ref": "SsmParameterValueudpdevnetworkisolatedsubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+                                  }
+                                ]
+                              }
+                            ]
                           }
                         ]
                       ]
@@ -802,24 +817,7 @@
               "Name": "API_BASE_URL",
               "Type": "PLAINTEXT",
               "Value": {
-                "Fn::Join": [
-                  "",
-                  [
-                    "https://",
-                    {
-                      "Fn::ImportValue": "snapshot-dev-main:ExportsOutputRefApiHttpApi4C294DC0B896E62F"
-                    },
-                    ".execute-api.eu-west-2.",
-                    {
-                      "Ref": "AWS::URLSuffix"
-                    },
-                    "/",
-                    {
-                      "Fn::ImportValue": "snapshot-dev-main:ExportsOutputRefApiHttpApiDeploymentStagedevB0202F99894ECD7B"
-                    },
-                    "/"
-                  ]
-                ]
+                "Ref": "SsmParameterValueudpsnapshotdevmainapiurlC96584B6F00A464EAD1953AFF4B05118Parameter"
               }
             },
             {
@@ -828,11 +826,14 @@
               "Value": "eu-west-2"
             },
             {
+              "Name": "API_KEY",
+              "Type": "SECRETS_MANAGER",
+              "Value": "/udp/snapshot-dev/main/test-consumer-api-key"
+            },
+            {
               "Name": "IDENTITY_TABLE_NAME",
               "Type": "PLAINTEXT",
-              "Value": {
-                "Fn::ImportValue": "snapshot-dev-main:ExportsOutputRefIdentityDynamoDbTableE10ABB0E1BDB2896"
-              }
+              "Value": "snapshot-udp-identity-dev"
             },
             {
               "Name": "DEBUG",
@@ -840,17 +841,10 @@
               "Value": "false"
             },
             {
-              "Name": "API_KEY",
-              "Type": "PLAINTEXT",
-              "Value": {
-                "Fn::ImportValue": "snapshot-dev-main:ExportsOutputFnGetAttUsagePlansGetApiKeyValuetest8D41CAE2value4BCB6E7A"
-              }
-            },
-            {
               "Name": "KMS_KEY_ARN",
               "Type": "PLAINTEXT",
               "Value": {
-                "Fn::ImportValue": "snapshot-dev-main:ExportsOutputFnGetAttKmsKeyF138A6A4Arn471BA330"
+                "Ref": "SsmParameterValueudpsnapshotdevmainkmskeyarnC96584B6F00A464EAD1953AFF4B05118Parameter"
               }
             }
           ],
@@ -927,19 +921,39 @@
         "VpcConfig": {
           "SecurityGroupIds": [
             {
-              "Fn::ImportValue": "dev-vpc:ExportsOutputFnGetAttvpcCodeBuildSGBD911DD1GroupIdFEF92BE4"
+              "Ref": "SsmParameterValueudpdevnetworkcodebuildsecuritygroupidC96584B6F00A464EAD1953AFF4B05118Parameter"
             }
           ],
           "Subnets": [
             {
-              "Fn::ImportValue": "dev-vpc:ExportsOutputRefvpcprivateSubnet1SubnetC9CE8AA05BB99590"
+              "Fn::Select": [
+                0,
+                {
+                  "Fn::Split": [
+                    ",",
+                    {
+                      "Ref": "SsmParameterValueudpdevnetworkisolatedsubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+                    }
+                  ]
+                }
+              ]
             },
             {
-              "Fn::ImportValue": "dev-vpc:ExportsOutputRefvpcprivateSubnet2Subnet6F5347409E7B7216"
+              "Fn::Select": [
+                1,
+                {
+                  "Fn::Split": [
+                    ",",
+                    {
+                      "Ref": "SsmParameterValueudpdevnetworkisolatedsubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+                    }
+                  ]
+                }
+              ]
             }
           ],
           "VpcId": {
-            "Fn::ImportValue": "dev-vpc:ExportsOutputRefvpc4346410E5D3AE3EA"
+            "Ref": "SsmParameterValueudpdevnetworkvpcidC96584B6F00A464EAD1953AFF4B05118Parameter"
           }
         }
       },
@@ -987,7 +1001,58 @@
       }
     }
   },
+  "Parameters": {
+    "SsmParameterValueudpdevnetworkvpcidC96584B6F00A464EAD1953AFF4B05118Parameter": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/udp/dev/network/vpc-id"
+    },
+    "SsmParameterValueudpdevnetworkvpccidrC96584B6F00A464EAD1953AFF4B05118Parameter": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/udp/dev/network/vpc-cidr"
+    },
+    "SsmParameterValueudpdevnetworkavailabilityzonesC96584B6F00A464EAD1953AFF4B05118Parameter": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/udp/dev/network/availability-zones"
+    },
+    "SsmParameterValueudpdevnetworkisolatedsubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/udp/dev/network/isolated-subnet-ids"
+    },
+    "SsmParameterValueudpdevnetworkcodebuildsecuritygroupidC96584B6F00A464EAD1953AFF4B05118Parameter": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/udp/dev/network/codebuild-security-group-id"
+    },
+    "SsmParameterValueudpsnapshotdevmainapiurlC96584B6F00A464EAD1953AFF4B05118Parameter": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/udp/snapshot-dev/main/api-url"
+    },
+    "SsmParameterValueudpsnapshotdevmainapiidC96584B6F00A464EAD1953AFF4B05118Parameter": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/udp/snapshot-dev/main/api-id"
+    },
+    "SsmParameterValueudpsnapshotdevmaintestconsumerrolearnC96584B6F00A464EAD1953AFF4B05118Parameter": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/udp/snapshot-dev/main/test-consumer-role-arn"
+    },
+    "SsmParameterValueudpsnapshotdevmainkmskeyarnC96584B6F00A464EAD1953AFF4B05118Parameter": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/udp/snapshot-dev/main/kms-key-arn"
+    },
+    "BootstrapVersion": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/cdk-bootstrap/hnb659fds/version",
+      "Description": "Version of the CDK Bootstrap resources in this environment, automatically retrieved from SSM Parameter Store. [cdk:skip]"
+    }
+  },
   "Outputs": {
+    "ExportsOutputRefSourceBucketDDD2130AFF6DDDA5": {
+      "Value": {
+        "Ref": "SourceBucketDDD2130A"
+      },
+      "Export": {
+        "Name": "snapshot-dev-e2e:ExportsOutputRefSourceBucketDDD2130AFF6DDDA5"
+      }
+    },
     "CodeBuildProjectName": {
       "Description": "Codebuild project name for E2E tests",
       "Value": {
@@ -1024,21 +1089,6 @@
       "Export": {
         "Name": "snapshot-dev-e2e-SourcePath"
       }
-    },
-    "ExportsOutputRefSourceBucketDDD2130AFF6DDDA5": {
-      "Value": {
-        "Ref": "SourceBucketDDD2130A"
-      },
-      "Export": {
-        "Name": "snapshot-dev-e2e:ExportsOutputRefSourceBucketDDD2130AFF6DDDA5"
-      }
-    }
-  },
-  "Parameters": {
-    "BootstrapVersion": {
-      "Type": "AWS::SSM::Parameter::Value<String>",
-      "Default": "/cdk-bootstrap/hnb659fds/version",
-      "Description": "Version of the CDK Bootstrap resources in this environment, automatically retrieved from SSM Parameter Store. [cdk:skip]"
     }
   },
   "Rules": {

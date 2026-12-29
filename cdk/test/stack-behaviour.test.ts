@@ -8,11 +8,35 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-type Resource = {
+interface Statement {
+  Effect: string;
+  Action?: string | string[];
+}
+
+interface PolicyDocument {
+  Statement: Statement | Statement[];
+}
+
+/** The template properties these tests read. */
+interface Properties {
+  SSESpecification?: unknown;
+  PointInTimeRecoverySpecification?: unknown;
+  KmsMasterKeyId?: unknown;
+  BucketEncryption?: unknown;
+  PublicAccessBlockConfiguration?: unknown;
+  EnableKeyRotation?: boolean;
+  FunctionName?: unknown;
+  TableName?: unknown;
+  QueueName?: unknown;
+  PolicyDocument?: PolicyDocument;
+  Policies?: { PolicyDocument: PolicyDocument }[];
+}
+
+interface Resource {
   Type: string;
   DeletionPolicy?: string;
-  Properties?: Record<string, any>;
-};
+  Properties?: Properties;
+}
 
 const SNAPSHOTS = path.join(__dirname, '__snapshots__');
 
@@ -31,14 +55,19 @@ function templates(snapshotCase: string): Record<string, Resource[]> {
 
 const ofType = (resources: Resource[], type: string) => resources.filter((r) => r.Type === type);
 
-function allStatements(resources: Resource[]) {
-  return resources.flatMap((r) => {
-    const docs = [
-      r.Properties?.PolicyDocument,
-      ...(r.Properties?.Policies ?? []).map((p: any) => p.PolicyDocument),
-    ].filter(Boolean);
-    return docs.flatMap((doc: any) => [].concat(doc.Statement));
-  });
+/** Template fields that hold either one value or a list. */
+const asList = <T>(value: T | T[] | undefined): T[] => {
+  if (value === undefined) return [];
+  return Array.isArray(value) ? value : [value];
+};
+
+function allStatements(resources: Resource[]): Statement[] {
+  const inline = resources.flatMap((r) => r.Properties?.Policies ?? []);
+  const documents = [
+    ...resources.map((r) => r.Properties?.PolicyDocument),
+    ...inline.map((p) => p.PolicyDocument),
+  ];
+  return documents.flatMap((doc) => asList(doc?.Statement));
 }
 
 // Pre-existing gaps, kept visible here; fix each in its own ticket and
@@ -82,7 +111,7 @@ describe.each(['dev', 'stag', 'prod', 'dev-developer'])('%s', (snapshotCase) => 
 
   it.each(Object.keys(stacks))('%s: no IAM statement allows every action', (stack) => {
     const wildcard = allStatements(stacks[stack]).filter(
-      (s: any) => s.Effect === 'Allow' && [].concat(s.Action).includes('*' as never),
+      (s) => s.Effect === 'Allow' && asList(s.Action).includes('*'),
     );
     expect(wildcard).toEqual([]);
   });
@@ -106,8 +135,10 @@ describe.each(['dev', 'stag', 'prod', 'dev-developer'])('%s', (snapshotCase) => 
     });
   } else {
     it('main: tables are deleted with the stack', () => {
-      const main = Object.entries(stacks).find(([name]) => name.endsWith('-main'))![1];
-      for (const table of ofType(main, 'AWS::DynamoDB::Table')) {
+      const main = Object.entries(stacks).find(([name]) => name.endsWith('-main'))?.[1] ?? [];
+      const tables = ofType(main, 'AWS::DynamoDB::Table');
+      expect(tables.length).toBeGreaterThan(0);
+      for (const table of tables) {
         expect(table.DeletionPolicy).toBe('Delete');
       }
     });
@@ -128,9 +159,12 @@ describe.each(['dev', 'stag', 'prod', 'dev-developer'])('%s', (snapshotCase) => 
       expect(named.filter((name) => !name.startsWith('snapshot-'))).toEqual([]);
     });
 
-    it('PR stacks share the environment VPC', () => {
-      expect(Object.keys(stacks)).toContain('dev-vpc');
-      expect(Object.keys(stacks)).not.toContain('snapshot-dev-vpc');
+    it('PR stacks use the environment VPC without deploying it', () => {
+      expect(Object.keys(stacks).filter((stack) => stack.endsWith('-vpc'))).toEqual([]);
+    });
+
+    it('looks shared resources up by name, never through CloudFormation imports', () => {
+      expect(JSON.stringify(stacks)).not.toContain('Fn::ImportValue');
     });
   }
 });

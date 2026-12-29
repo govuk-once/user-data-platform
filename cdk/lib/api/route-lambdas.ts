@@ -6,10 +6,13 @@ import type * as kms from 'aws-cdk-lib/aws-kms';
 import type * as lambda from 'aws-cdk-lib/aws-lambda';
 import type * as sqs from 'aws-cdk-lib/aws-sqs';
 import { GovUKTag } from '@govuk-connect/tag';
+import type { RouteConfig } from '../../../libs/utils/schemas/index.js';
 import { getLogRetentionPeriod } from '../constants/environment.js';
+import type { IdxConnectionConfig } from '../constants/idx.js';
 import { LambdaApiConstruct } from '../constructs/lambda-construct.js';
 import {
   type AppConfigIds,
+  type LambdaAccess,
   idxConsumerAccess,
   lookupIdxConfig,
   udpIdentifiersAccess,
@@ -25,14 +28,19 @@ export interface RouteLambdasProps {
   dataTable: dynamodb.Table;
   identityTable: dynamodb.Table;
   eventQueues: Map<string, sqs.Queue>;
-  vpc: ec2.IVpc | undefined;
-  lambdaSecurityGroup: ec2.ISecurityGroup | undefined;
+  vpc: ec2.IVpc;
+  lambdaSecurityGroup: ec2.ISecurityGroup;
   cachingEnabled: boolean;
-  dynamoDbEndpointUrl?: string;
-  codeSigningConfig: lambda.CodeSigningConfig;
+  dynamoDbEndpointUrl: string;
+  codeSigningConfig: lambda.ICodeSigningConfig;
   /** Whether UdpIdentifiersStack is deployed, so createUser can use DSQL. */
   udpIdentifiersDeployed: boolean;
   appConfig: AppConfigIds;
+}
+
+/** What a route's Lambda needs to reach IDX and the udp_identifiers cluster. */
+interface RouteAccess extends LambdaAccess {
+  securityGroups: ec2.ISecurityGroup[];
 }
 
 /**
@@ -40,95 +48,102 @@ export interface RouteLambdasProps {
  * and (for IDX consumers) the identifier-exchange service.
  */
 export function createRouteLambdas(stack: Stack, props: RouteLambdasProps): LambdaApiConstruct[] {
-  const {
-    routes,
-    vpc,
-    eventQueues,
-    udpIdentifiersDeployed,
-    appConfig,
-    dynamoDbEndpointUrl,
-    lambdaSecurityGroup,
-  } = props;
+  const routes = Object.values(props.routes);
+  const idxConfig = routes.some((route) => route.idxConsumer) ? lookupIdxConfig(stack) : undefined;
 
-  const idxConfig = Object.values(routes).some((route) => route.idxConsumer)
-    ? lookupIdxConfig(stack)
-    : undefined;
-
-  const routeLambdas = [];
-  for (const route of Object.values(routes)) {
-    const routeQueue = route.queueName ? eventQueues.get(route.queueName) : undefined;
-
-    const idxAccess = route.idxConsumer
-      ? idxConsumerAccess(stack, appConfig, route.name, idxConfig)
-      : undefined;
-
-    // createUser's IDX path keeps udpIds in the udp_identifiers DSQL cluster.
-    const identifiersAccess =
-      route.name === 'createUser' && idxConfig && vpc && udpIdentifiersDeployed
-        ? udpIdentifiersAccess(stack, vpc)
-        : undefined;
-
-    const lambdaConstruct = new LambdaApiConstruct(stack, route.name, {
-      functionName: `${route.name}Lambda`,
-      sourcePath: `${route.name}Lambda`,
-      kmsKey: props.kmsKey,
-      dbKmsKey: props.dbKmsKey,
-      dynamoDBtable: props.dataTable,
-      identityDbTable: props.identityTable,
-      identityDbActions: route.identityTableActions ?? ['dynamodb:GetItem'],
-      dynamoDbActions: route.dynamoDbActions ?? ['dynamodb:GetItem'],
-      api: props.api,
-      disableRoute: route.disableRoute ?? false,
-      httpMethod: route.method,
-      routePath: route.path,
-      environmentVariables: {
-        STACK: ContextHelper.get(stack, 'prefix'),
-        SERVICE_NAME: route.name,
-        POWERTOOLS_SERVICE_NAME: route.name,
-        IDX_ALLOWED: String(udpIdentifiersDeployed),
-        ...(dynamoDbEndpointUrl ? { DYNAMODB_ENDPOINT: dynamoDbEndpointUrl } : {}),
-        ...idxAccess?.environmentVariables,
-        ...identifiersAccess?.environmentVariables,
-      },
-      ...(idxAccess
-        ? {
-            // Fixed, so IDX can name the role as a principal.
-            roleName: ContextHelper.resourceName(stack, `${route.name}-lambda`),
-            additionalPolicyStatements: [
-              ...idxAccess.policyStatements,
-              ...(identifiersAccess?.policyStatements ?? []),
-            ],
-          }
-        : {}),
-      ...(routeQueue
-        ? {
-            sqsQueueUrl: routeQueue.queueUrl,
-            sqsQueueArn: routeQueue.queueArn,
-          }
-        : {}),
-      vpc,
-      securityGroups: [
-        ...(lambdaSecurityGroup ? [lambdaSecurityGroup] : []),
-        ...(identifiersAccess ? [identifiersAccess.securityGroup] : []),
-      ],
-      cachingEnabled: props.cachingEnabled,
-      logRetentionDays: getLogRetentionPeriod(ContextHelper.get(stack, 'environment')),
-      codeSigningConfig: props.codeSigningConfig,
-    });
-
-    if (!route.disableRoute) {
-      Tags.of(lambdaConstruct.function).add('Monitor', 'true');
-    }
-
-    routeLambdas.push(lambdaConstruct);
-
-    // Retain export while downstream stacks remove their imports.
-    stack.exportValue(lambdaConstruct.function.functionName);
-  }
+  const routeLambdas = routes.map((route) => createRouteLambda(stack, route, props, idxConfig));
 
   for (const routeLambda of routeLambdas) {
     GovUKTag.of(routeLambda).DataClassification.OFFICIAL_SENSITIVE().PII.TRUE().Exposure.ISOLATED();
   }
 
   return routeLambdas;
+}
+
+function createRouteLambda(
+  stack: Stack,
+  route: RouteConfig,
+  props: RouteLambdasProps,
+  idxConfig: IdxConnectionConfig | undefined,
+): LambdaApiConstruct {
+  const { eventQueues, lambdaSecurityGroup, dynamoDbEndpointUrl } = props;
+  const routeQueue = route.queueName ? eventQueues.get(route.queueName) : undefined;
+  const access = routeAccess(stack, route, props, idxConfig);
+
+  const lambdaConstruct = new LambdaApiConstruct(stack, route.name, {
+    functionName: `${route.name}Lambda`,
+    sourcePath: `${route.name}Lambda`,
+    kmsKey: props.kmsKey,
+    dbKmsKey: props.dbKmsKey,
+    dynamoDBtable: props.dataTable,
+    identityDbTable: props.identityTable,
+    identityDbActions: route.identityTableActions ?? ['dynamodb:GetItem'],
+    dynamoDbActions: route.dynamoDbActions ?? ['dynamodb:GetItem'],
+    api: props.api,
+    disableRoute: route.disableRoute ?? false,
+    httpMethod: route.method,
+    routePath: route.path,
+    environmentVariables: {
+      STACK: ContextHelper.get(stack, 'prefix'),
+      SERVICE_NAME: route.name,
+      POWERTOOLS_SERVICE_NAME: route.name,
+      IDX_ALLOWED: String(props.udpIdentifiersDeployed),
+      DYNAMODB_ENDPOINT: dynamoDbEndpointUrl,
+      ...access.environmentVariables,
+    },
+    // IDX registers its consumers by role ARN, so their roles need fixed names.
+    roleName: route.idxConsumer
+      ? ContextHelper.resourceName(stack, `${route.name}-lambda`)
+      : undefined,
+    additionalPolicyStatements: access.policyStatements,
+    sqsQueueUrl: routeQueue?.queueUrl,
+    sqsQueueArn: routeQueue?.queueArn,
+    vpc: props.vpc,
+    securityGroups: [lambdaSecurityGroup, ...access.securityGroups],
+    cachingEnabled: props.cachingEnabled,
+    logRetentionDays: getLogRetentionPeriod(ContextHelper.get(stack, 'environment')),
+    codeSigningConfig: props.codeSigningConfig,
+  });
+
+  if (!route.disableRoute) {
+    Tags.of(lambdaConstruct.function).add('Monitor', 'true');
+  }
+
+  // Retain export while downstream stacks remove their imports.
+  stack.exportValue(lambdaConstruct.function.functionName);
+
+  return lambdaConstruct;
+}
+
+/** Empty unless the route is an IDX consumer. */
+function routeAccess(
+  stack: Stack,
+  route: RouteConfig,
+  { appConfig, vpc, udpIdentifiersDeployed }: RouteLambdasProps,
+  idxConfig: IdxConnectionConfig | undefined,
+): RouteAccess {
+  if (!route.idxConsumer) {
+    return {
+      environmentVariables: {},
+      policyStatements: [],
+      securityGroups: [],
+    };
+  }
+
+  const idxAccess = idxConsumerAccess(stack, appConfig, route.name, idxConfig);
+
+  // createUser's IDX path keeps udpIds in the udp_identifiers DSQL cluster.
+  if (route.name !== 'createUser' || !idxConfig || !udpIdentifiersDeployed) {
+    return { ...idxAccess, securityGroups: [] };
+  }
+
+  const identifiersAccess = udpIdentifiersAccess(stack, vpc);
+  return {
+    environmentVariables: {
+      ...idxAccess.environmentVariables,
+      ...identifiersAccess.environmentVariables,
+    },
+    policyStatements: [...idxAccess.policyStatements, ...identifiersAccess.policyStatements],
+    securityGroups: [identifiersAccess.securityGroup],
+  };
 }

@@ -66,12 +66,7 @@ export class VpcStack extends Stack {
 
     this.publishSharedParameters();
 
-    // Temporary migration safeguard: the currently deployed prod-sar stack
-    // still imports this CDK-generated VPC ID export.
-    // Remove once prod-sar has been updated and no longer imports it.
-    if (ContextHelper.get(this, 'isProd')) {
-      this.exportValue(this.vpc.vpcId);
-    }
+    this.retainExports(vpcConstuct.dynamoDbEndpoint);
 
     new CfnOutput(this, 'LambdaSigningProfileName', {
       value: this.lambdaSigningProfile.signingProfileName,
@@ -133,6 +128,27 @@ export class VpcStack extends Stack {
       dynamoDbEndpointUrl: this.dynamoDbEndpointUrl,
       codeSigningConfigArn: codeSigningConfig.codeSigningConfigArn,
     });
+  }
+
+  /**
+   * Exports the deployed stacks imported before they looked these up in SSM.
+   * CloudFormation can't delete an export until its last importer has been
+   * redeployed. Remove once `aws cloudformation list-imports` shows none in
+   * any environment.
+   */
+  private retainExports(dynamoDbEndpoint: ec2.InterfaceVpcEndpoint): void {
+    for (const value of [
+      this.vpc.vpcId,
+      this.vpc.vpcCidrBlock,
+      ...this.vpc.isolatedSubnets.map((subnet) => subnet.subnetId),
+      this.lambdaSecurityGroup.securityGroupId,
+      this.codeBuildSecurityGroup.securityGroupId,
+      this.executeApiEndpointId,
+      this.lambdaSigningProfile.signingProfileVersionArn,
+    ]) {
+      this.exportValue(value);
+    }
+    this.exportStringListValue(dynamoDbEndpoint.vpcEndpointDnsEntries);
   }
 
   /**

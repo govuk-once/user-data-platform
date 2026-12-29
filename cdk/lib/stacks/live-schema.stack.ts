@@ -1,9 +1,8 @@
 import type { StackProps } from 'aws-cdk-lib';
 import { CfnOutput, Duration, Stack, Tags } from 'aws-cdk-lib';
 import { CfnCluster } from 'aws-cdk-lib/aws-dsql';
-import type { CodeSigningConfig, IFunction } from 'aws-cdk-lib/aws-lambda';
+import type { ICodeSigningConfig, IFunction } from 'aws-cdk-lib/aws-lambda';
 import { FilterCriteria, FilterRule, StartingPosition } from 'aws-cdk-lib/aws-lambda';
-import type * as signer from 'aws-cdk-lib/aws-signer';
 import type { IQueue } from 'aws-cdk-lib/aws-sqs';
 import { Queue, QueueEncryption } from 'aws-cdk-lib/aws-sqs';
 import type { Construct } from 'constructs';
@@ -28,11 +27,11 @@ import {
   createDsqlVpcEndpoint,
   dsqlPrivateLinkHostname,
 } from '../utils/dsql.utils.js';
-import { createCodeSigningConfig, lambdaServiceEnvironment } from '../utils/lambda.utils.js';
+import { importCodeSigningConfig } from '../utils/import-shared-resources.js';
+import { lambdaServiceEnvironment } from '../utils/lambda.utils.js';
 
 export interface LiveSchemaStackProps extends StackProps {
   createDsqlVpcEndpoint?: boolean;
-  signingProfile: signer.SigningProfile;
 }
 
 export type CommonProps = {
@@ -41,7 +40,7 @@ export type CommonProps = {
   vpcSubnets: SubnetSelection;
   securityGroups: SecurityGroup[];
   logRetentionDays: RetentionDays;
-  codeSigningConfig: CodeSigningConfig;
+  codeSigningConfig: ICodeSigningConfig;
 };
 
 export class LiveSchemaStack extends Stack {
@@ -60,7 +59,6 @@ export class LiveSchemaStack extends Stack {
     const {
       // Shared environments only: one private-DNS endpoint per DSQL service per VPC.
       createDsqlVpcEndpoint: withVpcEndpoint = !ContextHelper.get(this, 'developerId'),
-      signingProfile,
     } = props;
 
     const params = SharedResources.mainStackParameters(this);
@@ -107,7 +105,7 @@ export class LiveSchemaStack extends Stack {
         })
       : undefined;
 
-    const codeSigningConfig = createCodeSigningConfig(this, signingProfile);
+    const codeSigningConfig = importCodeSigningConfig(this);
 
     this.commonLambdaProps = {
       kmsKey,

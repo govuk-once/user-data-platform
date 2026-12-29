@@ -1,60 +1,54 @@
 {
   "Description": "DVLA pilot purge stack ",
-  "Resources": {
-    "CodeSigningConfigD8D41C10": {
-      "Type": "AWS::Lambda::CodeSigningConfig",
-      "Properties": {
-        "AllowedPublishers": {
-          "SigningProfileVersionArns": [
-            {
-              "Fn::ImportValue": "dev-vpc:ExportsOutputFnGetAttLambdaSigningProfile1260BAC2ProfileVersionArnA36D052C"
-            }
-          ]
-        },
-        "CodeSigningPolicies": {
-          "UntrustedArtifactOnDeployment": "Enforce"
-        },
-        "Tags": [
-          {
-            "Key": "BillingProject",
-            "Value": "udp"
-          },
-          {
-            "Key": "Component",
-            "Value": "user-data-platform"
-          },
-          {
-            "Key": "Environment",
-            "Value": "development"
-          },
-          {
-            "Key": "Owner",
-            "Value": "udp"
-          },
-          {
-            "Key": "Product",
-            "Value": "udp"
-          },
-          {
-            "Key": "RepositoryUrl",
-            "Value": "https://github.com/govuk-once/user-data-platform"
-          },
-          {
-            "Key": "Service",
-            "Value": "udp"
-          },
-          {
-            "Key": "Source",
-            "Value": "udp"
-          }
-        ]
-      }
+  "Parameters": {
+    "SsmParameterValueudpdevnetworkvpcidC96584B6F00A464EAD1953AFF4B05118Parameter": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/udp/dev/network/vpc-id"
     },
+    "SsmParameterValueudpdevnetworkvpccidrC96584B6F00A464EAD1953AFF4B05118Parameter": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/udp/dev/network/vpc-cidr"
+    },
+    "SsmParameterValueudpdevnetworkavailabilityzonesC96584B6F00A464EAD1953AFF4B05118Parameter": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/udp/dev/network/availability-zones"
+    },
+    "SsmParameterValueudpdevnetworkisolatedsubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/udp/dev/network/isolated-subnet-ids"
+    },
+    "SsmParameterValueudpdevnetworklambdasecuritygroupidC96584B6F00A464EAD1953AFF4B05118Parameter": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/udp/dev/network/lambda-security-group-id"
+    },
+    "SsmParameterValueudpdevnetworkdynamodbendpointurlC96584B6F00A464EAD1953AFF4B05118Parameter": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/udp/dev/network/dynamodb-endpoint-url"
+    },
+    "SsmParameterValueudpdevmainkmskeyarnC96584B6F00A464EAD1953AFF4B05118Parameter": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/udp/dev/main/kms-key-arn"
+    },
+    "SsmParameterValueudpdevmaindbkmskeyarnC96584B6F00A464EAD1953AFF4B05118Parameter": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/udp/dev/main/db-kms-key-arn"
+    },
+    "SsmParameterValueudpdevnetworkcodesigningconfigarnC96584B6F00A464EAD1953AFF4B05118Parameter": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/udp/dev/network/code-signing-config-arn"
+    },
+    "BootstrapVersion": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/cdk-bootstrap/hnb659fds/version",
+      "Description": "Version of the CDK Bootstrap resources in this environment, automatically retrieved from SSM Parameter Store. [cdk:skip]"
+    }
+  },
+  "Resources": {
     "dvlaPilotPurgeLogGroupDEFA4E5C": {
       "Type": "AWS::Logs::LogGroup",
       "Properties": {
         "KmsKeyId": {
-          "Fn::ImportValue": "dev-main:ExportsOutputFnGetAttKmsKeyF138A6A4Arn471BA330"
+          "Ref": "SsmParameterValueudpdevmainkmskeyarnC96584B6F00A464EAD1953AFF4B05118Parameter"
         },
         "LogGroupName": "/aws/lambda/dvla-pilot-purge-dev",
         "RetentionInDays": 30,
@@ -217,20 +211,8 @@
               ],
               "Effect": "Allow",
               "Resource": [
-                {
-                  "Fn::ImportValue": "dev-main:ExportsOutputFnGetAttIdentityDynamoDbTableE10ABB0EArnBFE6D151"
-                },
-                {
-                  "Fn::Join": [
-                    "",
-                    [
-                      {
-                        "Fn::ImportValue": "dev-main:ExportsOutputFnGetAttIdentityDynamoDbTableE10ABB0EArnBFE6D151"
-                      },
-                      "/index/*"
-                    ]
-                  ]
-                }
+                "arn:aws:dynamodb:eu-west-2:123456789012:table/udp-identity-dev",
+                "arn:aws:dynamodb:eu-west-2:123456789012:table/udp-identity-dev/index/*"
               ]
             },
             {
@@ -243,10 +225,10 @@
               "Effect": "Allow",
               "Resource": [
                 {
-                  "Fn::ImportValue": "dev-main:ExportsOutputFnGetAttKmsKeyF138A6A4Arn471BA330"
+                  "Ref": "SsmParameterValueudpdevmaindbkmskeyarnC96584B6F00A464EAD1953AFF4B05118Parameter"
                 },
                 {
-                  "Fn::ImportValue": "dev-main:ExportsOutputFnGetAttdbKmsKeyB4517D84ArnE9A3BE50"
+                  "Ref": "SsmParameterValueudpdevmainkmskeyarnC96584B6F00A464EAD1953AFF4B05118Parameter"
                 }
               ]
             },
@@ -287,10 +269,7 @@
           "S3Key": "<asset-hash>.zip"
         },
         "CodeSigningConfigArn": {
-          "Fn::GetAtt": [
-            "CodeSigningConfigD8D41C10",
-            "CodeSigningConfigArn"
-          ]
+          "Ref": "SsmParameterValueudpdevnetworkcodesigningconfigarnC96584B6F00A464EAD1953AFF4B05118Parameter"
         },
         "Environment": {
           "Variables": {
@@ -299,48 +278,38 @@
             "SERVICE_NAME": "dvlaPilotPurge",
             "PURGE_KEY_SECRET_NAME": "/identity/dvla/pilot/purge-key",
             "DYNAMODB_ENDPOINT": {
-              "Fn::Join": [
-                "",
-                [
-                  "https://",
-                  {
-                    "Fn::Select": [
-                      1,
-                      {
-                        "Fn::Split": [
-                          ":",
-                          {
-                            "Fn::Select": [
-                              0,
-                              {
-                                "Fn::Split": [
-                                  "||",
-                                  {
-                                    "Fn::ImportValue": "dev-vpc:ExportsOutputFnGetAttvpcdynamoDbEndpoint75F81D83DnsEntries4327D211"
-                                  }
-                                ]
-                              }
-                            ]
-                          }
-                        ]
-                      }
-                    ]
-                  }
-                ]
-              ]
+              "Ref": "SsmParameterValueudpdevnetworkdynamodbendpointurlC96584B6F00A464EAD1953AFF4B05118Parameter"
             },
-            "IDENTITY_TABLE_NAME": {
-              "Fn::ImportValue": "dev-main:ExportsOutputRefIdentityDynamoDbTableE10ABB0E1BDB2896"
-            },
+            "IDENTITY_TABLE_NAME": "udp-identity-dev",
             "KMS_KEY_ID": {
-              "Fn::ImportValue": "dev-main:ExportsOutputRefdbKmsKeyB4517D843820528D"
+              "Fn::Select": [
+                1,
+                {
+                  "Fn::Split": [
+                    "/",
+                    {
+                      "Fn::Select": [
+                        5,
+                        {
+                          "Fn::Split": [
+                            ":",
+                            {
+                              "Ref": "SsmParameterValueudpdevmaindbkmskeyarnC96584B6F00A464EAD1953AFF4B05118Parameter"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
             }
           }
         },
         "FunctionName": "dvla-pilot-purge-dev",
         "Handler": "index.handler",
         "KmsKeyArn": {
-          "Fn::ImportValue": "dev-main:ExportsOutputFnGetAttKmsKeyF138A6A4Arn471BA330"
+          "Ref": "SsmParameterValueudpdevmainkmskeyarnC96584B6F00A464EAD1953AFF4B05118Parameter"
         },
         "LoggingConfig": {
           "LogGroup": {
@@ -409,15 +378,35 @@
         "VpcConfig": {
           "SecurityGroupIds": [
             {
-              "Fn::ImportValue": "dev-vpc:ExportsOutputFnGetAttvpclambdaSgA8CCB420GroupId7059A72D"
+              "Ref": "SsmParameterValueudpdevnetworklambdasecuritygroupidC96584B6F00A464EAD1953AFF4B05118Parameter"
             }
           ],
           "SubnetIds": [
             {
-              "Fn::ImportValue": "dev-vpc:ExportsOutputRefvpcprivateSubnet1SubnetC9CE8AA05BB99590"
+              "Fn::Select": [
+                0,
+                {
+                  "Fn::Split": [
+                    ",",
+                    {
+                      "Ref": "SsmParameterValueudpdevnetworkisolatedsubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+                    }
+                  ]
+                }
+              ]
             },
             {
-              "Fn::ImportValue": "dev-vpc:ExportsOutputRefvpcprivateSubnet2Subnet6F5347409E7B7216"
+              "Fn::Select": [
+                1,
+                {
+                  "Fn::Split": [
+                    ",",
+                    {
+                      "Ref": "SsmParameterValueudpdevnetworkisolatedsubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -436,13 +425,6 @@
           ]
         }
       }
-    }
-  },
-  "Parameters": {
-    "BootstrapVersion": {
-      "Type": "AWS::SSM::Parameter::Value<String>",
-      "Default": "/cdk-bootstrap/hnb659fds/version",
-      "Description": "Version of the CDK Bootstrap resources in this environment, automatically retrieved from SSM Parameter Store. [cdk:skip]"
     }
   },
   "Rules": {

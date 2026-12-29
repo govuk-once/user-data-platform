@@ -1,7 +1,6 @@
 import type { StackProps } from 'aws-cdk-lib';
 import { Duration, Stack } from 'aws-cdk-lib';
 import type * as lambda from 'aws-cdk-lib/aws-lambda';
-import type * as signer from 'aws-cdk-lib/aws-signer';
 import type { Construct } from 'constructs';
 import { StringParameter } from 'aws-cdk-lib/aws-ssm';
 import { Key } from 'aws-cdk-lib/aws-kms';
@@ -12,20 +11,15 @@ import { getLogRetentionPeriod } from '../constants/environment.js';
 import { LambdaApiConstruct } from '../constructs/lambda-construct.js';
 import { SharedResources } from '../utils/shared-resources.js';
 import { ContextHelper } from '../utils/context-helper.js';
-import { createCodeSigningConfig, lambdaServiceEnvironment } from '../utils/lambda.utils.js';
-
-export interface MetricsStackProps extends StackProps {
-  signingProfile: signer.SigningProfile;
-}
+import { importCodeSigningConfig } from '../utils/import-shared-resources.js';
+import { lambdaServiceEnvironment } from '../utils/lambda.utils.js';
 
 export class MetricsStack extends Stack {
   public readonly pipelineMetricsLambda: lambda.IFunction;
 
-  constructor(scope: Construct, id: string, props: MetricsStackProps) {
+  constructor(scope: Construct, id: string, props: StackProps) {
     super(scope, id, props);
     const environment = ContextHelper.get(this, 'environment');
-
-    const { signingProfile } = props;
 
     const params = SharedResources.mainStackParameters(this);
     const resolve = (name: string) => StringParameter.valueForStringParameter(this, name);
@@ -52,7 +46,7 @@ export class MetricsStack extends Stack {
       securityGroupName: ContextHelper.resourceName(this, 'metrics-lambda-sg'),
     });
 
-    const codeSigningConfig = createCodeSigningConfig(this, signingProfile);
+    const codeSigningConfig = importCodeSigningConfig(this);
 
     const metricsConstruct = new LambdaApiConstruct(this, 'Metrics', {
       functionName: 'pipelineMetricsLambda',

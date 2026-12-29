@@ -1,34 +1,31 @@
 import type { Construct } from 'constructs';
-import { Stack, type StackProps, Tags } from 'aws-cdk-lib';
-import type { Table } from 'aws-cdk-lib/aws-dynamodb';
-import type { ISecurityGroup, IVpc } from 'aws-cdk-lib/aws-ec2';
-import type { IKey } from 'aws-cdk-lib/aws-kms';
+import type { StackProps } from 'aws-cdk-lib';
+import { Stack, Tags } from 'aws-cdk-lib';
 import { Queue, QueueEncryption } from 'aws-cdk-lib/aws-sqs';
 import { SqsEventSource } from 'aws-cdk-lib/aws-lambda-event-sources';
 import type { Function } from 'aws-cdk-lib/aws-lambda';
-import { type Bucket, EventType } from 'aws-cdk-lib/aws-s3';
+import type { Bucket } from 'aws-cdk-lib/aws-s3';
+import { EventType } from 'aws-cdk-lib/aws-s3';
 import { LambdaDestination } from 'aws-cdk-lib/aws-s3-notifications';
 import { ContextHelper } from '../utils/context-helper.js';
-import { createCodeSigningConfig } from '../utils/lambda.utils.js';
+import {
+  consumeMainQueue,
+  importCodeSigningConfig,
+  importDataTable,
+  importIdentityTable,
+  importMainKeys,
+  importSharedNetwork,
+  lookup,
+} from '../utils/import-shared-resources.js';
+import { SharedResources } from '../utils/shared-resources.js';
 
-import type * as signer from 'aws-cdk-lib/aws-signer';
 import { LambdaApiConstruct } from '../constructs/lambda-construct.js';
 import { S3Construct } from '../constructs/s3-construct.js';
 import { getLogRetentionPeriod } from '../constants/environment.js';
 import { GovUKTag } from '@govuk-connect/tag';
 
 export interface SarStackProps extends StackProps {
-  table: Table;
-  identityTable: Table;
-  kmsKey: IKey;
-  dbKmsKey: IKey;
-  dsarQueue?: Queue;
-  sarQueue?: Queue;
-  vpc?: IVpc;
-  lambdaSecurityGroups?: ISecurityGroup;
   deploymentRoleArn?: string;
-  dynamoDbEndpointUrl?: string;
-  signingProfile: signer.SigningProfile;
 }
 
 export class SarStack extends Stack {
@@ -39,23 +36,19 @@ export class SarStack extends Stack {
     super(scope, id, props);
     const environment = ContextHelper.get(this, 'environment');
 
-    const {
-      table,
-      identityTable,
-      kmsKey,
-      dbKmsKey,
-      dsarQueue,
-      sarQueue,
-      vpc,
-      lambdaSecurityGroups,
-      deploymentRoleArn,
-      dynamoDbEndpointUrl,
-      signingProfile,
-    } = props;
+    const { deploymentRoleArn } = props;
+
+    const { vpc, lambdaSecurityGroup, dynamoDbEndpointUrl } = importSharedNetwork(this);
+    const { kmsKey, dbKmsKey } = importMainKeys(this);
+    const table = importDataTable(this);
+    const identityTable = importIdentityTable(this);
+    const mainParameters = SharedResources.mainStackParameters(this);
+    // MainStack only has the event queues where the SAR / DSAR routes are deployed.
+    const hasEventQueues = !ContextHelper.get(this, 'isStageOrProd');
 
     const sarName = ContextHelper.resourceName(this, 'sar');
 
-    const codeSigningConfig = createCodeSigningConfig(this, signingProfile);
+    const codeSigningConfig = importCodeSigningConfig(this);
 
     // Props every SAR / DSAR Lambda shares.
     const lambdaDefaults = {
@@ -63,7 +56,7 @@ export class SarStack extends Stack {
       dbKmsKey,
       dynamoDBtable: table,
       vpc,
-      securityGroups: lambdaSecurityGroups ? [lambdaSecurityGroups] : [],
+      securityGroups: [lambdaSecurityGroup],
       logRetentionDays: getLogRetentionPeriod(environment),
       codeSigningConfig,
     };
@@ -71,7 +64,7 @@ export class SarStack extends Stack {
       STACK: ContextHelper.get(this, 'prefix'),
       SERVICE_NAME: serviceName,
       ...extra,
-      ...(dynamoDbEndpointUrl ? { DYNAMODB_ENDPOINT: dynamoDbEndpointUrl } : {}),
+      DYNAMODB_ENDPOINT: dynamoDbEndpointUrl,
     });
 
     const dsarDeleteDLQueue = new Queue(this, 'dsarDeleteDLQueue', {
@@ -114,8 +107,13 @@ export class SarStack extends Stack {
       .PII.TRUE()
       .Exposure.INTERNAL();
 
-    if (dsarQueue) {
-      dsarRequestLambda.function.addEventSource(new SqsEventSource(dsarQueue, { batchSize: 1 }));
+    if (hasEventQueues) {
+      consumeMainQueue(dsarRequestLambda.function, 'dsarQueue', {
+        stack: this,
+        queueArn: lookup(this, mainParameters.dsarQueueArn),
+        kmsKey,
+        batchSize: 1,
+      });
     }
 
     this.lambdas.push(dsarRequestLambda.function);
@@ -137,7 +135,7 @@ export class SarStack extends Stack {
       .PII.TRUE()
       .Exposure.INTERNAL();
 
-    if (dsarQueue) {
+    if (hasEventQueues) {
       dsarDeleteLambda.function.addEventSource(
         new SqsEventSource(dsarDeleteQueue, { batchSize: 1 }),
       );
@@ -157,7 +155,7 @@ export class SarStack extends Stack {
     const sarBucketConstruct = new S3Construct(this, 'sarBucket', {
       bucketName: 'govuk-udpsar-bucket',
       kmsKey,
-      vpcId: vpc?.vpcId,
+      vpcId: vpc.vpcId,
       deploymentRoleArn,
     });
     this.sarBucket = sarBucketConstruct.bucket;
@@ -192,8 +190,13 @@ export class SarStack extends Stack {
       .PII.TRUE()
       .Exposure.INTERNAL();
 
-    if (sarQueue) {
-      createSarFileLambda.function.addEventSource(new SqsEventSource(sarQueue, { batchSize: 1 }));
+    if (hasEventQueues) {
+      consumeMainQueue(createSarFileLambda.function, 'sarQueue', {
+        stack: this,
+        queueArn: lookup(this, mainParameters.sarQueueArn),
+        kmsKey,
+        batchSize: 1,
+      });
     }
 
     // Grant S3 write permissions to the lambda

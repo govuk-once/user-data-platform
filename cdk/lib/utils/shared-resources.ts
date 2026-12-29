@@ -1,3 +1,4 @@
+import type { Stack } from 'aws-cdk-lib';
 import type { Construct } from 'constructs';
 import { ContextHelper } from './context-helper.js';
 
@@ -91,6 +92,15 @@ export const SharedResources = {
   /** KMS alias of the key that encrypts the shared /<long-name>/udp-param secrets. */
   paramsSecretsKeyAlias: (scope: Construct) =>
     `alias/udp-params-secrets-encryption-key-${ContextHelper.get(scope, 'longName')}`,
+
+  // Physical names, so stacks can find each other's resources without a parameter.
+  dataTableName: (scope: Construct) => ContextHelper.resourceName(scope, 'udp-data'),
+  identityTableName: (scope: Construct) => ContextHelper.resourceName(scope, 'udp-identity'),
+  /** Alias of MainStack's main key. */
+  mainKeyAlias: (scope: Construct) => ContextHelper.resourceName(scope, 'encryption'),
+  /** Holds the source zips the e2e and perf CodeBuild projects run. */
+  e2eSourceBucketName: (stack: Stack) =>
+    `${ContextHelper.get(stack, 'prefix')}-e2e-source-${stack.account}`,
 
   /** Name of the createUser Lambda's execution role (fixed, for IAM mappings). */
   createUserRoleName: (scope: Construct) => ContextHelper.resourceName(scope, 'createUser-lambda'),

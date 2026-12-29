@@ -3794,6 +3794,98 @@
         "Ref": "vpcExcecuteApiEndpointB5CFDABA"
       }
     },
+    "ExportsOutputRefvpc4346410E5D3AE3EA": {
+      "Value": {
+        "Ref": "vpc4346410E"
+      },
+      "Export": {
+        "Name": "dev-vpc:ExportsOutputRefvpc4346410E5D3AE3EA"
+      }
+    },
+    "ExportsOutputFnGetAttvpc4346410ECidrBlock9D95223A": {
+      "Value": {
+        "Fn::GetAtt": [
+          "vpc4346410E",
+          "CidrBlock"
+        ]
+      },
+      "Export": {
+        "Name": "dev-vpc:ExportsOutputFnGetAttvpc4346410ECidrBlock9D95223A"
+      }
+    },
+    "ExportsOutputRefvpcprivateSubnet1SubnetC9CE8AA05BB99590": {
+      "Value": {
+        "Ref": "vpcprivateSubnet1SubnetC9CE8AA0"
+      },
+      "Export": {
+        "Name": "dev-vpc:ExportsOutputRefvpcprivateSubnet1SubnetC9CE8AA05BB99590"
+      }
+    },
+    "ExportsOutputRefvpcprivateSubnet2Subnet6F5347409E7B7216": {
+      "Value": {
+        "Ref": "vpcprivateSubnet2Subnet6F534740"
+      },
+      "Export": {
+        "Name": "dev-vpc:ExportsOutputRefvpcprivateSubnet2Subnet6F5347409E7B7216"
+      }
+    },
+    "ExportsOutputFnGetAttvpclambdaSgA8CCB420GroupId7059A72D": {
+      "Value": {
+        "Fn::GetAtt": [
+          "vpclambdaSgA8CCB420",
+          "GroupId"
+        ]
+      },
+      "Export": {
+        "Name": "dev-vpc:ExportsOutputFnGetAttvpclambdaSgA8CCB420GroupId7059A72D"
+      }
+    },
+    "ExportsOutputFnGetAttvpcCodeBuildSGBD911DD1GroupIdFEF92BE4": {
+      "Value": {
+        "Fn::GetAtt": [
+          "vpcCodeBuildSGBD911DD1",
+          "GroupId"
+        ]
+      },
+      "Export": {
+        "Name": "dev-vpc:ExportsOutputFnGetAttvpcCodeBuildSGBD911DD1GroupIdFEF92BE4"
+      }
+    },
+    "ExportsOutputRefvpcExcecuteApiEndpointB5CFDABA91C4EF52": {
+      "Value": {
+        "Ref": "vpcExcecuteApiEndpointB5CFDABA"
+      },
+      "Export": {
+        "Name": "dev-vpc:ExportsOutputRefvpcExcecuteApiEndpointB5CFDABA91C4EF52"
+      }
+    },
+    "ExportsOutputFnGetAttLambdaSigningProfile1260BAC2ProfileVersionArnA36D052C": {
+      "Value": {
+        "Fn::GetAtt": [
+          "LambdaSigningProfile1260BAC2",
+          "ProfileVersionArn"
+        ]
+      },
+      "Export": {
+        "Name": "dev-vpc:ExportsOutputFnGetAttLambdaSigningProfile1260BAC2ProfileVersionArnA36D052C"
+      }
+    },
+    "ExportsOutputFnGetAttvpcdynamoDbEndpoint75F81D83DnsEntries4327D211": {
+      "Value": {
+        "Fn::Join": [
+          "||",
+          {
+            "Fn::GetAtt": [
+              "vpcdynamoDbEndpoint75F81D83",
+              "DnsEntries"
+            ]
+          }
+        ]
+      },
+      "Export": {
+        "Name": "dev-vpc:ExportsOutputFnGetAttvpcdynamoDbEndpoint75F81D83DnsEntries4327D211"
+      }
+    },
     "LambdaSigningProfileName": {
       "Description": "AWS Signer profile name used to sign Lambda deployment packages",
       "Value": {
@@ -3864,87 +3956,6 @@
       },
       "Export": {
         "Name": "dev-vpc-PrivateSubnet1Id"
-      }
-    },
-    "ExportsOutputFnGetAttLambdaSigningProfile1260BAC2ProfileVersionArnA36D052C": {
-      "Value": {
-        "Fn::GetAtt": [
-          "LambdaSigningProfile1260BAC2",
-          "ProfileVersionArn"
-        ]
-      },
-      "Export": {
-        "Name": "dev-vpc:ExportsOutputFnGetAttLambdaSigningProfile1260BAC2ProfileVersionArnA36D052C"
-      }
-    },
-    "ExportsOutputRefvpcExcecuteApiEndpointB5CFDABA91C4EF52": {
-      "Value": {
-        "Ref": "vpcExcecuteApiEndpointB5CFDABA"
-      },
-      "Export": {
-        "Name": "dev-vpc:ExportsOutputRefvpcExcecuteApiEndpointB5CFDABA91C4EF52"
-      }
-    },
-    "ExportsOutputFnGetAttvpcdynamoDbEndpoint75F81D83DnsEntries4327D211": {
-      "Value": {
-        "Fn::Join": [
-          "||",
-          {
-            "Fn::GetAtt": [
-              "vpcdynamoDbEndpoint75F81D83",
-              "DnsEntries"
-            ]
-          }
-        ]
-      },
-      "Export": {
-        "Name": "dev-vpc:ExportsOutputFnGetAttvpcdynamoDbEndpoint75F81D83DnsEntries4327D211"
-      }
-    },
-    "ExportsOutputRefvpcprivateSubnet1SubnetC9CE8AA05BB99590": {
-      "Value": {
-        "Ref": "vpcprivateSubnet1SubnetC9CE8AA0"
-      },
-      "Export": {
-        "Name": "dev-vpc:ExportsOutputRefvpcprivateSubnet1SubnetC9CE8AA05BB99590"
-      }
-    },
-    "ExportsOutputRefvpcprivateSubnet2Subnet6F5347409E7B7216": {
-      "Value": {
-        "Ref": "vpcprivateSubnet2Subnet6F534740"
-      },
-      "Export": {
-        "Name": "dev-vpc:ExportsOutputRefvpcprivateSubnet2Subnet6F5347409E7B7216"
-      }
-    },
-    "ExportsOutputFnGetAttvpclambdaSgA8CCB420GroupId7059A72D": {
-      "Value": {
-        "Fn::GetAtt": [
-          "vpclambdaSgA8CCB420",
-          "GroupId"
-        ]
-      },
-      "Export": {
-        "Name": "dev-vpc:ExportsOutputFnGetAttvpclambdaSgA8CCB420GroupId7059A72D"
-      }
-    },
-    "ExportsOutputRefvpc4346410E5D3AE3EA": {
-      "Value": {
-        "Ref": "vpc4346410E"
-      },
-      "Export": {
-        "Name": "dev-vpc:ExportsOutputRefvpc4346410E5D3AE3EA"
-      }
-    },
-    "ExportsOutputFnGetAttvpcCodeBuildSGBD911DD1GroupIdFEF92BE4": {
-      "Value": {
-        "Fn::GetAtt": [
-          "vpcCodeBuildSGBD911DD1",
-          "GroupId"
-        ]
-      },
-      "Export": {
-        "Name": "dev-vpc:ExportsOutputFnGetAttvpcCodeBuildSGBD911DD1GroupIdFEF92BE4"
       }
     }
   },

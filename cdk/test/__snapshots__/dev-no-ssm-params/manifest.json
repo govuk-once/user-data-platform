@@ -23,44 +23,38 @@
     },
     "dev-sar": {
       "dependencies": [
-        "dev-main",
-        "dev-vpc"
+        "dev-main"
       ],
       "terminationProtection": false
     },
     "dev-dvla-pilot": {
       "dependencies": [
-        "dev-main",
-        "dev-vpc"
+        "dev-main"
       ],
       "terminationProtection": false
     },
     "dev-live-schema": {
       "dependencies": [
-        "dev-main",
-        "dev-vpc"
+        "dev-main"
       ],
       "terminationProtection": false
     },
     "dev-e2e": {
       "dependencies": [
-        "dev-main",
-        "dev-vpc"
+        "dev-main"
       ],
       "terminationProtection": false
     },
     "dev-perf": {
       "dependencies": [
         "dev-e2e",
-        "dev-main",
-        "dev-vpc"
+        "dev-main"
       ],
       "terminationProtection": false
     },
     "dev-metrics": {
       "dependencies": [
-        "dev-main",
-        "dev-vpc"
+        "dev-main"
       ],
       "terminationProtection": false
     },

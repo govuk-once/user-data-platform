@@ -1,60 +1,54 @@
 {
   "Description": "DSAR procession stack ",
-  "Resources": {
-    "CodeSigningConfigD8D41C10": {
-      "Type": "AWS::Lambda::CodeSigningConfig",
-      "Properties": {
-        "AllowedPublishers": {
-          "SigningProfileVersionArns": [
-            {
-              "Fn::ImportValue": "prod-vpc:ExportsOutputFnGetAttLambdaSigningProfile1260BAC2ProfileVersionArnA36D052C"
-            }
-          ]
-        },
-        "CodeSigningPolicies": {
-          "UntrustedArtifactOnDeployment": "Enforce"
-        },
-        "Tags": [
-          {
-            "Key": "BillingProject",
-            "Value": "udp"
-          },
-          {
-            "Key": "Component",
-            "Value": "user-data-platform"
-          },
-          {
-            "Key": "Environment",
-            "Value": "production"
-          },
-          {
-            "Key": "Owner",
-            "Value": "udp"
-          },
-          {
-            "Key": "Product",
-            "Value": "udp"
-          },
-          {
-            "Key": "RepositoryUrl",
-            "Value": "https://github.com/govuk-once/user-data-platform"
-          },
-          {
-            "Key": "Service",
-            "Value": "udp"
-          },
-          {
-            "Key": "Source",
-            "Value": "udp"
-          }
-        ]
-      }
+  "Parameters": {
+    "SsmParameterValueudpprodnetworkvpcidC96584B6F00A464EAD1953AFF4B05118Parameter": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/udp/prod/network/vpc-id"
     },
+    "SsmParameterValueudpprodnetworkvpccidrC96584B6F00A464EAD1953AFF4B05118Parameter": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/udp/prod/network/vpc-cidr"
+    },
+    "SsmParameterValueudpprodnetworkavailabilityzonesC96584B6F00A464EAD1953AFF4B05118Parameter": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/udp/prod/network/availability-zones"
+    },
+    "SsmParameterValueudpprodnetworkisolatedsubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/udp/prod/network/isolated-subnet-ids"
+    },
+    "SsmParameterValueudpprodnetworklambdasecuritygroupidC96584B6F00A464EAD1953AFF4B05118Parameter": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/udp/prod/network/lambda-security-group-id"
+    },
+    "SsmParameterValueudpprodnetworkdynamodbendpointurlC96584B6F00A464EAD1953AFF4B05118Parameter": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/udp/prod/network/dynamodb-endpoint-url"
+    },
+    "SsmParameterValueudpprodmainkmskeyarnC96584B6F00A464EAD1953AFF4B05118Parameter": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/udp/prod/main/kms-key-arn"
+    },
+    "SsmParameterValueudpprodmaindbkmskeyarnC96584B6F00A464EAD1953AFF4B05118Parameter": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/udp/prod/main/db-kms-key-arn"
+    },
+    "SsmParameterValueudpprodnetworkcodesigningconfigarnC96584B6F00A464EAD1953AFF4B05118Parameter": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/udp/prod/network/code-signing-config-arn"
+    },
+    "BootstrapVersion": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/cdk-bootstrap/hnb659fds/version",
+      "Description": "Version of the CDK Bootstrap resources in this environment, automatically retrieved from SSM Parameter Store. [cdk:skip]"
+    }
+  },
+  "Resources": {
     "dsarDeleteDLQueue590F1516": {
       "Type": "AWS::SQS::Queue",
       "Properties": {
         "KmsMasterKeyId": {
-          "Fn::ImportValue": "prod-main:ExportsOutputFnGetAttKmsKeyF138A6A4Arn471BA330"
+          "Ref": "SsmParameterValueudpprodmainkmskeyarnC96584B6F00A464EAD1953AFF4B05118Parameter"
         },
         "QueueName": "sar-prod-delete-dl-queue",
         "Tags": [
@@ -111,7 +105,7 @@
       "Type": "AWS::SQS::Queue",
       "Properties": {
         "KmsMasterKeyId": {
-          "Fn::ImportValue": "prod-main:ExportsOutputFnGetAttKmsKeyF138A6A4Arn471BA330"
+          "Ref": "SsmParameterValueudpprodmainkmskeyarnC96584B6F00A464EAD1953AFF4B05118Parameter"
         },
         "QueueName": "sar-prod-delete-queue",
         "RedrivePolicy": {
@@ -177,7 +171,7 @@
       "Type": "AWS::Logs::LogGroup",
       "Properties": {
         "KmsKeyId": {
-          "Fn::ImportValue": "prod-main:ExportsOutputFnGetAttKmsKeyF138A6A4Arn471BA330"
+          "Ref": "SsmParameterValueudpprodmainkmskeyarnC96584B6F00A464EAD1953AFF4B05118Parameter"
         },
         "LogGroupName": "/aws/lambda/dsarRequestLambda-prod",
         "RetentionInDays": 365,
@@ -344,34 +338,10 @@
               ],
               "Effect": "Allow",
               "Resource": [
-                {
-                  "Fn::ImportValue": "prod-main:ExportsOutputFnGetAttDynamoDbTable95067AFDArn4F792F22"
-                },
-                {
-                  "Fn::ImportValue": "prod-main:ExportsOutputFnGetAttIdentityDynamoDbTableE10ABB0EArnBFE6D151"
-                },
-                {
-                  "Fn::Join": [
-                    "",
-                    [
-                      {
-                        "Fn::ImportValue": "prod-main:ExportsOutputFnGetAttDynamoDbTable95067AFDArn4F792F22"
-                      },
-                      "/index/*"
-                    ]
-                  ]
-                },
-                {
-                  "Fn::Join": [
-                    "",
-                    [
-                      {
-                        "Fn::ImportValue": "prod-main:ExportsOutputFnGetAttIdentityDynamoDbTableE10ABB0EArnBFE6D151"
-                      },
-                      "/index/*"
-                    ]
-                  ]
-                }
+                "arn:aws:dynamodb:eu-west-2:123456789012:table/udp-data-prod",
+                "arn:aws:dynamodb:eu-west-2:123456789012:table/udp-data-prod/index/*",
+                "arn:aws:dynamodb:eu-west-2:123456789012:table/udp-identity-prod",
+                "arn:aws:dynamodb:eu-west-2:123456789012:table/udp-identity-prod/index/*"
               ]
             },
             {
@@ -394,10 +364,10 @@
               "Effect": "Allow",
               "Resource": [
                 {
-                  "Fn::ImportValue": "prod-main:ExportsOutputFnGetAttKmsKeyF138A6A4Arn471BA330"
+                  "Ref": "SsmParameterValueudpprodmaindbkmskeyarnC96584B6F00A464EAD1953AFF4B05118Parameter"
                 },
                 {
-                  "Fn::ImportValue": "prod-main:ExportsOutputFnGetAttdbKmsKeyB4517D84ArnE9A3BE50"
+                  "Ref": "SsmParameterValueudpprodmainkmskeyarnC96584B6F00A464EAD1953AFF4B05118Parameter"
                 }
               ]
             }
@@ -420,10 +390,7 @@
           "S3Key": "<asset-hash>.zip"
         },
         "CodeSigningConfigArn": {
-          "Fn::GetAtt": [
-            "CodeSigningConfigD8D41C10",
-            "CodeSigningConfigArn"
-          ]
+          "Ref": "SsmParameterValueudpprodnetworkcodesigningconfigarnC96584B6F00A464EAD1953AFF4B05118Parameter"
         },
         "Environment": {
           "Variables": {
@@ -431,44 +398,32 @@
             "STACK": "prod",
             "SERVICE_NAME": "dsarRequest",
             "DYNAMODB_ENDPOINT": {
-              "Fn::Join": [
-                "",
-                [
-                  "https://",
-                  {
-                    "Fn::Select": [
-                      1,
-                      {
-                        "Fn::Split": [
-                          ":",
-                          {
-                            "Fn::Select": [
-                              0,
-                              {
-                                "Fn::Split": [
-                                  "||",
-                                  {
-                                    "Fn::ImportValue": "prod-vpc:ExportsOutputFnGetAttvpcdynamoDbEndpoint75F81D83DnsEntries4327D211"
-                                  }
-                                ]
-                              }
-                            ]
-                          }
-                        ]
-                      }
-                    ]
-                  }
-                ]
-              ]
+              "Ref": "SsmParameterValueudpprodnetworkdynamodbendpointurlC96584B6F00A464EAD1953AFF4B05118Parameter"
             },
-            "TABLE_NAME": {
-              "Fn::ImportValue": "prod-main:ExportsOutputRefDynamoDbTable95067AFD0299079E"
-            },
-            "IDENTITY_TABLE_NAME": {
-              "Fn::ImportValue": "prod-main:ExportsOutputRefIdentityDynamoDbTableE10ABB0E1BDB2896"
-            },
+            "TABLE_NAME": "udp-data-prod",
+            "IDENTITY_TABLE_NAME": "udp-identity-prod",
             "KMS_KEY_ID": {
-              "Fn::ImportValue": "prod-main:ExportsOutputRefdbKmsKeyB4517D843820528D"
+              "Fn::Select": [
+                1,
+                {
+                  "Fn::Split": [
+                    "/",
+                    {
+                      "Fn::Select": [
+                        5,
+                        {
+                          "Fn::Split": [
+                            ":",
+                            {
+                              "Ref": "SsmParameterValueudpprodmaindbkmskeyarnC96584B6F00A464EAD1953AFF4B05118Parameter"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
             },
             "QUEUE_URL": {
               "Ref": "dsarDeleteQueue6B798D13"
@@ -478,7 +433,7 @@
         "FunctionName": "dsarRequestLambda-prod",
         "Handler": "index.handler",
         "KmsKeyArn": {
-          "Fn::ImportValue": "prod-main:ExportsOutputFnGetAttKmsKeyF138A6A4Arn471BA330"
+          "Ref": "SsmParameterValueudpprodmainkmskeyarnC96584B6F00A464EAD1953AFF4B05118Parameter"
         },
         "LoggingConfig": {
           "LogGroup": {
@@ -551,15 +506,35 @@
         "VpcConfig": {
           "SecurityGroupIds": [
             {
-              "Fn::ImportValue": "prod-vpc:ExportsOutputFnGetAttvpclambdaSgA8CCB420GroupId7059A72D"
+              "Ref": "SsmParameterValueudpprodnetworklambdasecuritygroupidC96584B6F00A464EAD1953AFF4B05118Parameter"
             }
           ],
           "SubnetIds": [
             {
-              "Fn::ImportValue": "prod-vpc:ExportsOutputRefvpcprivateSubnet1SubnetC9CE8AA05BB99590"
+              "Fn::Select": [
+                0,
+                {
+                  "Fn::Split": [
+                    ",",
+                    {
+                      "Ref": "SsmParameterValueudpprodnetworkisolatedsubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+                    }
+                  ]
+                }
+              ]
             },
             {
-              "Fn::ImportValue": "prod-vpc:ExportsOutputRefvpcprivateSubnet2Subnet6F5347409E7B7216"
+              "Fn::Select": [
+                1,
+                {
+                  "Fn::Split": [
+                    ",",
+                    {
+                      "Ref": "SsmParameterValueudpprodnetworkisolatedsubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -583,7 +558,7 @@
       "Type": "AWS::Logs::LogGroup",
       "Properties": {
         "KmsKeyId": {
-          "Fn::ImportValue": "prod-main:ExportsOutputFnGetAttKmsKeyF138A6A4Arn471BA330"
+          "Ref": "SsmParameterValueudpprodmainkmskeyarnC96584B6F00A464EAD1953AFF4B05118Parameter"
         },
         "LogGroupName": "/aws/lambda/dsarDeleteLambda-prod",
         "RetentionInDays": 365,
@@ -747,20 +722,8 @@
               "Action": "dynamodb:DeleteItem",
               "Effect": "Allow",
               "Resource": [
-                {
-                  "Fn::ImportValue": "prod-main:ExportsOutputFnGetAttDynamoDbTable95067AFDArn4F792F22"
-                },
-                {
-                  "Fn::Join": [
-                    "",
-                    [
-                      {
-                        "Fn::ImportValue": "prod-main:ExportsOutputFnGetAttDynamoDbTable95067AFDArn4F792F22"
-                      },
-                      "/index/*"
-                    ]
-                  ]
-                }
+                "arn:aws:dynamodb:eu-west-2:123456789012:table/udp-data-prod",
+                "arn:aws:dynamodb:eu-west-2:123456789012:table/udp-data-prod/index/*"
               ]
             },
             {
@@ -771,20 +734,8 @@
               ],
               "Effect": "Allow",
               "Resource": [
-                {
-                  "Fn::ImportValue": "prod-main:ExportsOutputFnGetAttIdentityDynamoDbTableE10ABB0EArnBFE6D151"
-                },
-                {
-                  "Fn::Join": [
-                    "",
-                    [
-                      {
-                        "Fn::ImportValue": "prod-main:ExportsOutputFnGetAttIdentityDynamoDbTableE10ABB0EArnBFE6D151"
-                      },
-                      "/index/*"
-                    ]
-                  ]
-                }
+                "arn:aws:dynamodb:eu-west-2:123456789012:table/udp-identity-prod",
+                "arn:aws:dynamodb:eu-west-2:123456789012:table/udp-identity-prod/index/*"
               ]
             },
             {
@@ -797,10 +748,10 @@
               "Effect": "Allow",
               "Resource": [
                 {
-                  "Fn::ImportValue": "prod-main:ExportsOutputFnGetAttKmsKeyF138A6A4Arn471BA330"
+                  "Ref": "SsmParameterValueudpprodmaindbkmskeyarnC96584B6F00A464EAD1953AFF4B05118Parameter"
                 },
                 {
-                  "Fn::ImportValue": "prod-main:ExportsOutputFnGetAttdbKmsKeyB4517D84ArnE9A3BE50"
+                  "Ref": "SsmParameterValueudpprodmainkmskeyarnC96584B6F00A464EAD1953AFF4B05118Parameter"
                 }
               ]
             }
@@ -823,10 +774,7 @@
           "S3Key": "<asset-hash>.zip"
         },
         "CodeSigningConfigArn": {
-          "Fn::GetAtt": [
-            "CodeSigningConfigD8D41C10",
-            "CodeSigningConfigArn"
-          ]
+          "Ref": "SsmParameterValueudpprodnetworkcodesigningconfigarnC96584B6F00A464EAD1953AFF4B05118Parameter"
         },
         "Environment": {
           "Variables": {
@@ -834,51 +782,39 @@
             "STACK": "prod",
             "SERVICE_NAME": "dsarRequest",
             "DYNAMODB_ENDPOINT": {
-              "Fn::Join": [
-                "",
-                [
-                  "https://",
-                  {
-                    "Fn::Select": [
-                      1,
-                      {
-                        "Fn::Split": [
-                          ":",
-                          {
-                            "Fn::Select": [
-                              0,
-                              {
-                                "Fn::Split": [
-                                  "||",
-                                  {
-                                    "Fn::ImportValue": "prod-vpc:ExportsOutputFnGetAttvpcdynamoDbEndpoint75F81D83DnsEntries4327D211"
-                                  }
-                                ]
-                              }
-                            ]
-                          }
-                        ]
-                      }
-                    ]
-                  }
-                ]
-              ]
+              "Ref": "SsmParameterValueudpprodnetworkdynamodbendpointurlC96584B6F00A464EAD1953AFF4B05118Parameter"
             },
-            "TABLE_NAME": {
-              "Fn::ImportValue": "prod-main:ExportsOutputRefDynamoDbTable95067AFD0299079E"
-            },
-            "IDENTITY_TABLE_NAME": {
-              "Fn::ImportValue": "prod-main:ExportsOutputRefIdentityDynamoDbTableE10ABB0E1BDB2896"
-            },
+            "TABLE_NAME": "udp-data-prod",
+            "IDENTITY_TABLE_NAME": "udp-identity-prod",
             "KMS_KEY_ID": {
-              "Fn::ImportValue": "prod-main:ExportsOutputRefdbKmsKeyB4517D843820528D"
+              "Fn::Select": [
+                1,
+                {
+                  "Fn::Split": [
+                    "/",
+                    {
+                      "Fn::Select": [
+                        5,
+                        {
+                          "Fn::Split": [
+                            ":",
+                            {
+                              "Ref": "SsmParameterValueudpprodmaindbkmskeyarnC96584B6F00A464EAD1953AFF4B05118Parameter"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
             }
           }
         },
         "FunctionName": "dsarDeleteLambda-prod",
         "Handler": "index.handler",
         "KmsKeyArn": {
-          "Fn::ImportValue": "prod-main:ExportsOutputFnGetAttKmsKeyF138A6A4Arn471BA330"
+          "Ref": "SsmParameterValueudpprodmainkmskeyarnC96584B6F00A464EAD1953AFF4B05118Parameter"
         },
         "LoggingConfig": {
           "LogGroup": {
@@ -951,15 +887,35 @@
         "VpcConfig": {
           "SecurityGroupIds": [
             {
-              "Fn::ImportValue": "prod-vpc:ExportsOutputFnGetAttvpclambdaSgA8CCB420GroupId7059A72D"
+              "Ref": "SsmParameterValueudpprodnetworklambdasecuritygroupidC96584B6F00A464EAD1953AFF4B05118Parameter"
             }
           ],
           "SubnetIds": [
             {
-              "Fn::ImportValue": "prod-vpc:ExportsOutputRefvpcprivateSubnet1SubnetC9CE8AA05BB99590"
+              "Fn::Select": [
+                0,
+                {
+                  "Fn::Split": [
+                    ",",
+                    {
+                      "Ref": "SsmParameterValueudpprodnetworkisolatedsubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+                    }
+                  ]
+                }
+              ]
             },
             {
-              "Fn::ImportValue": "prod-vpc:ExportsOutputRefvpcprivateSubnet2Subnet6F5347409E7B7216"
+              "Fn::Select": [
+                1,
+                {
+                  "Fn::Split": [
+                    ",",
+                    {
+                      "Ref": "SsmParameterValueudpprodnetworkisolatedsubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -983,7 +939,7 @@
       "Type": "AWS::SQS::Queue",
       "Properties": {
         "KmsMasterKeyId": {
-          "Fn::ImportValue": "prod-main:ExportsOutputFnGetAttKmsKeyF138A6A4Arn471BA330"
+          "Ref": "SsmParameterValueudpprodmainkmskeyarnC96584B6F00A464EAD1953AFF4B05118Parameter"
         },
         "QueueName": "sar-prod-file-dl-queue",
         "Tags": [
@@ -1217,7 +1173,7 @@
               "BucketKeyEnabled": true,
               "ServerSideEncryptionByDefault": {
                 "KMSMasterKeyID": {
-                  "Fn::ImportValue": "prod-main:ExportsOutputFnGetAttKmsKeyF138A6A4Arn471BA330"
+                  "Ref": "SsmParameterValueudpprodmainkmskeyarnC96584B6F00A464EAD1953AFF4B05118Parameter"
                 },
                 "SSEAlgorithm": "aws:kms"
               }
@@ -1431,7 +1387,7 @@
       "Type": "AWS::Logs::LogGroup",
       "Properties": {
         "KmsKeyId": {
-          "Fn::ImportValue": "prod-main:ExportsOutputFnGetAttKmsKeyF138A6A4Arn471BA330"
+          "Ref": "SsmParameterValueudpprodmainkmskeyarnC96584B6F00A464EAD1953AFF4B05118Parameter"
         },
         "LogGroupName": "/aws/lambda/createSarFileLambda-prod",
         "RetentionInDays": 365,
@@ -1598,34 +1554,10 @@
               ],
               "Effect": "Allow",
               "Resource": [
-                {
-                  "Fn::ImportValue": "prod-main:ExportsOutputFnGetAttDynamoDbTable95067AFDArn4F792F22"
-                },
-                {
-                  "Fn::ImportValue": "prod-main:ExportsOutputFnGetAttIdentityDynamoDbTableE10ABB0EArnBFE6D151"
-                },
-                {
-                  "Fn::Join": [
-                    "",
-                    [
-                      {
-                        "Fn::ImportValue": "prod-main:ExportsOutputFnGetAttDynamoDbTable95067AFDArn4F792F22"
-                      },
-                      "/index/*"
-                    ]
-                  ]
-                },
-                {
-                  "Fn::Join": [
-                    "",
-                    [
-                      {
-                        "Fn::ImportValue": "prod-main:ExportsOutputFnGetAttIdentityDynamoDbTableE10ABB0EArnBFE6D151"
-                      },
-                      "/index/*"
-                    ]
-                  ]
-                }
+                "arn:aws:dynamodb:eu-west-2:123456789012:table/udp-data-prod",
+                "arn:aws:dynamodb:eu-west-2:123456789012:table/udp-data-prod/index/*",
+                "arn:aws:dynamodb:eu-west-2:123456789012:table/udp-identity-prod",
+                "arn:aws:dynamodb:eu-west-2:123456789012:table/udp-identity-prod/index/*"
               ]
             },
             {
@@ -1652,10 +1584,10 @@
               "Effect": "Allow",
               "Resource": [
                 {
-                  "Fn::ImportValue": "prod-main:ExportsOutputFnGetAttKmsKeyF138A6A4Arn471BA330"
+                  "Ref": "SsmParameterValueudpprodmaindbkmskeyarnC96584B6F00A464EAD1953AFF4B05118Parameter"
                 },
                 {
-                  "Fn::ImportValue": "prod-main:ExportsOutputFnGetAttdbKmsKeyB4517D84ArnE9A3BE50"
+                  "Ref": "SsmParameterValueudpprodmainkmskeyarnC96584B6F00A464EAD1953AFF4B05118Parameter"
                 }
               ]
             },
@@ -1712,10 +1644,7 @@
           "S3Key": "<asset-hash>.zip"
         },
         "CodeSigningConfigArn": {
-          "Fn::GetAtt": [
-            "CodeSigningConfigD8D41C10",
-            "CodeSigningConfigArn"
-          ]
+          "Ref": "SsmParameterValueudpprodnetworkcodesigningconfigarnC96584B6F00A464EAD1953AFF4B05118Parameter"
         },
         "Environment": {
           "Variables": {
@@ -1729,44 +1658,32 @@
               "Ref": "sarDLQueue923D8A7C"
             },
             "DYNAMODB_ENDPOINT": {
-              "Fn::Join": [
-                "",
-                [
-                  "https://",
-                  {
-                    "Fn::Select": [
-                      1,
-                      {
-                        "Fn::Split": [
-                          ":",
-                          {
-                            "Fn::Select": [
-                              0,
-                              {
-                                "Fn::Split": [
-                                  "||",
-                                  {
-                                    "Fn::ImportValue": "prod-vpc:ExportsOutputFnGetAttvpcdynamoDbEndpoint75F81D83DnsEntries4327D211"
-                                  }
-                                ]
-                              }
-                            ]
-                          }
-                        ]
-                      }
-                    ]
-                  }
-                ]
-              ]
+              "Ref": "SsmParameterValueudpprodnetworkdynamodbendpointurlC96584B6F00A464EAD1953AFF4B05118Parameter"
             },
-            "TABLE_NAME": {
-              "Fn::ImportValue": "prod-main:ExportsOutputRefDynamoDbTable95067AFD0299079E"
-            },
-            "IDENTITY_TABLE_NAME": {
-              "Fn::ImportValue": "prod-main:ExportsOutputRefIdentityDynamoDbTableE10ABB0E1BDB2896"
-            },
+            "TABLE_NAME": "udp-data-prod",
+            "IDENTITY_TABLE_NAME": "udp-identity-prod",
             "KMS_KEY_ID": {
-              "Fn::ImportValue": "prod-main:ExportsOutputRefdbKmsKeyB4517D843820528D"
+              "Fn::Select": [
+                1,
+                {
+                  "Fn::Split": [
+                    "/",
+                    {
+                      "Fn::Select": [
+                        5,
+                        {
+                          "Fn::Split": [
+                            ":",
+                            {
+                              "Ref": "SsmParameterValueudpprodmaindbkmskeyarnC96584B6F00A464EAD1953AFF4B05118Parameter"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
             },
             "QUEUE_URL": {
               "Ref": "sarDLQueue923D8A7C"
@@ -1776,7 +1693,7 @@
         "FunctionName": "createSarFileLambda-prod",
         "Handler": "index.handler",
         "KmsKeyArn": {
-          "Fn::ImportValue": "prod-main:ExportsOutputFnGetAttKmsKeyF138A6A4Arn471BA330"
+          "Ref": "SsmParameterValueudpprodmainkmskeyarnC96584B6F00A464EAD1953AFF4B05118Parameter"
         },
         "LoggingConfig": {
           "LogGroup": {
@@ -1849,15 +1766,35 @@
         "VpcConfig": {
           "SecurityGroupIds": [
             {
-              "Fn::ImportValue": "prod-vpc:ExportsOutputFnGetAttvpclambdaSgA8CCB420GroupId7059A72D"
+              "Ref": "SsmParameterValueudpprodnetworklambdasecuritygroupidC96584B6F00A464EAD1953AFF4B05118Parameter"
             }
           ],
           "SubnetIds": [
             {
-              "Fn::ImportValue": "prod-vpc:ExportsOutputRefvpcprivateSubnet1SubnetC9CE8AA05BB99590"
+              "Fn::Select": [
+                0,
+                {
+                  "Fn::Split": [
+                    ",",
+                    {
+                      "Ref": "SsmParameterValueudpprodnetworkisolatedsubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+                    }
+                  ]
+                }
+              ]
             },
             {
-              "Fn::ImportValue": "prod-vpc:ExportsOutputRefvpcprivateSubnet2Subnet6F5347409E7B7216"
+              "Fn::Select": [
+                1,
+                {
+                  "Fn::Split": [
+                    ",",
+                    {
+                      "Ref": "SsmParameterValueudpprodnetworkisolatedsubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -1881,7 +1818,7 @@
       "Type": "AWS::Logs::LogGroup",
       "Properties": {
         "KmsKeyId": {
-          "Fn::ImportValue": "prod-main:ExportsOutputFnGetAttKmsKeyF138A6A4Arn471BA330"
+          "Ref": "SsmParameterValueudpprodmainkmskeyarnC96584B6F00A464EAD1953AFF4B05118Parameter"
         },
         "LogGroupName": "/aws/lambda/generateSarPresignedUrlLambda-prod",
         "RetentionInDays": 365,
@@ -2045,20 +1982,8 @@
               "Action": "dynamodb:PutItem",
               "Effect": "Allow",
               "Resource": [
-                {
-                  "Fn::ImportValue": "prod-main:ExportsOutputFnGetAttDynamoDbTable95067AFDArn4F792F22"
-                },
-                {
-                  "Fn::Join": [
-                    "",
-                    [
-                      {
-                        "Fn::ImportValue": "prod-main:ExportsOutputFnGetAttDynamoDbTable95067AFDArn4F792F22"
-                      },
-                      "/index/*"
-                    ]
-                  ]
-                }
+                "arn:aws:dynamodb:eu-west-2:123456789012:table/udp-data-prod",
+                "arn:aws:dynamodb:eu-west-2:123456789012:table/udp-data-prod/index/*"
               ]
             },
             {
@@ -2070,7 +1995,7 @@
               ],
               "Effect": "Allow",
               "Resource": {
-                "Fn::ImportValue": "prod-main:ExportsOutputFnGetAttdbKmsKeyB4517D84ArnE9A3BE50"
+                "Ref": "SsmParameterValueudpprodmaindbkmskeyarnC96584B6F00A464EAD1953AFF4B05118Parameter"
               }
             },
             {
@@ -2083,7 +2008,7 @@
               ],
               "Effect": "Allow",
               "Resource": {
-                "Fn::ImportValue": "prod-main:ExportsOutputFnGetAttKmsKeyF138A6A4Arn471BA330"
+                "Ref": "SsmParameterValueudpprodmainkmskeyarnC96584B6F00A464EAD1953AFF4B05118Parameter"
               }
             },
             {
@@ -2135,10 +2060,7 @@
           "S3Key": "<asset-hash>.zip"
         },
         "CodeSigningConfigArn": {
-          "Fn::GetAtt": [
-            "CodeSigningConfigD8D41C10",
-            "CodeSigningConfigArn"
-          ]
+          "Ref": "SsmParameterValueudpprodnetworkcodesigningconfigarnC96584B6F00A464EAD1953AFF4B05118Parameter"
         },
         "Environment": {
           "Variables": {
@@ -2146,48 +2068,38 @@
             "STACK": "prod",
             "SERVICE_NAME": "generateSarPresignedUrl",
             "DYNAMODB_ENDPOINT": {
-              "Fn::Join": [
-                "",
-                [
-                  "https://",
-                  {
-                    "Fn::Select": [
-                      1,
-                      {
-                        "Fn::Split": [
-                          ":",
-                          {
-                            "Fn::Select": [
-                              0,
-                              {
-                                "Fn::Split": [
-                                  "||",
-                                  {
-                                    "Fn::ImportValue": "prod-vpc:ExportsOutputFnGetAttvpcdynamoDbEndpoint75F81D83DnsEntries4327D211"
-                                  }
-                                ]
-                              }
-                            ]
-                          }
-                        ]
-                      }
-                    ]
-                  }
-                ]
-              ]
+              "Ref": "SsmParameterValueudpprodnetworkdynamodbendpointurlC96584B6F00A464EAD1953AFF4B05118Parameter"
             },
-            "TABLE_NAME": {
-              "Fn::ImportValue": "prod-main:ExportsOutputRefDynamoDbTable95067AFD0299079E"
-            },
+            "TABLE_NAME": "udp-data-prod",
             "KMS_KEY_ID": {
-              "Fn::ImportValue": "prod-main:ExportsOutputRefdbKmsKeyB4517D843820528D"
+              "Fn::Select": [
+                1,
+                {
+                  "Fn::Split": [
+                    "/",
+                    {
+                      "Fn::Select": [
+                        5,
+                        {
+                          "Fn::Split": [
+                            ":",
+                            {
+                              "Ref": "SsmParameterValueudpprodmaindbkmskeyarnC96584B6F00A464EAD1953AFF4B05118Parameter"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
             }
           }
         },
         "FunctionName": "generateSarPresignedUrlLambda-prod",
         "Handler": "index.handler",
         "KmsKeyArn": {
-          "Fn::ImportValue": "prod-main:ExportsOutputFnGetAttKmsKeyF138A6A4Arn471BA330"
+          "Ref": "SsmParameterValueudpprodmainkmskeyarnC96584B6F00A464EAD1953AFF4B05118Parameter"
         },
         "LoggingConfig": {
           "LogGroup": {
@@ -2260,15 +2172,35 @@
         "VpcConfig": {
           "SecurityGroupIds": [
             {
-              "Fn::ImportValue": "prod-vpc:ExportsOutputFnGetAttvpclambdaSgA8CCB420GroupId7059A72D"
+              "Ref": "SsmParameterValueudpprodnetworklambdasecuritygroupidC96584B6F00A464EAD1953AFF4B05118Parameter"
             }
           ],
           "SubnetIds": [
             {
-              "Fn::ImportValue": "prod-vpc:ExportsOutputRefvpcprivateSubnet1SubnetC9CE8AA05BB99590"
+              "Fn::Select": [
+                0,
+                {
+                  "Fn::Split": [
+                    ",",
+                    {
+                      "Ref": "SsmParameterValueudpprodnetworkisolatedsubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+                    }
+                  ]
+                }
+              ]
             },
             {
-              "Fn::ImportValue": "prod-vpc:ExportsOutputRefvpcprivateSubnet2Subnet6F5347409E7B7216"
+              "Fn::Select": [
+                1,
+                {
+                  "Fn::Split": [
+                    ",",
+                    {
+                      "Ref": "SsmParameterValueudpprodnetworkisolatedsubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -2483,13 +2415,6 @@
       "Export": {
         "Name": "prod-sar:ExportsOutputRefgenerateSarPresignedUrlFunction6DC06C48437BA278"
       }
-    }
-  },
-  "Parameters": {
-    "BootstrapVersion": {
-      "Type": "AWS::SSM::Parameter::Value<String>",
-      "Default": "/cdk-bootstrap/hnb659fds/version",
-      "Description": "Version of the CDK Bootstrap resources in this environment, automatically retrieved from SSM Parameter Store. [cdk:skip]"
     }
   },
   "Rules": {

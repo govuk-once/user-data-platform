@@ -13,6 +13,10 @@
       "Type": "AWS::SSM::Parameter::Value<String>",
       "Default": "/udp/stag/main/data-table-stream-arn"
     },
+    "SsmParameterValueudpstagnetworkcodesigningconfigarnC96584B6F00A464EAD1953AFF4B05118Parameter": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/udp/stag/network/code-signing-config-arn"
+    },
     "SsmParameterValueudpstagmaindynamodbendpointurlC96584B6F00A464EAD1953AFF4B05118Parameter": {
       "Type": "AWS::SSM::Parameter::Value<String>",
       "Default": "/udp/stag/main/dynamodb-endpoint-url"
@@ -284,55 +288,6 @@
         ],
         "VpcEndpointType": "Interface",
         "VpcId": "vpc-12345"
-      }
-    },
-    "CodeSigningConfigD8D41C10": {
-      "Type": "AWS::Lambda::CodeSigningConfig",
-      "Properties": {
-        "AllowedPublishers": {
-          "SigningProfileVersionArns": [
-            {
-              "Fn::ImportValue": "stag-vpc:ExportsOutputFnGetAttLambdaSigningProfile1260BAC2ProfileVersionArnA36D052C"
-            }
-          ]
-        },
-        "CodeSigningPolicies": {
-          "UntrustedArtifactOnDeployment": "Enforce"
-        },
-        "Tags": [
-          {
-            "Key": "BillingProject",
-            "Value": "udp"
-          },
-          {
-            "Key": "Component",
-            "Value": "user-data-platform"
-          },
-          {
-            "Key": "Environment",
-            "Value": "staging"
-          },
-          {
-            "Key": "Owner",
-            "Value": "udp"
-          },
-          {
-            "Key": "Product",
-            "Value": "udp"
-          },
-          {
-            "Key": "RepositoryUrl",
-            "Value": "https://github.com/govuk-once/user-data-platform"
-          },
-          {
-            "Key": "Service",
-            "Value": "udp"
-          },
-          {
-            "Key": "Source",
-            "Value": "udp"
-          }
-        ]
       }
     },
     "UserIdHmacKey623BB180": {
@@ -686,10 +641,7 @@
           "S3Key": "<asset-hash>.zip"
         },
         "CodeSigningConfigArn": {
-          "Fn::GetAtt": [
-            "CodeSigningConfigD8D41C10",
-            "CodeSigningConfigArn"
-          ]
+          "Ref": "SsmParameterValueudpstagnetworkcodesigningconfigarnC96584B6F00A464EAD1953AFF4B05118Parameter"
         },
         "Environment": {
           "Variables": {
@@ -1166,10 +1118,7 @@
           "S3Key": "<asset-hash>.zip"
         },
         "CodeSigningConfigArn": {
-          "Fn::GetAtt": [
-            "CodeSigningConfigD8D41C10",
-            "CodeSigningConfigArn"
-          ]
+          "Ref": "SsmParameterValueudpstagnetworkcodesigningconfigarnC96584B6F00A464EAD1953AFF4B05118Parameter"
         },
         "Environment": {
           "Variables": {

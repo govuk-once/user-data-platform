@@ -502,7 +502,7 @@
                   [
                     "arn:aws:execute-api:eu-west-2:123456789012:",
                     {
-                      "Fn::ImportValue": "stag-main:ExportsOutputRefApiHttpApi4C294DC0B896E62F"
+                      "Ref": "SsmParameterValueudpstagmainapiidC96584B6F00A464EAD1953AFF4B05118Parameter"
                     },
                     "/*"
                   ]
@@ -516,24 +516,14 @@
                 "dynamodb:Query"
               ],
               "Effect": "Allow",
-              "Resource": {
-                "Fn::Join": [
-                  "",
-                  [
-                    "arn:aws:dynamodb:eu-west-2:123456789012:table/",
-                    {
-                      "Fn::ImportValue": "stag-main:ExportsOutputRefIdentityDynamoDbTableE10ABB0E1BDB2896"
-                    }
-                  ]
-                ]
-              },
+              "Resource": "arn:aws:dynamodb:eu-west-2:123456789012:table/udp-identity-stag",
               "Sid": "DynamoDBCleanup"
             },
             {
               "Action": "sts:AssumeRole",
               "Effect": "Allow",
               "Resource": {
-                "Fn::ImportValue": "stag-main:ExportsOutputFnGetAttIamConsumersConsumerRoletest2605E940ArnC03FEA40"
+                "Ref": "SsmParameterValueudpstagmaintestconsumerrolearnC96584B6F00A464EAD1953AFF4B05118Parameter"
               },
               "Sid": "AssumeE2ETestRole"
             },
@@ -551,7 +541,7 @@
               "Action": "kms:RotateKeyOnDemand",
               "Effect": "Allow",
               "Resource": {
-                "Fn::ImportValue": "stag-main:ExportsOutputFnGetAttKmsKeyF138A6A4Arn471BA330"
+                "Ref": "SsmParameterValueudpstagmainkmskeyarnC96584B6F00A464EAD1953AFF4B05118Parameter"
               },
               "Sid": "KMSRotateKey"
             },
@@ -656,6 +646,11 @@
               ]
             },
             {
+              "Action": "secretsmanager:GetSecretValue",
+              "Effect": "Allow",
+              "Resource": "arn:aws:secretsmanager:eu-west-2:123456789012:secret:/udp/stag/main/test-consumer-api-key-??????"
+            },
+            {
               "Action": [
                 "logs:CreateLogStream",
                 "logs:PutLogEvents"
@@ -691,7 +686,17 @@
                           },
                           ":subnet/",
                           {
-                            "Fn::ImportValue": "stag-vpc:ExportsOutputRefvpcprivateSubnet1SubnetC9CE8AA05BB99590"
+                            "Fn::Select": [
+                              0,
+                              {
+                                "Fn::Split": [
+                                  ",",
+                                  {
+                                    "Ref": "SsmParameterValueudpstagnetworkisolatedsubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+                                  }
+                                ]
+                              }
+                            ]
                           }
                         ]
                       ]
@@ -714,7 +719,17 @@
                           },
                           ":subnet/",
                           {
-                            "Fn::ImportValue": "stag-vpc:ExportsOutputRefvpcprivateSubnet2Subnet6F5347409E7B7216"
+                            "Fn::Select": [
+                              1,
+                              {
+                                "Fn::Split": [
+                                  ",",
+                                  {
+                                    "Ref": "SsmParameterValueudpstagnetworkisolatedsubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+                                  }
+                                ]
+                              }
+                            ]
                           }
                         ]
                       ]
@@ -842,24 +857,7 @@
               "Name": "API_BASE_URL",
               "Type": "PLAINTEXT",
               "Value": {
-                "Fn::Join": [
-                  "",
-                  [
-                    "https://",
-                    {
-                      "Fn::ImportValue": "stag-main:ExportsOutputRefApiHttpApi4C294DC0B896E62F"
-                    },
-                    ".execute-api.eu-west-2.",
-                    {
-                      "Ref": "AWS::URLSuffix"
-                    },
-                    "/",
-                    {
-                      "Fn::ImportValue": "stag-main:ExportsOutputRefApiHttpApiDeploymentStagestag2F11D37650FC3C1F"
-                    },
-                    "/"
-                  ]
-                ]
+                "Ref": "SsmParameterValueudpstagmainapiurlC96584B6F00A464EAD1953AFF4B05118Parameter"
               }
             },
             {
@@ -868,11 +866,14 @@
               "Value": "eu-west-2"
             },
             {
+              "Name": "API_KEY",
+              "Type": "SECRETS_MANAGER",
+              "Value": "/udp/stag/main/test-consumer-api-key"
+            },
+            {
               "Name": "IDENTITY_TABLE_NAME",
               "Type": "PLAINTEXT",
-              "Value": {
-                "Fn::ImportValue": "stag-main:ExportsOutputRefIdentityDynamoDbTableE10ABB0E1BDB2896"
-              }
+              "Value": "udp-identity-stag"
             },
             {
               "Name": "DEBUG",
@@ -880,17 +881,10 @@
               "Value": "false"
             },
             {
-              "Name": "API_KEY",
-              "Type": "PLAINTEXT",
-              "Value": {
-                "Fn::ImportValue": "stag-main:ExportsOutputFnGetAttUsagePlansGetApiKeyValuetest8D41CAE2value4BCB6E7A"
-              }
-            },
-            {
               "Name": "KMS_KEY_ARN",
               "Type": "PLAINTEXT",
               "Value": {
-                "Fn::ImportValue": "stag-main:ExportsOutputFnGetAttKmsKeyF138A6A4Arn471BA330"
+                "Ref": "SsmParameterValueudpstagmainkmskeyarnC96584B6F00A464EAD1953AFF4B05118Parameter"
               }
             }
           ],
@@ -967,19 +961,39 @@
         "VpcConfig": {
           "SecurityGroupIds": [
             {
-              "Fn::ImportValue": "stag-vpc:ExportsOutputFnGetAttvpcCodeBuildSGBD911DD1GroupIdFEF92BE4"
+              "Ref": "SsmParameterValueudpstagnetworkcodebuildsecuritygroupidC96584B6F00A464EAD1953AFF4B05118Parameter"
             }
           ],
           "Subnets": [
             {
-              "Fn::ImportValue": "stag-vpc:ExportsOutputRefvpcprivateSubnet1SubnetC9CE8AA05BB99590"
+              "Fn::Select": [
+                0,
+                {
+                  "Fn::Split": [
+                    ",",
+                    {
+                      "Ref": "SsmParameterValueudpstagnetworkisolatedsubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+                    }
+                  ]
+                }
+              ]
             },
             {
-              "Fn::ImportValue": "stag-vpc:ExportsOutputRefvpcprivateSubnet2Subnet6F5347409E7B7216"
+              "Fn::Select": [
+                1,
+                {
+                  "Fn::Split": [
+                    ",",
+                    {
+                      "Ref": "SsmParameterValueudpstagnetworkisolatedsubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+                    }
+                  ]
+                }
+              ]
             }
           ],
           "VpcId": {
-            "Fn::ImportValue": "stag-vpc:ExportsOutputRefvpc4346410E5D3AE3EA"
+            "Ref": "SsmParameterValueudpstagnetworkvpcidC96584B6F00A464EAD1953AFF4B05118Parameter"
           }
         }
       },
@@ -1027,7 +1041,58 @@
       }
     }
   },
+  "Parameters": {
+    "SsmParameterValueudpstagnetworkvpcidC96584B6F00A464EAD1953AFF4B05118Parameter": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/udp/stag/network/vpc-id"
+    },
+    "SsmParameterValueudpstagnetworkvpccidrC96584B6F00A464EAD1953AFF4B05118Parameter": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/udp/stag/network/vpc-cidr"
+    },
+    "SsmParameterValueudpstagnetworkavailabilityzonesC96584B6F00A464EAD1953AFF4B05118Parameter": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/udp/stag/network/availability-zones"
+    },
+    "SsmParameterValueudpstagnetworkisolatedsubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/udp/stag/network/isolated-subnet-ids"
+    },
+    "SsmParameterValueudpstagnetworkcodebuildsecuritygroupidC96584B6F00A464EAD1953AFF4B05118Parameter": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/udp/stag/network/codebuild-security-group-id"
+    },
+    "SsmParameterValueudpstagmainapiurlC96584B6F00A464EAD1953AFF4B05118Parameter": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/udp/stag/main/api-url"
+    },
+    "SsmParameterValueudpstagmainapiidC96584B6F00A464EAD1953AFF4B05118Parameter": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/udp/stag/main/api-id"
+    },
+    "SsmParameterValueudpstagmaintestconsumerrolearnC96584B6F00A464EAD1953AFF4B05118Parameter": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/udp/stag/main/test-consumer-role-arn"
+    },
+    "SsmParameterValueudpstagmainkmskeyarnC96584B6F00A464EAD1953AFF4B05118Parameter": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/udp/stag/main/kms-key-arn"
+    },
+    "BootstrapVersion": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/cdk-bootstrap/hnb659fds/version",
+      "Description": "Version of the CDK Bootstrap resources in this environment, automatically retrieved from SSM Parameter Store. [cdk:skip]"
+    }
+  },
   "Outputs": {
+    "ExportsOutputRefSourceBucketDDD2130AFF6DDDA5": {
+      "Value": {
+        "Ref": "SourceBucketDDD2130A"
+      },
+      "Export": {
+        "Name": "stag-e2e:ExportsOutputRefSourceBucketDDD2130AFF6DDDA5"
+      }
+    },
     "CodeBuildProjectName": {
       "Description": "Codebuild project name for E2E tests",
       "Value": {
@@ -1064,21 +1129,6 @@
       "Export": {
         "Name": "stag-e2e-SourcePath"
       }
-    },
-    "ExportsOutputRefSourceBucketDDD2130AFF6DDDA5": {
-      "Value": {
-        "Ref": "SourceBucketDDD2130A"
-      },
-      "Export": {
-        "Name": "stag-e2e:ExportsOutputRefSourceBucketDDD2130AFF6DDDA5"
-      }
-    }
-  },
-  "Parameters": {
-    "BootstrapVersion": {
-      "Type": "AWS::SSM::Parameter::Value<String>",
-      "Default": "/cdk-bootstrap/hnb659fds/version",
-      "Description": "Version of the CDK Bootstrap resources in this environment, automatically retrieved from SSM Parameter Store. [cdk:skip]"
     }
   },
   "Rules": {

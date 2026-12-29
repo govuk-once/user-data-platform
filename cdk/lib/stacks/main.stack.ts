@@ -2,13 +2,11 @@ import type { StackProps } from 'aws-cdk-lib';
 import { CfnOutput, SecretValue, Stack, Tags } from 'aws-cdk-lib';
 import type * as apigateway from 'aws-cdk-lib/aws-apigateway';
 import * as dynamodb from 'aws-cdk-lib/aws-dynamodb';
-import type * as ec2 from 'aws-cdk-lib/aws-ec2';
 import * as iam from 'aws-cdk-lib/aws-iam';
 import type { IRole } from 'aws-cdk-lib/aws-iam';
 import type * as kms from 'aws-cdk-lib/aws-kms';
 import type * as lambda from 'aws-cdk-lib/aws-lambda';
 import { Secret, type ISecret } from 'aws-cdk-lib/aws-secretsmanager';
-import type * as signer from 'aws-cdk-lib/aws-signer';
 import type * as sqs from 'aws-cdk-lib/aws-sqs';
 import { GovUKTag } from '@govuk-connect/tag';
 import type { Construct, IConstruct } from 'constructs';
@@ -32,7 +30,11 @@ import { publishIdentifierExchangeConsumer } from '../identifier-exchange/idx-ac
 import { MacieAccess } from '../macie/macie-access.js';
 import { createReleaseNotifications } from '../notifications/release-notifications.js';
 import { ContextHelper } from '../utils/context-helper.js';
-import { createCodeSigningConfig } from '../utils/lambda.utils.js';
+import {
+  importCodeSigningConfig,
+  importSharedNetwork,
+  lookup,
+} from '../utils/import-shared-resources.js';
 import { publishParameters } from '../utils/publish-parameters.js';
 import { SharedResources } from '../utils/shared-resources.js';
 
@@ -41,14 +43,7 @@ export interface MainStackProps extends StackProps {
   teamName: string;
   repositoryUrl: string;
   version: string;
-  vpcEndpointId?: string;
   crossAccountPrincipals?: string[];
-  vpc?: ec2.IVpc;
-  lambdaSecurityGroup?: ec2.ISecurityGroup;
-  codebuildSecurityGroup?: ec2.ISecurityGroup;
-  availabilityZones?: string[];
-  dynamoDbEndpointUrl?: string;
-  signingProfile: signer.SigningProfile;
   /**
    * Whether UdpIdentifiersStack is deployed in this environment. When not,
    * createUser gets no DSQL access (its SSM parameters would not exist).
@@ -89,14 +84,15 @@ export class MainStack extends Stack {
       serviceName,
       teamName,
       version,
-      vpcEndpointId,
       crossAccountPrincipals = [],
-      vpc,
-      lambdaSecurityGroup,
-      dynamoDbEndpointUrl,
-      signingProfile,
       udpIdentifiersDeployed,
     } = props;
+
+    const { vpc, lambdaSecurityGroup, dynamoDbEndpointUrl } = importSharedNetwork(this);
+    const vpcEndpointId = lookup(
+      this,
+      SharedResources.networkParameters(this).executeApiEndpointId,
+    );
 
     const routes = routesFor(this);
     const externalConsumers = loadExternalConsumers(this);
@@ -179,9 +175,7 @@ export class MainStack extends Stack {
     const apiGateway = new ApiGatewayConstruct(this, 'Api', {
       apiName: 'api',
       ownVpcEndpointId: vpcEndpointId,
-      policyVpcEndpointIds: vpcEndpointId
-        ? [vpcEndpointId, ...consumerVpcEndpointIds(externalConsumers)]
-        : [],
+      policyVpcEndpointIds: [vpcEndpointId, ...consumerVpcEndpointIds(externalConsumers)],
       crossAccountPrincipals,
       kmsKey: kmsConstruct.key,
       cachingEnabled,
@@ -198,7 +192,7 @@ export class MainStack extends Stack {
       logRetentionDays: getLogRetentionPeriod(environment),
     });
 
-    const codeSigningConfig = createCodeSigningConfig(this, signingProfile);
+    const codeSigningConfig = importCodeSigningConfig(this);
     const eventQueues = createEventQueues(this, kmsConstruct.key, routes);
 
     this.lambdaApiConstructs = createRouteLambdas(this, {
@@ -248,9 +242,8 @@ export class MainStack extends Stack {
     this.publishSharedParameters(dynamoDbEndpointUrl);
     this.createCfnOutputs(id, db.table, identityDb.table);
 
-    if (vpcEndpointId) {
-      publishIdentifierExchangeConsumer(this, this.lambdaApiConstructs, vpcEndpointId);
-    }
+    publishIdentifierExchangeConsumer(this, this.lambdaApiConstructs, vpcEndpointId);
+    this.retainExports();
 
     GovUKTag.buriedOf(this, 'AWS679f53fac')
       .DataClassification.OFFICIAL()
@@ -262,7 +255,7 @@ export class MainStack extends Stack {
    * Publishes values downstream stacks need via SSM rather than CFN exports,
    * so consumers (e.g. LiveSchemaStack) never pin these resources in place.
    */
-  private publishSharedParameters(dynamoDbEndpointUrl?: string): void {
+  private publishSharedParameters(dynamoDbEndpointUrl: string): void {
     const isNotProd = ContextHelper.get(this, 'isNotProd');
 
     publishParameters(this, SharedResources.mainStackParameters(this), {
@@ -287,6 +280,38 @@ export class MainStack extends Stack {
         encryptionKey: this.kmsKey,
       });
       GovUKTag.of(secret).DataClassification.OFFICIAL_SENSITIVE().PII.FALSE();
+    }
+  }
+
+  /**
+   * Exports the deployed stacks imported before they looked these up in SSM.
+   * CloudFormation can't delete an export until its last importer has been
+   * redeployed. Remove once `aws cloudformation list-imports` shows none in
+   * any environment.
+   */
+  private retainExports(): void {
+    for (const value of [
+      this.table.tableArn,
+      this.table.tableName,
+      this.identityTable.tableArn,
+      this.identityTable.tableName,
+      this.kmsKey.keyArn,
+      this.dbKmsKey.keyArn,
+      this.dbKmsKey.keyId,
+    ]) {
+      this.exportValue(value);
+    }
+
+    // Only the e2e and perf stacks imported these, and prod has neither.
+    if (ContextHelper.get(this, 'isNotProd')) {
+      for (const value of [
+        this.api.restApiId,
+        this.api.deploymentStage.stageName,
+        this.e2eTestConsumerRole?.roleArn,
+        this.e2eTestConsumerApiKeyValue,
+      ]) {
+        if (value) this.exportValue(value);
+      }
     }
   }
 

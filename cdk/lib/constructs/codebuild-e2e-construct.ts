@@ -1,7 +1,7 @@
 import { Construct } from 'constructs';
 import { Duration, Stack } from 'aws-cdk-lib';
-import type { BuildEnvironmentVariableType } from 'aws-cdk-lib/aws-codebuild';
 import {
+  BuildEnvironmentVariableType,
   BuildSpec,
   Cache,
   ComputeType,
@@ -12,7 +12,6 @@ import {
 } from 'aws-cdk-lib/aws-codebuild';
 import type { ISecurityGroup, IVpc } from 'aws-cdk-lib/aws-ec2';
 import { SubnetType } from 'aws-cdk-lib/aws-ec2';
-import type { IRole } from 'aws-cdk-lib/aws-iam';
 import { PolicyStatement, Role, ServicePrincipal } from 'aws-cdk-lib/aws-iam';
 import { LogGroup } from 'aws-cdk-lib/aws-logs';
 import { Bucket } from 'aws-cdk-lib/aws-s3';
@@ -32,10 +31,11 @@ export interface CodeBuildE2EConstructProps {
   readonly kmsKeyAlias?: string;
   readonly consumerConfigSecret?: ISecret;
   readonly apiId: string;
-  readonly e2eTestConsumerRole?: IRole;
+  readonly testConsumerRoleArn: string;
   readonly identityTableName: string;
   readonly kmsKeyArn?: string;
-  readonly e2eTestConsumerApiKeyValue?: string;
+  /** Secrets Manager secret holding the test consumer's API key. */
+  readonly testConsumerApiKeySecretName: string;
 }
 
 export class CodeBuildE2EConstruct extends Construct {
@@ -55,10 +55,10 @@ export class CodeBuildE2EConstruct extends Construct {
       sourceBucketName,
       consumerConfigSecret,
       apiId,
-      e2eTestConsumerRole,
+      testConsumerRoleArn,
       identityTableName,
       kmsKeyArn,
-      e2eTestConsumerApiKeyValue,
+      testConsumerApiKeySecretName,
     } = props;
 
     const stack = Stack.of(this);
@@ -132,15 +132,13 @@ export class CodeBuildE2EConstruct extends Construct {
       );
     }
 
-    if (e2eTestConsumerRole) {
-      codebuildRole.addToPolicy(
-        new PolicyStatement({
-          sid: 'AssumeE2ETestRole',
-          actions: ['sts:AssumeRole'],
-          resources: [e2eTestConsumerRole.roleArn],
-        }),
-      );
-    }
+    codebuildRole.addToPolicy(
+      new PolicyStatement({
+        sid: 'AssumeE2ETestRole',
+        actions: ['sts:AssumeRole'],
+        resources: [testConsumerRoleArn],
+      }),
+    );
 
     const secretArns: string[] = [];
     if (consumerConfigSecret) {
@@ -238,15 +236,13 @@ export class CodeBuildE2EConstruct extends Construct {
     > = {
       API_BASE_URL: { value: apiEndpoint },
       AWS_REGION: { value: awsRegion },
+      API_KEY: {
+        type: BuildEnvironmentVariableType.SECRETS_MANAGER,
+        value: testConsumerApiKeySecretName,
+      },
       IDENTITY_TABLE_NAME: { value: identityTableName },
       DEBUG: { value: 'false' },
     };
-
-    if (e2eTestConsumerApiKeyValue) {
-      environmentVariables.API_KEY = {
-        value: e2eTestConsumerApiKeyValue,
-      };
-    }
 
     if (consumerConfigSecret) {
       environmentVariables.CONSUMER_CONFIG_SECRET_ARN = {

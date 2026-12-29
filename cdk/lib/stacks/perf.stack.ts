@@ -1,7 +1,5 @@
 import type { StackProps } from 'aws-cdk-lib';
 import { CfnOutput, Stack } from 'aws-cdk-lib';
-import type { ISecurityGroup, IVpc } from 'aws-cdk-lib/aws-ec2';
-import type { IRole } from 'aws-cdk-lib/aws-iam';
 import * as sns from 'aws-cdk-lib/aws-sns';
 import { CodeBuildPerfConstruct } from '../constructs/codebuild-perf-construct.js';
 import type { Construct } from 'constructs';
@@ -9,50 +7,34 @@ import { Rule } from 'aws-cdk-lib/aws-events';
 import { SnsTopic } from 'aws-cdk-lib/aws-events-targets';
 import { GovUKTag } from '@govuk-connect/tag';
 import { ContextHelper } from '../utils/context-helper.js';
-
-export interface PerfStackProps extends StackProps {
-  readonly vpc: IVpc;
-  readonly codeBuildSecurityGroup: ISecurityGroup;
-  readonly apiEndpoint: string;
-  readonly apiId: string;
-  readonly e2eTestConsumerRole?: IRole;
-  readonly e2eTestConsumerApiKeyValue?: string;
-  readonly sourceBucketName: string;
-  readonly identityTableName: string;
-  readonly dataTableName: string;
-}
+import {
+  importCodeBuildSecurityGroup,
+  importSharedVpc,
+  lookup,
+} from '../utils/import-shared-resources.js';
+import { SharedResources } from '../utils/shared-resources.js';
 
 export class PerfStack extends Stack {
   public readonly codebuildProject: CodeBuildPerfConstruct;
 
-  constructor(scope: Construct, id: string, props: PerfStackProps) {
+  constructor(scope: Construct, id: string, props: StackProps) {
     super(scope, id, props);
 
-    const {
-      vpc,
-      codeBuildSecurityGroup,
-      apiEndpoint,
-      apiId,
-      e2eTestConsumerRole,
-      e2eTestConsumerApiKeyValue,
-      sourceBucketName,
-      identityTableName,
-      dataTableName,
-    } = props;
+    const mainParameters = SharedResources.mainStackParameters(this);
 
     const resourcePrefix = ContextHelper.get(this, 'prefix');
 
     this.codebuildProject = new CodeBuildPerfConstruct(this, 'CodeBuild', {
-      vpc,
-      securityGroups: [codeBuildSecurityGroup],
-      apiEndpoint,
-      apiId,
+      vpc: importSharedVpc(this),
+      securityGroups: [importCodeBuildSecurityGroup(this)],
+      apiEndpoint: lookup(this, mainParameters.apiUrl),
+      apiId: lookup(this, mainParameters.apiId),
       awsRegion: this.region,
-      sourceBucket: sourceBucketName,
-      e2eTestConsumerRole,
-      e2eTestConsumerApiKeyValue,
-      identityTableName,
-      dataTableName,
+      sourceBucket: SharedResources.e2eSourceBucketName(this),
+      testConsumerRoleArn: lookup(this, mainParameters.testConsumerRoleArn),
+      testConsumerApiKeySecretName: SharedResources.testConsumerApiKeySecretName(this),
+      identityTableName: SharedResources.identityTableName(this),
+      dataTableName: SharedResources.dataTableName(this),
     });
 
     const warningTopic = sns.Topic.fromTopicArn(

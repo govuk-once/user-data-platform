@@ -23,9 +23,9 @@ export interface LambdaApiConstructProps {
   readonly environmentVariables?: Record<string, string>;
   readonly kmsKey?: kms.IKey;
   readonly dbKmsKey?: kms.IKey;
-  readonly dynamoDBtable?: dynamodb.Table;
+  readonly dynamoDBtable?: dynamodb.ITable;
   readonly dynamoDbActions?: string[];
-  readonly identityDbTable?: dynamodb.Table;
+  readonly identityDbTable?: dynamodb.ITable;
   readonly identityDbActions?: string[];
   readonly api?: apigateway.RestApi;
   readonly httpMethod?: string;
@@ -40,7 +40,7 @@ export interface LambdaApiConstructProps {
   readonly checkovSuppressAWS116?: boolean;
   readonly cachingEnabled?: boolean;
   readonly disableRoute?: boolean;
-  readonly codeSigningConfig?: lambda.CodeSigningConfig;
+  readonly codeSigningConfig?: lambda.ICodeSigningConfig;
   /**
    * Fixed name for the execution role. Use when another account must name
    * this role as a principal (for example, an IDX consumer registration).

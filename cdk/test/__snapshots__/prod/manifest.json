@@ -16,22 +16,19 @@
     },
     "prod-sar": {
       "dependencies": [
-        "prod-main",
-        "prod-vpc"
+        "prod-main"
       ],
       "terminationProtection": false
     },
     "prod-dvla-pilot": {
       "dependencies": [
-        "prod-main",
-        "prod-vpc"
+        "prod-main"
       ],
       "terminationProtection": false
     },
     "prod-metrics": {
       "dependencies": [
-        "prod-main",
-        "prod-vpc"
+        "prod-main"
       ],
       "terminationProtection": false
     },

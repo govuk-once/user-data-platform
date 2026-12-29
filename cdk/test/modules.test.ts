@@ -1,12 +1,17 @@
 import { App, Stack } from 'aws-cdk-lib';
 import { Template } from 'aws-cdk-lib/assertions';
+import { Key } from 'aws-cdk-lib/aws-kms';
+import * as lambda from 'aws-cdk-lib/aws-lambda';
+import { Construct } from 'constructs';
 import { describe, expect, it } from 'vitest';
 import { routes as allRoutes } from '../../libs/utils/schemas/index.js';
 import { routesFor } from '../lib/api/routes.js';
 import { consumerConfigs, consumerVpcEndpointIds } from '../lib/consumers/consumers.js';
 import { GovUkOnceEnvironments } from '../lib/constants/environment.js';
 import { formatResource } from '../lib/monitoring/metrics.js';
+import { VpcStack } from '../lib/stacks/vpc.stack.js';
 import { ContextHelper } from '../lib/utils/context-helper.js';
+import { consumeMainQueue, importSharedVpc } from '../lib/utils/import-shared-resources.js';
 import { publishParameters } from '../lib/utils/publish-parameters.js';
 import { SharedResources } from '../lib/utils/shared-resources.js';
 
@@ -96,5 +101,39 @@ describe('networkParameters', () => {
 
     const names = SharedResources.networkParameters(new Stack(app, 'Test'));
     expect(names.vpcId).toBe('/udp/dev/network/vpc-id');
+  });
+});
+
+describe('shared resource lookups', () => {
+  it('reads as many subnets as VpcStack publishes', () => {
+    const app = new App();
+    ContextHelper.setAll(app, { environment: 'dev' });
+    const vpcStack = new VpcStack(app, 'dev-vpc', {
+      env: { account: '123456789012', region: 'eu-west-2' },
+    });
+    const consumer = new Stack(app, 'Consumer');
+
+    expect(importSharedVpc(consumer).isolatedSubnets).toHaveLength(
+      vpcStack.vpc.isolatedSubnets.length,
+    );
+  });
+
+  it('keeps the logical ID of the deployed queue mappings', () => {
+    const stack = stackIn('dev');
+    const fn = new lambda.Function(new Construct(stack, 'dsarRequest'), 'Function', {
+      code: lambda.Code.fromInline('//'),
+      handler: 'index.handler',
+      runtime: lambda.Runtime.NODEJS_22_X,
+    });
+    const queueArn = 'arn:aws:sqs:eu-west-2:123456789012:dsar';
+    const kmsKey = Key.fromKeyArn(stack, 'Key', 'arn:aws:kms:eu-west-2:123456789012:key/abc');
+
+    consumeMainQueue(fn, 'dsarQueue', { stack, queueArn, kmsKey, batchSize: 1 });
+
+    const mappings = Template.fromStack(stack).findResources('AWS::Lambda::EventSourceMapping');
+    // As deployed: a new ID would create a duplicate mapping, which Lambda rejects.
+    expect(Object.keys(mappings)).toEqual([
+      'dsarRequestFunctionSqsEventSourcedevmaindsarQueueQueueB81E83ADACF85CC9',
+    ]);
   });
 });

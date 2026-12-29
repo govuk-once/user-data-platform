@@ -1,5 +1,44 @@
 {
   "Description": "Main infrastructure stack ",
+  "Parameters": {
+    "SsmParameterValueudpstagnetworkvpcidC96584B6F00A464EAD1953AFF4B05118Parameter": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/udp/stag/network/vpc-id"
+    },
+    "SsmParameterValueudpstagnetworkvpccidrC96584B6F00A464EAD1953AFF4B05118Parameter": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/udp/stag/network/vpc-cidr"
+    },
+    "SsmParameterValueudpstagnetworkavailabilityzonesC96584B6F00A464EAD1953AFF4B05118Parameter": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/udp/stag/network/availability-zones"
+    },
+    "SsmParameterValueudpstagnetworkisolatedsubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/udp/stag/network/isolated-subnet-ids"
+    },
+    "SsmParameterValueudpstagnetworklambdasecuritygroupidC96584B6F00A464EAD1953AFF4B05118Parameter": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/udp/stag/network/lambda-security-group-id"
+    },
+    "SsmParameterValueudpstagnetworkdynamodbendpointurlC96584B6F00A464EAD1953AFF4B05118Parameter": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/udp/stag/network/dynamodb-endpoint-url"
+    },
+    "SsmParameterValueudpstagnetworkexecuteapiendpointidC96584B6F00A464EAD1953AFF4B05118Parameter": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/udp/stag/network/execute-api-endpoint-id"
+    },
+    "SsmParameterValueudpstagnetworkcodesigningconfigarnC96584B6F00A464EAD1953AFF4B05118Parameter": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/udp/stag/network/code-signing-config-arn"
+    },
+    "BootstrapVersion": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/cdk-bootstrap/hnb659fds/version",
+      "Description": "Version of the CDK Bootstrap resources in this environment, automatically retrieved from SSM Parameter Store. [cdk:skip]"
+    }
+  },
   "Resources": {
     "KmsKeyF138A6A4": {
       "Type": "AWS::KMS::Key",
@@ -1175,7 +1214,7 @@
           ],
           "VpcEndpointIds": [
             {
-              "Fn::ImportValue": "stag-vpc:ExportsOutputRefvpcExcecuteApiEndpointB5CFDABA91C4EF52"
+              "Ref": "SsmParameterValueudpstagnetworkexecuteapiendpointidC96584B6F00A464EAD1953AFF4B05118Parameter"
             }
           ]
         },
@@ -1188,7 +1227,7 @@
                 "StringNotEquals": {
                   "aws:sourceVpce": [
                     {
-                      "Fn::ImportValue": "stag-vpc:ExportsOutputRefvpcExcecuteApiEndpointB5CFDABA91C4EF52"
+                      "Ref": "SsmParameterValueudpstagnetworkexecuteapiendpointidC96584B6F00A464EAD1953AFF4B05118Parameter"
                     },
                     "vpce-0a1b2c3d4e5f60001"
                   ]
@@ -1206,7 +1245,7 @@
                 "StringEquals": {
                   "aws:sourceVpce": [
                     {
-                      "Fn::ImportValue": "stag-vpc:ExportsOutputRefvpcExcecuteApiEndpointB5CFDABA91C4EF52"
+                      "Ref": "SsmParameterValueudpstagnetworkexecuteapiendpointidC96584B6F00A464EAD1953AFF4B05118Parameter"
                     },
                     "vpce-0a1b2c3d4e5f60001"
                   ]
@@ -1284,7 +1323,7 @@
         "ApiApiGatewayAccount399AEF68"
       ]
     },
-    "ApiHttpApiDeployment3207A1BD013ad06be79e01986a8d7c9c6d1f17ac": {
+    "ApiHttpApiDeployment3207A1BD5effe8176d81cc3fa403a0111620afbe": {
       "Type": "AWS::ApiGateway::Deployment",
       "Properties": {
         "Description": "Http api for api-stag",
@@ -1333,7 +1372,7 @@
         },
         "CacheClusterEnabled": false,
         "DeploymentId": {
-          "Ref": "ApiHttpApiDeployment3207A1BD013ad06be79e01986a8d7c9c6d1f17ac"
+          "Ref": "ApiHttpApiDeployment3207A1BD5effe8176d81cc3fa403a0111620afbe"
         },
         "MethodSettings": [
           {
@@ -3079,67 +3118,6 @@
         }
       }
     },
-    "CodeSigningConfigD8D41C10": {
-      "Type": "AWS::Lambda::CodeSigningConfig",
-      "Properties": {
-        "AllowedPublishers": {
-          "SigningProfileVersionArns": [
-            {
-              "Fn::ImportValue": "stag-vpc:ExportsOutputFnGetAttLambdaSigningProfile1260BAC2ProfileVersionArnA36D052C"
-            }
-          ]
-        },
-        "CodeSigningPolicies": {
-          "UntrustedArtifactOnDeployment": "Enforce"
-        },
-        "Tags": [
-          {
-            "Key": "BillingProject",
-            "Value": "udp"
-          },
-          {
-            "Key": "Component",
-            "Value": "user-data-platform"
-          },
-          {
-            "Key": "Environment",
-            "Value": "stag"
-          },
-          {
-            "Key": "Owner",
-            "Value": "udp"
-          },
-          {
-            "Key": "Product",
-            "Value": "udp"
-          },
-          {
-            "Key": "RepositoryUrl",
-            "Value": "https://github.com/govuk-once/user-data-platform"
-          },
-          {
-            "Key": "Service",
-            "Value": "udp"
-          },
-          {
-            "Key": "ServiceName",
-            "Value": "user-data-platform"
-          },
-          {
-            "Key": "Source",
-            "Value": "udp"
-          },
-          {
-            "Key": "TeamName",
-            "Value": "udp"
-          },
-          {
-            "Key": "Version",
-            "Value": "<package-version>"
-          }
-        ]
-      }
-    },
     "healthCheckLogGroupF86610FF": {
       "Type": "AWS::Logs::LogGroup",
       "Properties": {
@@ -3419,10 +3397,7 @@
           "S3Key": "<asset-hash>.zip"
         },
         "CodeSigningConfigArn": {
-          "Fn::GetAtt": [
-            "CodeSigningConfigD8D41C10",
-            "CodeSigningConfigArn"
-          ]
+          "Ref": "SsmParameterValueudpstagnetworkcodesigningconfigarnC96584B6F00A464EAD1953AFF4B05118Parameter"
         },
         "Environment": {
           "Variables": {
@@ -3432,35 +3407,7 @@
             "POWERTOOLS_SERVICE_NAME": "healthCheck",
             "IDX_ALLOWED": "false",
             "DYNAMODB_ENDPOINT": {
-              "Fn::Join": [
-                "",
-                [
-                  "https://",
-                  {
-                    "Fn::Select": [
-                      1,
-                      {
-                        "Fn::Split": [
-                          ":",
-                          {
-                            "Fn::Select": [
-                              0,
-                              {
-                                "Fn::Split": [
-                                  "||",
-                                  {
-                                    "Fn::ImportValue": "stag-vpc:ExportsOutputFnGetAttvpcdynamoDbEndpoint75F81D83DnsEntries4327D211"
-                                  }
-                                ]
-                              }
-                            ]
-                          }
-                        ]
-                      }
-                    ]
-                  }
-                ]
-              ]
+              "Ref": "SsmParameterValueudpstagnetworkdynamodbendpointurlC96584B6F00A464EAD1953AFF4B05118Parameter"
             },
             "TABLE_NAME": {
               "Ref": "DynamoDbTable95067AFD"
@@ -3564,15 +3511,35 @@
         "VpcConfig": {
           "SecurityGroupIds": [
             {
-              "Fn::ImportValue": "stag-vpc:ExportsOutputFnGetAttvpclambdaSgA8CCB420GroupId7059A72D"
+              "Ref": "SsmParameterValueudpstagnetworklambdasecuritygroupidC96584B6F00A464EAD1953AFF4B05118Parameter"
             }
           ],
           "SubnetIds": [
             {
-              "Fn::ImportValue": "stag-vpc:ExportsOutputRefvpcprivateSubnet1SubnetC9CE8AA05BB99590"
+              "Fn::Select": [
+                0,
+                {
+                  "Fn::Split": [
+                    ",",
+                    {
+                      "Ref": "SsmParameterValueudpstagnetworkisolatedsubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+                    }
+                  ]
+                }
+              ]
             },
             {
-              "Fn::ImportValue": "stag-vpc:ExportsOutputRefvpcprivateSubnet2Subnet6F5347409E7B7216"
+              "Fn::Select": [
+                1,
+                {
+                  "Fn::Split": [
+                    ",",
+                    {
+                      "Ref": "SsmParameterValueudpstagnetworkisolatedsubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -3922,10 +3889,7 @@
           "S3Key": "<asset-hash>.zip"
         },
         "CodeSigningConfigArn": {
-          "Fn::GetAtt": [
-            "CodeSigningConfigD8D41C10",
-            "CodeSigningConfigArn"
-          ]
+          "Ref": "SsmParameterValueudpstagnetworkcodesigningconfigarnC96584B6F00A464EAD1953AFF4B05118Parameter"
         },
         "Environment": {
           "Variables": {
@@ -3935,35 +3899,7 @@
             "POWERTOOLS_SERVICE_NAME": "createUser",
             "IDX_ALLOWED": "false",
             "DYNAMODB_ENDPOINT": {
-              "Fn::Join": [
-                "",
-                [
-                  "https://",
-                  {
-                    "Fn::Select": [
-                      1,
-                      {
-                        "Fn::Split": [
-                          ":",
-                          {
-                            "Fn::Select": [
-                              0,
-                              {
-                                "Fn::Split": [
-                                  "||",
-                                  {
-                                    "Fn::ImportValue": "stag-vpc:ExportsOutputFnGetAttvpcdynamoDbEndpoint75F81D83DnsEntries4327D211"
-                                  }
-                                ]
-                              }
-                            ]
-                          }
-                        ]
-                      }
-                    ]
-                  }
-                ]
-              ]
+              "Ref": "SsmParameterValueudpstagnetworkdynamodbendpointurlC96584B6F00A464EAD1953AFF4B05118Parameter"
             },
             "APPCONFIG_APPLICATION_ID": {
               "Ref": "AppConfigApplicationA656EE38"
@@ -4079,15 +4015,35 @@
         "VpcConfig": {
           "SecurityGroupIds": [
             {
-              "Fn::ImportValue": "stag-vpc:ExportsOutputFnGetAttvpclambdaSgA8CCB420GroupId7059A72D"
+              "Ref": "SsmParameterValueudpstagnetworklambdasecuritygroupidC96584B6F00A464EAD1953AFF4B05118Parameter"
             }
           ],
           "SubnetIds": [
             {
-              "Fn::ImportValue": "stag-vpc:ExportsOutputRefvpcprivateSubnet1SubnetC9CE8AA05BB99590"
+              "Fn::Select": [
+                0,
+                {
+                  "Fn::Split": [
+                    ",",
+                    {
+                      "Ref": "SsmParameterValueudpstagnetworkisolatedsubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+                    }
+                  ]
+                }
+              ]
             },
             {
-              "Fn::ImportValue": "stag-vpc:ExportsOutputRefvpcprivateSubnet2Subnet6F5347409E7B7216"
+              "Fn::Select": [
+                1,
+                {
+                  "Fn::Split": [
+                    ",",
+                    {
+                      "Ref": "SsmParameterValueudpstagnetworkisolatedsubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -4416,10 +4372,7 @@
           "S3Key": "<asset-hash>.zip"
         },
         "CodeSigningConfigArn": {
-          "Fn::GetAtt": [
-            "CodeSigningConfigD8D41C10",
-            "CodeSigningConfigArn"
-          ]
+          "Ref": "SsmParameterValueudpstagnetworkcodesigningconfigarnC96584B6F00A464EAD1953AFF4B05118Parameter"
         },
         "Environment": {
           "Variables": {
@@ -4429,35 +4382,7 @@
             "POWERTOOLS_SERVICE_NAME": "exchangeIdentity",
             "IDX_ALLOWED": "false",
             "DYNAMODB_ENDPOINT": {
-              "Fn::Join": [
-                "",
-                [
-                  "https://",
-                  {
-                    "Fn::Select": [
-                      1,
-                      {
-                        "Fn::Split": [
-                          ":",
-                          {
-                            "Fn::Select": [
-                              0,
-                              {
-                                "Fn::Split": [
-                                  "||",
-                                  {
-                                    "Fn::ImportValue": "stag-vpc:ExportsOutputFnGetAttvpcdynamoDbEndpoint75F81D83DnsEntries4327D211"
-                                  }
-                                ]
-                              }
-                            ]
-                          }
-                        ]
-                      }
-                    ]
-                  }
-                ]
-              ]
+              "Ref": "SsmParameterValueudpstagnetworkdynamodbendpointurlC96584B6F00A464EAD1953AFF4B05118Parameter"
             },
             "APPCONFIG_APPLICATION_ID": {
               "Ref": "AppConfigApplicationA656EE38"
@@ -4573,15 +4498,35 @@
         "VpcConfig": {
           "SecurityGroupIds": [
             {
-              "Fn::ImportValue": "stag-vpc:ExportsOutputFnGetAttvpclambdaSgA8CCB420GroupId7059A72D"
+              "Ref": "SsmParameterValueudpstagnetworklambdasecuritygroupidC96584B6F00A464EAD1953AFF4B05118Parameter"
             }
           ],
           "SubnetIds": [
             {
-              "Fn::ImportValue": "stag-vpc:ExportsOutputRefvpcprivateSubnet1SubnetC9CE8AA05BB99590"
+              "Fn::Select": [
+                0,
+                {
+                  "Fn::Split": [
+                    ",",
+                    {
+                      "Ref": "SsmParameterValueudpstagnetworkisolatedsubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+                    }
+                  ]
+                }
+              ]
             },
             {
-              "Fn::ImportValue": "stag-vpc:ExportsOutputRefvpcprivateSubnet2Subnet6F5347409E7B7216"
+              "Fn::Select": [
+                1,
+                {
+                  "Fn::Split": [
+                    ",",
+                    {
+                      "Ref": "SsmParameterValueudpstagnetworkisolatedsubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -4931,10 +4876,7 @@
           "S3Key": "<asset-hash>.zip"
         },
         "CodeSigningConfigArn": {
-          "Fn::GetAtt": [
-            "CodeSigningConfigD8D41C10",
-            "CodeSigningConfigArn"
-          ]
+          "Ref": "SsmParameterValueudpstagnetworkcodesigningconfigarnC96584B6F00A464EAD1953AFF4B05118Parameter"
         },
         "Environment": {
           "Variables": {
@@ -4944,35 +4886,7 @@
             "POWERTOOLS_SERVICE_NAME": "createIdentity",
             "IDX_ALLOWED": "false",
             "DYNAMODB_ENDPOINT": {
-              "Fn::Join": [
-                "",
-                [
-                  "https://",
-                  {
-                    "Fn::Select": [
-                      1,
-                      {
-                        "Fn::Split": [
-                          ":",
-                          {
-                            "Fn::Select": [
-                              0,
-                              {
-                                "Fn::Split": [
-                                  "||",
-                                  {
-                                    "Fn::ImportValue": "stag-vpc:ExportsOutputFnGetAttvpcdynamoDbEndpoint75F81D83DnsEntries4327D211"
-                                  }
-                                ]
-                              }
-                            ]
-                          }
-                        ]
-                      }
-                    ]
-                  }
-                ]
-              ]
+              "Ref": "SsmParameterValueudpstagnetworkdynamodbendpointurlC96584B6F00A464EAD1953AFF4B05118Parameter"
             },
             "APPCONFIG_APPLICATION_ID": {
               "Ref": "AppConfigApplicationA656EE38"
@@ -5088,15 +5002,35 @@
         "VpcConfig": {
           "SecurityGroupIds": [
             {
-              "Fn::ImportValue": "stag-vpc:ExportsOutputFnGetAttvpclambdaSgA8CCB420GroupId7059A72D"
+              "Ref": "SsmParameterValueudpstagnetworklambdasecuritygroupidC96584B6F00A464EAD1953AFF4B05118Parameter"
             }
           ],
           "SubnetIds": [
             {
-              "Fn::ImportValue": "stag-vpc:ExportsOutputRefvpcprivateSubnet1SubnetC9CE8AA05BB99590"
+              "Fn::Select": [
+                0,
+                {
+                  "Fn::Split": [
+                    ",",
+                    {
+                      "Ref": "SsmParameterValueudpstagnetworkisolatedsubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+                    }
+                  ]
+                }
+              ]
             },
             {
-              "Fn::ImportValue": "stag-vpc:ExportsOutputRefvpcprivateSubnet2Subnet6F5347409E7B7216"
+              "Fn::Select": [
+                1,
+                {
+                  "Fn::Split": [
+                    ",",
+                    {
+                      "Ref": "SsmParameterValueudpstagnetworkisolatedsubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -5454,10 +5388,7 @@
           "S3Key": "<asset-hash>.zip"
         },
         "CodeSigningConfigArn": {
-          "Fn::GetAtt": [
-            "CodeSigningConfigD8D41C10",
-            "CodeSigningConfigArn"
-          ]
+          "Ref": "SsmParameterValueudpstagnetworkcodesigningconfigarnC96584B6F00A464EAD1953AFF4B05118Parameter"
         },
         "Environment": {
           "Variables": {
@@ -5467,35 +5398,7 @@
             "POWERTOOLS_SERVICE_NAME": "readIdentity",
             "IDX_ALLOWED": "false",
             "DYNAMODB_ENDPOINT": {
-              "Fn::Join": [
-                "",
-                [
-                  "https://",
-                  {
-                    "Fn::Select": [
-                      1,
-                      {
-                        "Fn::Split": [
-                          ":",
-                          {
-                            "Fn::Select": [
-                              0,
-                              {
-                                "Fn::Split": [
-                                  "||",
-                                  {
-                                    "Fn::ImportValue": "stag-vpc:ExportsOutputFnGetAttvpcdynamoDbEndpoint75F81D83DnsEntries4327D211"
-                                  }
-                                ]
-                              }
-                            ]
-                          }
-                        ]
-                      }
-                    ]
-                  }
-                ]
-              ]
+              "Ref": "SsmParameterValueudpstagnetworkdynamodbendpointurlC96584B6F00A464EAD1953AFF4B05118Parameter"
             },
             "APPCONFIG_APPLICATION_ID": {
               "Ref": "AppConfigApplicationA656EE38"
@@ -5611,15 +5514,35 @@
         "VpcConfig": {
           "SecurityGroupIds": [
             {
-              "Fn::ImportValue": "stag-vpc:ExportsOutputFnGetAttvpclambdaSgA8CCB420GroupId7059A72D"
+              "Ref": "SsmParameterValueudpstagnetworklambdasecuritygroupidC96584B6F00A464EAD1953AFF4B05118Parameter"
             }
           ],
           "SubnetIds": [
             {
-              "Fn::ImportValue": "stag-vpc:ExportsOutputRefvpcprivateSubnet1SubnetC9CE8AA05BB99590"
+              "Fn::Select": [
+                0,
+                {
+                  "Fn::Split": [
+                    ",",
+                    {
+                      "Ref": "SsmParameterValueudpstagnetworkisolatedsubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+                    }
+                  ]
+                }
+              ]
             },
             {
-              "Fn::ImportValue": "stag-vpc:ExportsOutputRefvpcprivateSubnet2Subnet6F5347409E7B7216"
+              "Fn::Select": [
+                1,
+                {
+                  "Fn::Split": [
+                    ",",
+                    {
+                      "Ref": "SsmParameterValueudpstagnetworkisolatedsubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -5978,10 +5901,7 @@
           "S3Key": "<asset-hash>.zip"
         },
         "CodeSigningConfigArn": {
-          "Fn::GetAtt": [
-            "CodeSigningConfigD8D41C10",
-            "CodeSigningConfigArn"
-          ]
+          "Ref": "SsmParameterValueudpstagnetworkcodesigningconfigarnC96584B6F00A464EAD1953AFF4B05118Parameter"
         },
         "Environment": {
           "Variables": {
@@ -5991,35 +5911,7 @@
             "POWERTOOLS_SERVICE_NAME": "deleteIdentity",
             "IDX_ALLOWED": "false",
             "DYNAMODB_ENDPOINT": {
-              "Fn::Join": [
-                "",
-                [
-                  "https://",
-                  {
-                    "Fn::Select": [
-                      1,
-                      {
-                        "Fn::Split": [
-                          ":",
-                          {
-                            "Fn::Select": [
-                              0,
-                              {
-                                "Fn::Split": [
-                                  "||",
-                                  {
-                                    "Fn::ImportValue": "stag-vpc:ExportsOutputFnGetAttvpcdynamoDbEndpoint75F81D83DnsEntries4327D211"
-                                  }
-                                ]
-                              }
-                            ]
-                          }
-                        ]
-                      }
-                    ]
-                  }
-                ]
-              ]
+              "Ref": "SsmParameterValueudpstagnetworkdynamodbendpointurlC96584B6F00A464EAD1953AFF4B05118Parameter"
             },
             "APPCONFIG_APPLICATION_ID": {
               "Ref": "AppConfigApplicationA656EE38"
@@ -6135,15 +6027,35 @@
         "VpcConfig": {
           "SecurityGroupIds": [
             {
-              "Fn::ImportValue": "stag-vpc:ExportsOutputFnGetAttvpclambdaSgA8CCB420GroupId7059A72D"
+              "Ref": "SsmParameterValueudpstagnetworklambdasecuritygroupidC96584B6F00A464EAD1953AFF4B05118Parameter"
             }
           ],
           "SubnetIds": [
             {
-              "Fn::ImportValue": "stag-vpc:ExportsOutputRefvpcprivateSubnet1SubnetC9CE8AA05BB99590"
+              "Fn::Select": [
+                0,
+                {
+                  "Fn::Split": [
+                    ",",
+                    {
+                      "Ref": "SsmParameterValueudpstagnetworkisolatedsubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+                    }
+                  ]
+                }
+              ]
             },
             {
-              "Fn::ImportValue": "stag-vpc:ExportsOutputRefvpcprivateSubnet2Subnet6F5347409E7B7216"
+              "Fn::Select": [
+                1,
+                {
+                  "Fn::Split": [
+                    ",",
+                    {
+                      "Ref": "SsmParameterValueudpstagnetworkisolatedsubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -6501,10 +6413,7 @@
           "S3Key": "<asset-hash>.zip"
         },
         "CodeSigningConfigArn": {
-          "Fn::GetAtt": [
-            "CodeSigningConfigD8D41C10",
-            "CodeSigningConfigArn"
-          ]
+          "Ref": "SsmParameterValueudpstagnetworkcodesigningconfigarnC96584B6F00A464EAD1953AFF4B05118Parameter"
         },
         "Environment": {
           "Variables": {
@@ -6514,35 +6423,7 @@
             "POWERTOOLS_SERVICE_NAME": "postData",
             "IDX_ALLOWED": "false",
             "DYNAMODB_ENDPOINT": {
-              "Fn::Join": [
-                "",
-                [
-                  "https://",
-                  {
-                    "Fn::Select": [
-                      1,
-                      {
-                        "Fn::Split": [
-                          ":",
-                          {
-                            "Fn::Select": [
-                              0,
-                              {
-                                "Fn::Split": [
-                                  "||",
-                                  {
-                                    "Fn::ImportValue": "stag-vpc:ExportsOutputFnGetAttvpcdynamoDbEndpoint75F81D83DnsEntries4327D211"
-                                  }
-                                ]
-                              }
-                            ]
-                          }
-                        ]
-                      }
-                    ]
-                  }
-                ]
-              ]
+              "Ref": "SsmParameterValueudpstagnetworkdynamodbendpointurlC96584B6F00A464EAD1953AFF4B05118Parameter"
             },
             "APPCONFIG_APPLICATION_ID": {
               "Ref": "AppConfigApplicationA656EE38"
@@ -6658,15 +6539,35 @@
         "VpcConfig": {
           "SecurityGroupIds": [
             {
-              "Fn::ImportValue": "stag-vpc:ExportsOutputFnGetAttvpclambdaSgA8CCB420GroupId7059A72D"
+              "Ref": "SsmParameterValueudpstagnetworklambdasecuritygroupidC96584B6F00A464EAD1953AFF4B05118Parameter"
             }
           ],
           "SubnetIds": [
             {
-              "Fn::ImportValue": "stag-vpc:ExportsOutputRefvpcprivateSubnet1SubnetC9CE8AA05BB99590"
+              "Fn::Select": [
+                0,
+                {
+                  "Fn::Split": [
+                    ",",
+                    {
+                      "Ref": "SsmParameterValueudpstagnetworkisolatedsubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+                    }
+                  ]
+                }
+              ]
             },
             {
-              "Fn::ImportValue": "stag-vpc:ExportsOutputRefvpcprivateSubnet2Subnet6F5347409E7B7216"
+              "Fn::Select": [
+                1,
+                {
+                  "Fn::Split": [
+                    ",",
+                    {
+                      "Ref": "SsmParameterValueudpstagnetworkisolatedsubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -7024,10 +6925,7 @@
           "S3Key": "<asset-hash>.zip"
         },
         "CodeSigningConfigArn": {
-          "Fn::GetAtt": [
-            "CodeSigningConfigD8D41C10",
-            "CodeSigningConfigArn"
-          ]
+          "Ref": "SsmParameterValueudpstagnetworkcodesigningconfigarnC96584B6F00A464EAD1953AFF4B05118Parameter"
         },
         "Environment": {
           "Variables": {
@@ -7037,35 +6935,7 @@
             "POWERTOOLS_SERVICE_NAME": "patchData",
             "IDX_ALLOWED": "false",
             "DYNAMODB_ENDPOINT": {
-              "Fn::Join": [
-                "",
-                [
-                  "https://",
-                  {
-                    "Fn::Select": [
-                      1,
-                      {
-                        "Fn::Split": [
-                          ":",
-                          {
-                            "Fn::Select": [
-                              0,
-                              {
-                                "Fn::Split": [
-                                  "||",
-                                  {
-                                    "Fn::ImportValue": "stag-vpc:ExportsOutputFnGetAttvpcdynamoDbEndpoint75F81D83DnsEntries4327D211"
-                                  }
-                                ]
-                              }
-                            ]
-                          }
-                        ]
-                      }
-                    ]
-                  }
-                ]
-              ]
+              "Ref": "SsmParameterValueudpstagnetworkdynamodbendpointurlC96584B6F00A464EAD1953AFF4B05118Parameter"
             },
             "APPCONFIG_APPLICATION_ID": {
               "Ref": "AppConfigApplicationA656EE38"
@@ -7181,15 +7051,35 @@
         "VpcConfig": {
           "SecurityGroupIds": [
             {
-              "Fn::ImportValue": "stag-vpc:ExportsOutputFnGetAttvpclambdaSgA8CCB420GroupId7059A72D"
+              "Ref": "SsmParameterValueudpstagnetworklambdasecuritygroupidC96584B6F00A464EAD1953AFF4B05118Parameter"
             }
           ],
           "SubnetIds": [
             {
-              "Fn::ImportValue": "stag-vpc:ExportsOutputRefvpcprivateSubnet1SubnetC9CE8AA05BB99590"
+              "Fn::Select": [
+                0,
+                {
+                  "Fn::Split": [
+                    ",",
+                    {
+                      "Ref": "SsmParameterValueudpstagnetworkisolatedsubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+                    }
+                  ]
+                }
+              ]
             },
             {
-              "Fn::ImportValue": "stag-vpc:ExportsOutputRefvpcprivateSubnet2Subnet6F5347409E7B7216"
+              "Fn::Select": [
+                1,
+                {
+                  "Fn::Split": [
+                    ",",
+                    {
+                      "Ref": "SsmParameterValueudpstagnetworkisolatedsubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -7537,10 +7427,7 @@
           "S3Key": "<asset-hash>.zip"
         },
         "CodeSigningConfigArn": {
-          "Fn::GetAtt": [
-            "CodeSigningConfigD8D41C10",
-            "CodeSigningConfigArn"
-          ]
+          "Ref": "SsmParameterValueudpstagnetworkcodesigningconfigarnC96584B6F00A464EAD1953AFF4B05118Parameter"
         },
         "Environment": {
           "Variables": {
@@ -7550,35 +7437,7 @@
             "POWERTOOLS_SERVICE_NAME": "getData",
             "IDX_ALLOWED": "false",
             "DYNAMODB_ENDPOINT": {
-              "Fn::Join": [
-                "",
-                [
-                  "https://",
-                  {
-                    "Fn::Select": [
-                      1,
-                      {
-                        "Fn::Split": [
-                          ":",
-                          {
-                            "Fn::Select": [
-                              0,
-                              {
-                                "Fn::Split": [
-                                  "||",
-                                  {
-                                    "Fn::ImportValue": "stag-vpc:ExportsOutputFnGetAttvpcdynamoDbEndpoint75F81D83DnsEntries4327D211"
-                                  }
-                                ]
-                              }
-                            ]
-                          }
-                        ]
-                      }
-                    ]
-                  }
-                ]
-              ]
+              "Ref": "SsmParameterValueudpstagnetworkdynamodbendpointurlC96584B6F00A464EAD1953AFF4B05118Parameter"
             },
             "APPCONFIG_APPLICATION_ID": {
               "Ref": "AppConfigApplicationA656EE38"
@@ -7694,15 +7553,35 @@
         "VpcConfig": {
           "SecurityGroupIds": [
             {
-              "Fn::ImportValue": "stag-vpc:ExportsOutputFnGetAttvpclambdaSgA8CCB420GroupId7059A72D"
+              "Ref": "SsmParameterValueudpstagnetworklambdasecuritygroupidC96584B6F00A464EAD1953AFF4B05118Parameter"
             }
           ],
           "SubnetIds": [
             {
-              "Fn::ImportValue": "stag-vpc:ExportsOutputRefvpcprivateSubnet1SubnetC9CE8AA05BB99590"
+              "Fn::Select": [
+                0,
+                {
+                  "Fn::Split": [
+                    ",",
+                    {
+                      "Ref": "SsmParameterValueudpstagnetworkisolatedsubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+                    }
+                  ]
+                }
+              ]
             },
             {
-              "Fn::ImportValue": "stag-vpc:ExportsOutputRefvpcprivateSubnet2Subnet6F5347409E7B7216"
+              "Fn::Select": [
+                1,
+                {
+                  "Fn::Split": [
+                    ",",
+                    {
+                      "Ref": "SsmParameterValueudpstagnetworkisolatedsubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -8059,10 +7938,7 @@
           "S3Key": "<asset-hash>.zip"
         },
         "CodeSigningConfigArn": {
-          "Fn::GetAtt": [
-            "CodeSigningConfigD8D41C10",
-            "CodeSigningConfigArn"
-          ]
+          "Ref": "SsmParameterValueudpstagnetworkcodesigningconfigarnC96584B6F00A464EAD1953AFF4B05118Parameter"
         },
         "Environment": {
           "Variables": {
@@ -8072,35 +7948,7 @@
             "POWERTOOLS_SERVICE_NAME": "deleteData",
             "IDX_ALLOWED": "false",
             "DYNAMODB_ENDPOINT": {
-              "Fn::Join": [
-                "",
-                [
-                  "https://",
-                  {
-                    "Fn::Select": [
-                      1,
-                      {
-                        "Fn::Split": [
-                          ":",
-                          {
-                            "Fn::Select": [
-                              0,
-                              {
-                                "Fn::Split": [
-                                  "||",
-                                  {
-                                    "Fn::ImportValue": "stag-vpc:ExportsOutputFnGetAttvpcdynamoDbEndpoint75F81D83DnsEntries4327D211"
-                                  }
-                                ]
-                              }
-                            ]
-                          }
-                        ]
-                      }
-                    ]
-                  }
-                ]
-              ]
+              "Ref": "SsmParameterValueudpstagnetworkdynamodbendpointurlC96584B6F00A464EAD1953AFF4B05118Parameter"
             },
             "APPCONFIG_APPLICATION_ID": {
               "Ref": "AppConfigApplicationA656EE38"
@@ -8216,15 +8064,35 @@
         "VpcConfig": {
           "SecurityGroupIds": [
             {
-              "Fn::ImportValue": "stag-vpc:ExportsOutputFnGetAttvpclambdaSgA8CCB420GroupId7059A72D"
+              "Ref": "SsmParameterValueudpstagnetworklambdasecuritygroupidC96584B6F00A464EAD1953AFF4B05118Parameter"
             }
           ],
           "SubnetIds": [
             {
-              "Fn::ImportValue": "stag-vpc:ExportsOutputRefvpcprivateSubnet1SubnetC9CE8AA05BB99590"
+              "Fn::Select": [
+                0,
+                {
+                  "Fn::Split": [
+                    ",",
+                    {
+                      "Ref": "SsmParameterValueudpstagnetworkisolatedsubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+                    }
+                  ]
+                }
+              ]
             },
             {
-              "Fn::ImportValue": "stag-vpc:ExportsOutputRefvpcprivateSubnet2Subnet6F5347409E7B7216"
+              "Fn::Select": [
+                1,
+                {
+                  "Fn::Split": [
+                    ",",
+                    {
+                      "Ref": "SsmParameterValueudpstagnetworkisolatedsubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -8506,10 +8374,7 @@
           "S3Key": "<asset-hash>.zip"
         },
         "CodeSigningConfigArn": {
-          "Fn::GetAtt": [
-            "CodeSigningConfigD8D41C10",
-            "CodeSigningConfigArn"
-          ]
+          "Ref": "SsmParameterValueudpstagnetworkcodesigningconfigarnC96584B6F00A464EAD1953AFF4B05118Parameter"
         },
         "Environment": {
           "Variables": {
@@ -8519,35 +8384,7 @@
             "POWERTOOLS_SERVICE_NAME": "getAllLinkedService",
             "IDX_ALLOWED": "false",
             "DYNAMODB_ENDPOINT": {
-              "Fn::Join": [
-                "",
-                [
-                  "https://",
-                  {
-                    "Fn::Select": [
-                      1,
-                      {
-                        "Fn::Split": [
-                          ":",
-                          {
-                            "Fn::Select": [
-                              0,
-                              {
-                                "Fn::Split": [
-                                  "||",
-                                  {
-                                    "Fn::ImportValue": "stag-vpc:ExportsOutputFnGetAttvpcdynamoDbEndpoint75F81D83DnsEntries4327D211"
-                                  }
-                                ]
-                              }
-                            ]
-                          }
-                        ]
-                      }
-                    ]
-                  }
-                ]
-              ]
+              "Ref": "SsmParameterValueudpstagnetworkdynamodbendpointurlC96584B6F00A464EAD1953AFF4B05118Parameter"
             },
             "TABLE_NAME": {
               "Ref": "DynamoDbTable95067AFD"
@@ -8651,15 +8488,35 @@
         "VpcConfig": {
           "SecurityGroupIds": [
             {
-              "Fn::ImportValue": "stag-vpc:ExportsOutputFnGetAttvpclambdaSgA8CCB420GroupId7059A72D"
+              "Ref": "SsmParameterValueudpstagnetworklambdasecuritygroupidC96584B6F00A464EAD1953AFF4B05118Parameter"
             }
           ],
           "SubnetIds": [
             {
-              "Fn::ImportValue": "stag-vpc:ExportsOutputRefvpcprivateSubnet1SubnetC9CE8AA05BB99590"
+              "Fn::Select": [
+                0,
+                {
+                  "Fn::Split": [
+                    ",",
+                    {
+                      "Ref": "SsmParameterValueudpstagnetworkisolatedsubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+                    }
+                  ]
+                }
+              ]
             },
             {
-              "Fn::ImportValue": "stag-vpc:ExportsOutputRefvpcprivateSubnet2Subnet6F5347409E7B7216"
+              "Fn::Select": [
+                1,
+                {
+                  "Fn::Split": [
+                    ",",
+                    {
+                      "Ref": "SsmParameterValueudpstagnetworkisolatedsubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -10735,35 +10592,7 @@
         },
         "Type": "String",
         "Value": {
-          "Fn::Join": [
-            "",
-            [
-              "https://",
-              {
-                "Fn::Select": [
-                  1,
-                  {
-                    "Fn::Split": [
-                      ":",
-                      {
-                        "Fn::Select": [
-                          0,
-                          {
-                            "Fn::Split": [
-                              "||",
-                              {
-                                "Fn::ImportValue": "stag-vpc:ExportsOutputFnGetAttvpcdynamoDbEndpoint75F81D83DnsEntries4327D211"
-                              }
-                            ]
-                          }
-                        ]
-                      }
-                    ]
-                  }
-                ]
-              }
-            ]
-          ]
+          "Ref": "SsmParameterValueudpstagnetworkdynamodbendpointurlC96584B6F00A464EAD1953AFF4B05118Parameter"
         }
       }
     },
@@ -10964,7 +10793,7 @@
             [
               "{\"udp\":{\"accountId\":\"123456789012\",\"vpcEndpointId\":\"",
               {
-                "Fn::ImportValue": "stag-vpc:ExportsOutputRefvpcExcecuteApiEndpointB5CFDABA91C4EF52"
+                "Ref": "SsmParameterValueudpstagnetworkexecuteapiendpointidC96584B6F00A464EAD1953AFF4B05118Parameter"
               },
               "\",\"principals\":{\"create-user\":{\"arn\":\"",
               {
@@ -11176,17 +11005,6 @@
         "Name": "stag-main:ExportsOutputRefgetAllLinkedServiceFunction35A740C1734A540E"
       }
     },
-    "ExportsOutputFnGetAttKmsKeyF138A6A4Arn471BA330": {
-      "Value": {
-        "Fn::GetAtt": [
-          "KmsKeyF138A6A4",
-          "Arn"
-        ]
-      },
-      "Export": {
-        "Name": "stag-main:ExportsOutputFnGetAttKmsKeyF138A6A4Arn471BA330"
-      }
-    },
     "ExportsOutputFnGetAttDynamoDbTable95067AFDArn4F792F22": {
       "Value": {
         "Fn::GetAtt": [
@@ -11196,6 +11014,14 @@
       },
       "Export": {
         "Name": "stag-main:ExportsOutputFnGetAttDynamoDbTable95067AFDArn4F792F22"
+      }
+    },
+    "ExportsOutputRefDynamoDbTable95067AFD0299079E": {
+      "Value": {
+        "Ref": "DynamoDbTable95067AFD"
+      },
+      "Export": {
+        "Name": "stag-main:ExportsOutputRefDynamoDbTable95067AFD0299079E"
       }
     },
     "ExportsOutputFnGetAttIdentityDynamoDbTableE10ABB0EArnBFE6D151": {
@@ -11209,6 +11035,25 @@
         "Name": "stag-main:ExportsOutputFnGetAttIdentityDynamoDbTableE10ABB0EArnBFE6D151"
       }
     },
+    "ExportsOutputRefIdentityDynamoDbTableE10ABB0E1BDB2896": {
+      "Value": {
+        "Ref": "IdentityDynamoDbTableE10ABB0E"
+      },
+      "Export": {
+        "Name": "stag-main:ExportsOutputRefIdentityDynamoDbTableE10ABB0E1BDB2896"
+      }
+    },
+    "ExportsOutputFnGetAttKmsKeyF138A6A4Arn471BA330": {
+      "Value": {
+        "Fn::GetAtt": [
+          "KmsKeyF138A6A4",
+          "Arn"
+        ]
+      },
+      "Export": {
+        "Name": "stag-main:ExportsOutputFnGetAttKmsKeyF138A6A4Arn471BA330"
+      }
+    },
     "ExportsOutputFnGetAttdbKmsKeyB4517D84ArnE9A3BE50": {
       "Value": {
         "Fn::GetAtt": [
@@ -11218,22 +11063,6 @@
       },
       "Export": {
         "Name": "stag-main:ExportsOutputFnGetAttdbKmsKeyB4517D84ArnE9A3BE50"
-      }
-    },
-    "ExportsOutputRefDynamoDbTable95067AFD0299079E": {
-      "Value": {
-        "Ref": "DynamoDbTable95067AFD"
-      },
-      "Export": {
-        "Name": "stag-main:ExportsOutputRefDynamoDbTable95067AFD0299079E"
-      }
-    },
-    "ExportsOutputRefIdentityDynamoDbTableE10ABB0E1BDB2896": {
-      "Value": {
-        "Ref": "IdentityDynamoDbTableE10ABB0E"
-      },
-      "Export": {
-        "Name": "stag-main:ExportsOutputRefIdentityDynamoDbTableE10ABB0E1BDB2896"
       }
     },
     "ExportsOutputRefdbKmsKeyB4517D843820528D": {
@@ -11252,6 +11081,14 @@
         "Name": "stag-main:ExportsOutputRefApiHttpApi4C294DC0B896E62F"
       }
     },
+    "ExportsOutputRefApiHttpApiDeploymentStagestag2F11D37650FC3C1F": {
+      "Value": {
+        "Ref": "ApiHttpApiDeploymentStagestag2F11D376"
+      },
+      "Export": {
+        "Name": "stag-main:ExportsOutputRefApiHttpApiDeploymentStagestag2F11D37650FC3C1F"
+      }
+    },
     "ExportsOutputFnGetAttIamConsumersConsumerRoletest2605E940ArnC03FEA40": {
       "Value": {
         "Fn::GetAtt": [
@@ -11261,14 +11098,6 @@
       },
       "Export": {
         "Name": "stag-main:ExportsOutputFnGetAttIamConsumersConsumerRoletest2605E940ArnC03FEA40"
-      }
-    },
-    "ExportsOutputRefApiHttpApiDeploymentStagestag2F11D37650FC3C1F": {
-      "Value": {
-        "Ref": "ApiHttpApiDeploymentStagestag2F11D376"
-      },
-      "Export": {
-        "Name": "stag-main:ExportsOutputRefApiHttpApiDeploymentStagestag2F11D37650FC3C1F"
       }
     },
     "ExportsOutputFnGetAttUsagePlansGetApiKeyValuetest8D41CAE2value4BCB6E7A": {
@@ -11604,13 +11433,6 @@
       "Export": {
         "Name": "stag-main-KmsKeyArn"
       }
-    }
-  },
-  "Parameters": {
-    "BootstrapVersion": {
-      "Type": "AWS::SSM::Parameter::Value<String>",
-      "Default": "/cdk-bootstrap/hnb659fds/version",
-      "Description": "Version of the CDK Bootstrap resources in this environment, automatically retrieved from SSM Parameter Store. [cdk:skip]"
     }
   },
   "Rules": {

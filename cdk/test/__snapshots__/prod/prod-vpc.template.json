@@ -3732,6 +3732,55 @@
         "Name": "prod-vpc:ExportsOutputRefvpc4346410E5D3AE3EA"
       }
     },
+    "ExportsOutputFnGetAttvpc4346410ECidrBlock9D95223A": {
+      "Value": {
+        "Fn::GetAtt": [
+          "vpc4346410E",
+          "CidrBlock"
+        ]
+      },
+      "Export": {
+        "Name": "prod-vpc:ExportsOutputFnGetAttvpc4346410ECidrBlock9D95223A"
+      }
+    },
+    "ExportsOutputRefvpcprivateSubnet1SubnetC9CE8AA05BB99590": {
+      "Value": {
+        "Ref": "vpcprivateSubnet1SubnetC9CE8AA0"
+      },
+      "Export": {
+        "Name": "prod-vpc:ExportsOutputRefvpcprivateSubnet1SubnetC9CE8AA05BB99590"
+      }
+    },
+    "ExportsOutputRefvpcprivateSubnet2Subnet6F5347409E7B7216": {
+      "Value": {
+        "Ref": "vpcprivateSubnet2Subnet6F534740"
+      },
+      "Export": {
+        "Name": "prod-vpc:ExportsOutputRefvpcprivateSubnet2Subnet6F5347409E7B7216"
+      }
+    },
+    "ExportsOutputFnGetAttvpclambdaSgA8CCB420GroupId7059A72D": {
+      "Value": {
+        "Fn::GetAtt": [
+          "vpclambdaSgA8CCB420",
+          "GroupId"
+        ]
+      },
+      "Export": {
+        "Name": "prod-vpc:ExportsOutputFnGetAttvpclambdaSgA8CCB420GroupId7059A72D"
+      }
+    },
+    "ExportsOutputFnGetAttvpcCodeBuildSGBD911DD1GroupIdFEF92BE4": {
+      "Value": {
+        "Fn::GetAtt": [
+          "vpcCodeBuildSGBD911DD1",
+          "GroupId"
+        ]
+      },
+      "Export": {
+        "Name": "prod-vpc:ExportsOutputFnGetAttvpcCodeBuildSGBD911DD1GroupIdFEF92BE4"
+      }
+    },
     "ExportsOutputRefvpcExcecuteApiEndpointB5CFDABA91C4EF52": {
       "Value": {
         "Ref": "vpcExcecuteApiEndpointB5CFDABA"
@@ -3765,33 +3814,6 @@
       },
       "Export": {
         "Name": "prod-vpc:ExportsOutputFnGetAttvpcdynamoDbEndpoint75F81D83DnsEntries4327D211"
-      }
-    },
-    "ExportsOutputRefvpcprivateSubnet1SubnetC9CE8AA05BB99590": {
-      "Value": {
-        "Ref": "vpcprivateSubnet1SubnetC9CE8AA0"
-      },
-      "Export": {
-        "Name": "prod-vpc:ExportsOutputRefvpcprivateSubnet1SubnetC9CE8AA05BB99590"
-      }
-    },
-    "ExportsOutputRefvpcprivateSubnet2Subnet6F5347409E7B7216": {
-      "Value": {
-        "Ref": "vpcprivateSubnet2Subnet6F534740"
-      },
-      "Export": {
-        "Name": "prod-vpc:ExportsOutputRefvpcprivateSubnet2Subnet6F5347409E7B7216"
-      }
-    },
-    "ExportsOutputFnGetAttvpclambdaSgA8CCB420GroupId7059A72D": {
-      "Value": {
-        "Fn::GetAtt": [
-          "vpclambdaSgA8CCB420",
-          "GroupId"
-        ]
-      },
-      "Export": {
-        "Name": "prod-vpc:ExportsOutputFnGetAttvpclambdaSgA8CCB420GroupId7059A72D"
       }
     },
     "LambdaSigningProfileName": {

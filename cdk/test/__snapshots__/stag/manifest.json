@@ -16,44 +16,38 @@
     },
     "stag-sar": {
       "dependencies": [
-        "stag-main",
-        "stag-vpc"
+        "stag-main"
       ],
       "terminationProtection": false
     },
     "stag-dvla-pilot": {
       "dependencies": [
-        "stag-main",
-        "stag-vpc"
+        "stag-main"
       ],
       "terminationProtection": false
     },
     "stag-live-schema": {
       "dependencies": [
-        "stag-main",
-        "stag-vpc"
+        "stag-main"
       ],
       "terminationProtection": false
     },
     "stag-e2e": {
       "dependencies": [
-        "stag-main",
-        "stag-vpc"
+        "stag-main"
       ],
       "terminationProtection": false
     },
     "stag-perf": {
       "dependencies": [
         "stag-e2e",
-        "stag-main",
-        "stag-vpc"
+        "stag-main"
       ],
       "terminationProtection": false
     },
     "stag-metrics": {
       "dependencies": [
-        "stag-main",
-        "stag-vpc"
+        "stag-main"
       ],
       "terminationProtection": false
     },

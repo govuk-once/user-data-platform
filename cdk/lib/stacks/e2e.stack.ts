@@ -1,50 +1,29 @@
 import type { StackProps } from 'aws-cdk-lib';
 import { CfnOutput, Duration, Stack } from 'aws-cdk-lib';
-import type { ISecurityGroup, IVpc } from 'aws-cdk-lib/aws-ec2';
 import type { Construct } from 'constructs';
-import type { ISecret } from 'aws-cdk-lib/aws-secretsmanager';
-import type { IRole } from 'aws-cdk-lib/aws-iam';
 import { BlockPublicAccess, Bucket, BucketEncryption } from 'aws-cdk-lib/aws-s3';
 import { ContextHelper } from '../utils/context-helper.js';
+import {
+  importCodeBuildSecurityGroup,
+  importSharedVpc,
+  lookup,
+} from '../utils/import-shared-resources.js';
+import { SharedResources } from '../utils/shared-resources.js';
 
 import { getRemovalPolicy, GovUkOnceEnvironments } from '../constants/environment.js';
 import { CodeBuildE2EConstruct } from '../constructs/codebuild-e2e-construct.js';
 import { Checkov } from '../checkov/checkov.js';
 import { GovUKTag } from '@govuk-connect/tag';
 
-export interface E2EStackProps extends StackProps {
-  readonly vpc: IVpc;
-  readonly codeBuildSecurityGroup: ISecurityGroup;
-  readonly kmsKeyAlias: string;
-  readonly apiEndpoint: string;
-  readonly apiId: string;
-  readonly e2eTestConsumerRole?: IRole;
-  readonly e2eTestConsumerSecret?: ISecret;
-  readonly e2eTestConsumerApiKeyValue?: string;
-  readonly identityTableName: string;
-  readonly kmsKeyArn?: string;
-}
-
 export class E2EStack extends Stack {
   public readonly codebuildProject: CodeBuildE2EConstruct;
   public readonly sourceBucket: Bucket;
 
-  constructor(scope: Construct, id: string, props: E2EStackProps) {
+  constructor(scope: Construct, id: string, props: StackProps) {
     super(scope, id, props);
     const environment = ContextHelper.get(this, 'environment');
 
-    const {
-      vpc,
-      codeBuildSecurityGroup,
-      kmsKeyAlias,
-      apiEndpoint,
-      apiId,
-      e2eTestConsumerRole,
-      e2eTestConsumerSecret,
-      e2eTestConsumerApiKeyValue,
-      identityTableName,
-      kmsKeyArn,
-    } = props;
+    const mainParameters = SharedResources.mainStackParameters(this);
 
     const resourcePrefix = ContextHelper.get(this, 'prefix');
 
@@ -76,7 +55,7 @@ export class E2EStack extends Stack {
     }
 
     this.sourceBucket = new Bucket(this, 'SourceBucket', {
-      bucketName: `${resourcePrefix}-e2e-source-${this.account}`,
+      bucketName: SharedResources.e2eSourceBucketName(this),
       encryption: BucketEncryption.S3_MANAGED,
       blockPublicAccess: BlockPublicAccess.BLOCK_ALL,
       enforceSSL: true,
@@ -97,19 +76,22 @@ export class E2EStack extends Stack {
     GovUKTag.of(this.sourceBucket).PII.TRUE().DataClassification.OFFICIAL().Exposure.INTERNAL();
 
     this.codebuildProject = new CodeBuildE2EConstruct(this, 'CodeBuild', {
-      vpc,
-      securityGroups: [codeBuildSecurityGroup],
-      apiEndpoint,
-      kmsKeyAlias,
-      apiId,
+      vpc: importSharedVpc(this),
+      securityGroups: [importCodeBuildSecurityGroup(this)],
+      apiEndpoint: lookup(this, mainParameters.apiUrl),
+      kmsKeyAlias: SharedResources.mainKeyAlias(this),
+      apiId: lookup(this, mainParameters.apiId),
       awsRegion: this.region,
       sourceBucketName: this.sourceBucket.bucketName,
-      consumerConfigSecret: e2eTestConsumerSecret,
-      e2eTestConsumerRole,
-      e2eTestConsumerApiKeyValue,
-      identityTableName,
-      kmsKeyArn,
+      testConsumerRoleArn: lookup(this, mainParameters.testConsumerRoleArn),
+      testConsumerApiKeySecretName: SharedResources.testConsumerApiKeySecretName(this),
+      identityTableName: SharedResources.identityTableName(this),
+      kmsKeyArn: lookup(this, mainParameters.kmsKeyArn),
     });
+
+    // The deployed perf stack imported this before it used the bucket's name.
+    // Remove with the other retained exports (see MainStack.retainExports).
+    this.exportValue(this.sourceBucket.bucketName);
 
     new CfnOutput(this, 'CodeBuildProjectName', {
       value: this.codebuildProject.project.projectName,

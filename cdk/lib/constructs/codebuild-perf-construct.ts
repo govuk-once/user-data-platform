@@ -1,6 +1,6 @@
 import { Duration, Stack } from 'aws-cdk-lib';
-import type { BuildEnvironmentVariableType } from 'aws-cdk-lib/aws-codebuild';
 import {
+  BuildEnvironmentVariableType,
   BuildSpec,
   Cache,
   ComputeType,
@@ -11,7 +11,6 @@ import {
 } from 'aws-cdk-lib/aws-codebuild';
 import type { ISecurityGroup, IVpc } from 'aws-cdk-lib/aws-ec2';
 import { SubnetType } from 'aws-cdk-lib/aws-ec2';
-import type { IRole } from 'aws-cdk-lib/aws-iam';
 import { PolicyStatement, Role, ServicePrincipal } from 'aws-cdk-lib/aws-iam';
 import { LogGroup } from 'aws-cdk-lib/aws-logs';
 import { Bucket } from 'aws-cdk-lib/aws-s3';
@@ -28,8 +27,9 @@ export interface CodeBuildPerfConstructProps {
   readonly buildTimeout?: Duration;
   readonly sourceBucket: string;
   readonly apiId: string;
-  readonly e2eTestConsumerRole?: IRole;
-  readonly e2eTestConsumerApiKeyValue?: string;
+  readonly testConsumerRoleArn: string;
+  /** Secrets Manager secret holding the test consumer's API key. */
+  readonly testConsumerApiKeySecretName: string;
   readonly identityTableName: string;
   readonly dataTableName: string;
 }
@@ -50,8 +50,8 @@ export class CodeBuildPerfConstruct extends Construct {
       buildTimeout = Duration.minutes(30),
       sourceBucket,
       apiId,
-      e2eTestConsumerRole,
-      e2eTestConsumerApiKeyValue,
+      testConsumerRoleArn,
+      testConsumerApiKeySecretName,
       identityTableName,
       dataTableName,
     } = props;
@@ -130,15 +130,13 @@ export class CodeBuildPerfConstruct extends Construct {
       }),
     );
 
-    if (e2eTestConsumerRole) {
-      codeBuildRole.addToPolicy(
-        new PolicyStatement({
-          sid: 'AssumeE2ETestRole',
-          actions: ['sts:AssumeRole'],
-          resources: [e2eTestConsumerRole.roleArn],
-        }),
-      );
-    }
+    codeBuildRole.addToPolicy(
+      new PolicyStatement({
+        sid: 'AssumeE2ETestRole',
+        actions: ['sts:AssumeRole'],
+        resources: [testConsumerRoleArn],
+      }),
+    );
 
     codeBuildRole.addToPolicy(
       new PolicyStatement({
@@ -206,17 +204,15 @@ export class CodeBuildPerfConstruct extends Construct {
     > = {
       API_BASE_URL: { value: apiEndpoint },
       AWS_REGION: { value: awsRegion },
+      API_KEY: {
+        type: BuildEnvironmentVariableType.SECRETS_MANAGER,
+        value: testConsumerApiKeySecretName,
+      },
       PERF_TARGET: { value: 'smoke' },
       ENVIRONMENT: { value: environment },
       IDENTITY_TABLE_NAME: { value: identityTableName },
       DYNAMODB_TABLE_NAME: { value: dataTableName },
     };
-
-    if (e2eTestConsumerApiKeyValue) {
-      environmentVariables.API_KEY = {
-        value: e2eTestConsumerApiKeyValue,
-      };
-    }
 
     this.project = new Project(this, 'PerfProject', {
       projectName: `${resourcePrefix}-perf-tests`,

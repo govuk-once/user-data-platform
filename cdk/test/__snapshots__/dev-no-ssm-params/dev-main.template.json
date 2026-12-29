@@ -1,5 +1,44 @@
 {
   "Description": "Main infrastructure stack ",
+  "Parameters": {
+    "SsmParameterValueudpdevnetworkvpcidC96584B6F00A464EAD1953AFF4B05118Parameter": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/udp/dev/network/vpc-id"
+    },
+    "SsmParameterValueudpdevnetworkvpccidrC96584B6F00A464EAD1953AFF4B05118Parameter": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/udp/dev/network/vpc-cidr"
+    },
+    "SsmParameterValueudpdevnetworkavailabilityzonesC96584B6F00A464EAD1953AFF4B05118Parameter": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/udp/dev/network/availability-zones"
+    },
+    "SsmParameterValueudpdevnetworkisolatedsubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/udp/dev/network/isolated-subnet-ids"
+    },
+    "SsmParameterValueudpdevnetworklambdasecuritygroupidC96584B6F00A464EAD1953AFF4B05118Parameter": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/udp/dev/network/lambda-security-group-id"
+    },
+    "SsmParameterValueudpdevnetworkdynamodbendpointurlC96584B6F00A464EAD1953AFF4B05118Parameter": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/udp/dev/network/dynamodb-endpoint-url"
+    },
+    "SsmParameterValueudpdevnetworkexecuteapiendpointidC96584B6F00A464EAD1953AFF4B05118Parameter": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/udp/dev/network/execute-api-endpoint-id"
+    },
+    "SsmParameterValueudpdevnetworkcodesigningconfigarnC96584B6F00A464EAD1953AFF4B05118Parameter": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/udp/dev/network/code-signing-config-arn"
+    },
+    "BootstrapVersion": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/cdk-bootstrap/hnb659fds/version",
+      "Description": "Version of the CDK Bootstrap resources in this environment, automatically retrieved from SSM Parameter Store. [cdk:skip]"
+    }
+  },
   "Resources": {
     "KmsKeyF138A6A4": {
       "Type": "AWS::KMS::Key",
@@ -1175,7 +1214,7 @@
           ],
           "VpcEndpointIds": [
             {
-              "Fn::ImportValue": "dev-vpc:ExportsOutputRefvpcExcecuteApiEndpointB5CFDABA91C4EF52"
+              "Ref": "SsmParameterValueudpdevnetworkexecuteapiendpointidC96584B6F00A464EAD1953AFF4B05118Parameter"
             }
           ]
         },
@@ -1188,7 +1227,7 @@
                 "StringNotEquals": {
                   "aws:sourceVpce": [
                     {
-                      "Fn::ImportValue": "dev-vpc:ExportsOutputRefvpcExcecuteApiEndpointB5CFDABA91C4EF52"
+                      "Ref": "SsmParameterValueudpdevnetworkexecuteapiendpointidC96584B6F00A464EAD1953AFF4B05118Parameter"
                     }
                   ]
                 }
@@ -1205,7 +1244,7 @@
                 "StringEquals": {
                   "aws:sourceVpce": [
                     {
-                      "Fn::ImportValue": "dev-vpc:ExportsOutputRefvpcExcecuteApiEndpointB5CFDABA91C4EF52"
+                      "Ref": "SsmParameterValueudpdevnetworkexecuteapiendpointidC96584B6F00A464EAD1953AFF4B05118Parameter"
                     }
                   ]
                 }
@@ -1282,7 +1321,7 @@
         "ApiApiGatewayAccount399AEF68"
       ]
     },
-    "ApiHttpApiDeployment3207A1BD6247c373d0b814c763891db4ee8bd30f": {
+    "ApiHttpApiDeployment3207A1BD38734d875cba8c4d10d00d52a9a1449a": {
       "Type": "AWS::ApiGateway::Deployment",
       "Properties": {
         "Description": "Http api for api-dev",
@@ -1331,7 +1370,7 @@
         },
         "CacheClusterEnabled": false,
         "DeploymentId": {
-          "Ref": "ApiHttpApiDeployment3207A1BD6247c373d0b814c763891db4ee8bd30f"
+          "Ref": "ApiHttpApiDeployment3207A1BD38734d875cba8c4d10d00d52a9a1449a"
         },
         "MethodSettings": [
           {
@@ -3093,67 +3132,6 @@
         }
       }
     },
-    "CodeSigningConfigD8D41C10": {
-      "Type": "AWS::Lambda::CodeSigningConfig",
-      "Properties": {
-        "AllowedPublishers": {
-          "SigningProfileVersionArns": [
-            {
-              "Fn::ImportValue": "dev-vpc:ExportsOutputFnGetAttLambdaSigningProfile1260BAC2ProfileVersionArnA36D052C"
-            }
-          ]
-        },
-        "CodeSigningPolicies": {
-          "UntrustedArtifactOnDeployment": "Enforce"
-        },
-        "Tags": [
-          {
-            "Key": "BillingProject",
-            "Value": "udp"
-          },
-          {
-            "Key": "Component",
-            "Value": "user-data-platform"
-          },
-          {
-            "Key": "Environment",
-            "Value": "dev"
-          },
-          {
-            "Key": "Owner",
-            "Value": "udp"
-          },
-          {
-            "Key": "Product",
-            "Value": "udp"
-          },
-          {
-            "Key": "RepositoryUrl",
-            "Value": "https://github.com/govuk-once/user-data-platform"
-          },
-          {
-            "Key": "Service",
-            "Value": "udp"
-          },
-          {
-            "Key": "ServiceName",
-            "Value": "user-data-platform"
-          },
-          {
-            "Key": "Source",
-            "Value": "udp"
-          },
-          {
-            "Key": "TeamName",
-            "Value": "udp"
-          },
-          {
-            "Key": "Version",
-            "Value": "<package-version>"
-          }
-        ]
-      }
-    },
     "dsarQueueQueueD6F94F0F": {
       "Type": "AWS::SQS::Queue",
       "Properties": {
@@ -3577,10 +3555,7 @@
           "S3Key": "<asset-hash>.zip"
         },
         "CodeSigningConfigArn": {
-          "Fn::GetAtt": [
-            "CodeSigningConfigD8D41C10",
-            "CodeSigningConfigArn"
-          ]
+          "Ref": "SsmParameterValueudpdevnetworkcodesigningconfigarnC96584B6F00A464EAD1953AFF4B05118Parameter"
         },
         "Environment": {
           "Variables": {
@@ -3590,35 +3565,7 @@
             "POWERTOOLS_SERVICE_NAME": "healthCheck",
             "IDX_ALLOWED": "true",
             "DYNAMODB_ENDPOINT": {
-              "Fn::Join": [
-                "",
-                [
-                  "https://",
-                  {
-                    "Fn::Select": [
-                      1,
-                      {
-                        "Fn::Split": [
-                          ":",
-                          {
-                            "Fn::Select": [
-                              0,
-                              {
-                                "Fn::Split": [
-                                  "||",
-                                  {
-                                    "Fn::ImportValue": "dev-vpc:ExportsOutputFnGetAttvpcdynamoDbEndpoint75F81D83DnsEntries4327D211"
-                                  }
-                                ]
-                              }
-                            ]
-                          }
-                        ]
-                      }
-                    ]
-                  }
-                ]
-              ]
+              "Ref": "SsmParameterValueudpdevnetworkdynamodbendpointurlC96584B6F00A464EAD1953AFF4B05118Parameter"
             },
             "TABLE_NAME": {
               "Ref": "DynamoDbTable95067AFD"
@@ -3722,15 +3669,35 @@
         "VpcConfig": {
           "SecurityGroupIds": [
             {
-              "Fn::ImportValue": "dev-vpc:ExportsOutputFnGetAttvpclambdaSgA8CCB420GroupId7059A72D"
+              "Ref": "SsmParameterValueudpdevnetworklambdasecuritygroupidC96584B6F00A464EAD1953AFF4B05118Parameter"
             }
           ],
           "SubnetIds": [
             {
-              "Fn::ImportValue": "dev-vpc:ExportsOutputRefvpcprivateSubnet1SubnetC9CE8AA05BB99590"
+              "Fn::Select": [
+                0,
+                {
+                  "Fn::Split": [
+                    ",",
+                    {
+                      "Ref": "SsmParameterValueudpdevnetworkisolatedsubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+                    }
+                  ]
+                }
+              ]
             },
             {
-              "Fn::ImportValue": "dev-vpc:ExportsOutputRefvpcprivateSubnet2Subnet6F5347409E7B7216"
+              "Fn::Select": [
+                1,
+                {
+                  "Fn::Split": [
+                    ",",
+                    {
+                      "Ref": "SsmParameterValueudpdevnetworkisolatedsubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -4057,10 +4024,7 @@
           "S3Key": "<asset-hash>.zip"
         },
         "CodeSigningConfigArn": {
-          "Fn::GetAtt": [
-            "CodeSigningConfigD8D41C10",
-            "CodeSigningConfigArn"
-          ]
+          "Ref": "SsmParameterValueudpdevnetworkcodesigningconfigarnC96584B6F00A464EAD1953AFF4B05118Parameter"
         },
         "Environment": {
           "Variables": {
@@ -4070,35 +4034,7 @@
             "POWERTOOLS_SERVICE_NAME": "createUser",
             "IDX_ALLOWED": "true",
             "DYNAMODB_ENDPOINT": {
-              "Fn::Join": [
-                "",
-                [
-                  "https://",
-                  {
-                    "Fn::Select": [
-                      1,
-                      {
-                        "Fn::Split": [
-                          ":",
-                          {
-                            "Fn::Select": [
-                              0,
-                              {
-                                "Fn::Split": [
-                                  "||",
-                                  {
-                                    "Fn::ImportValue": "dev-vpc:ExportsOutputFnGetAttvpcdynamoDbEndpoint75F81D83DnsEntries4327D211"
-                                  }
-                                ]
-                              }
-                            ]
-                          }
-                        ]
-                      }
-                    ]
-                  }
-                ]
-              ]
+              "Ref": "SsmParameterValueudpdevnetworkdynamodbendpointurlC96584B6F00A464EAD1953AFF4B05118Parameter"
             },
             "APPCONFIG_APPLICATION_ID": {
               "Ref": "AppConfigApplicationA656EE38"
@@ -4211,15 +4147,35 @@
         "VpcConfig": {
           "SecurityGroupIds": [
             {
-              "Fn::ImportValue": "dev-vpc:ExportsOutputFnGetAttvpclambdaSgA8CCB420GroupId7059A72D"
+              "Ref": "SsmParameterValueudpdevnetworklambdasecuritygroupidC96584B6F00A464EAD1953AFF4B05118Parameter"
             }
           ],
           "SubnetIds": [
             {
-              "Fn::ImportValue": "dev-vpc:ExportsOutputRefvpcprivateSubnet1SubnetC9CE8AA05BB99590"
+              "Fn::Select": [
+                0,
+                {
+                  "Fn::Split": [
+                    ",",
+                    {
+                      "Ref": "SsmParameterValueudpdevnetworkisolatedsubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+                    }
+                  ]
+                }
+              ]
             },
             {
-              "Fn::ImportValue": "dev-vpc:ExportsOutputRefvpcprivateSubnet2Subnet6F5347409E7B7216"
+              "Fn::Select": [
+                1,
+                {
+                  "Fn::Split": [
+                    ",",
+                    {
+                      "Ref": "SsmParameterValueudpdevnetworkisolatedsubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -4525,10 +4481,7 @@
           "S3Key": "<asset-hash>.zip"
         },
         "CodeSigningConfigArn": {
-          "Fn::GetAtt": [
-            "CodeSigningConfigD8D41C10",
-            "CodeSigningConfigArn"
-          ]
+          "Ref": "SsmParameterValueudpdevnetworkcodesigningconfigarnC96584B6F00A464EAD1953AFF4B05118Parameter"
         },
         "Environment": {
           "Variables": {
@@ -4538,35 +4491,7 @@
             "POWERTOOLS_SERVICE_NAME": "exchangeIdentity",
             "IDX_ALLOWED": "true",
             "DYNAMODB_ENDPOINT": {
-              "Fn::Join": [
-                "",
-                [
-                  "https://",
-                  {
-                    "Fn::Select": [
-                      1,
-                      {
-                        "Fn::Split": [
-                          ":",
-                          {
-                            "Fn::Select": [
-                              0,
-                              {
-                                "Fn::Split": [
-                                  "||",
-                                  {
-                                    "Fn::ImportValue": "dev-vpc:ExportsOutputFnGetAttvpcdynamoDbEndpoint75F81D83DnsEntries4327D211"
-                                  }
-                                ]
-                              }
-                            ]
-                          }
-                        ]
-                      }
-                    ]
-                  }
-                ]
-              ]
+              "Ref": "SsmParameterValueudpdevnetworkdynamodbendpointurlC96584B6F00A464EAD1953AFF4B05118Parameter"
             },
             "APPCONFIG_APPLICATION_ID": {
               "Ref": "AppConfigApplicationA656EE38"
@@ -4679,15 +4604,35 @@
         "VpcConfig": {
           "SecurityGroupIds": [
             {
-              "Fn::ImportValue": "dev-vpc:ExportsOutputFnGetAttvpclambdaSgA8CCB420GroupId7059A72D"
+              "Ref": "SsmParameterValueudpdevnetworklambdasecuritygroupidC96584B6F00A464EAD1953AFF4B05118Parameter"
             }
           ],
           "SubnetIds": [
             {
-              "Fn::ImportValue": "dev-vpc:ExportsOutputRefvpcprivateSubnet1SubnetC9CE8AA05BB99590"
+              "Fn::Select": [
+                0,
+                {
+                  "Fn::Split": [
+                    ",",
+                    {
+                      "Ref": "SsmParameterValueudpdevnetworkisolatedsubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+                    }
+                  ]
+                }
+              ]
             },
             {
-              "Fn::ImportValue": "dev-vpc:ExportsOutputRefvpcprivateSubnet2Subnet6F5347409E7B7216"
+              "Fn::Select": [
+                1,
+                {
+                  "Fn::Split": [
+                    ",",
+                    {
+                      "Ref": "SsmParameterValueudpdevnetworkisolatedsubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -5014,10 +4959,7 @@
           "S3Key": "<asset-hash>.zip"
         },
         "CodeSigningConfigArn": {
-          "Fn::GetAtt": [
-            "CodeSigningConfigD8D41C10",
-            "CodeSigningConfigArn"
-          ]
+          "Ref": "SsmParameterValueudpdevnetworkcodesigningconfigarnC96584B6F00A464EAD1953AFF4B05118Parameter"
         },
         "Environment": {
           "Variables": {
@@ -5027,35 +4969,7 @@
             "POWERTOOLS_SERVICE_NAME": "createIdentity",
             "IDX_ALLOWED": "true",
             "DYNAMODB_ENDPOINT": {
-              "Fn::Join": [
-                "",
-                [
-                  "https://",
-                  {
-                    "Fn::Select": [
-                      1,
-                      {
-                        "Fn::Split": [
-                          ":",
-                          {
-                            "Fn::Select": [
-                              0,
-                              {
-                                "Fn::Split": [
-                                  "||",
-                                  {
-                                    "Fn::ImportValue": "dev-vpc:ExportsOutputFnGetAttvpcdynamoDbEndpoint75F81D83DnsEntries4327D211"
-                                  }
-                                ]
-                              }
-                            ]
-                          }
-                        ]
-                      }
-                    ]
-                  }
-                ]
-              ]
+              "Ref": "SsmParameterValueudpdevnetworkdynamodbendpointurlC96584B6F00A464EAD1953AFF4B05118Parameter"
             },
             "APPCONFIG_APPLICATION_ID": {
               "Ref": "AppConfigApplicationA656EE38"
@@ -5168,15 +5082,35 @@
         "VpcConfig": {
           "SecurityGroupIds": [
             {
-              "Fn::ImportValue": "dev-vpc:ExportsOutputFnGetAttvpclambdaSgA8CCB420GroupId7059A72D"
+              "Ref": "SsmParameterValueudpdevnetworklambdasecuritygroupidC96584B6F00A464EAD1953AFF4B05118Parameter"
             }
           ],
           "SubnetIds": [
             {
-              "Fn::ImportValue": "dev-vpc:ExportsOutputRefvpcprivateSubnet1SubnetC9CE8AA05BB99590"
+              "Fn::Select": [
+                0,
+                {
+                  "Fn::Split": [
+                    ",",
+                    {
+                      "Ref": "SsmParameterValueudpdevnetworkisolatedsubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+                    }
+                  ]
+                }
+              ]
             },
             {
-              "Fn::ImportValue": "dev-vpc:ExportsOutputRefvpcprivateSubnet2Subnet6F5347409E7B7216"
+              "Fn::Select": [
+                1,
+                {
+                  "Fn::Split": [
+                    ",",
+                    {
+                      "Ref": "SsmParameterValueudpdevnetworkisolatedsubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -5511,10 +5445,7 @@
           "S3Key": "<asset-hash>.zip"
         },
         "CodeSigningConfigArn": {
-          "Fn::GetAtt": [
-            "CodeSigningConfigD8D41C10",
-            "CodeSigningConfigArn"
-          ]
+          "Ref": "SsmParameterValueudpdevnetworkcodesigningconfigarnC96584B6F00A464EAD1953AFF4B05118Parameter"
         },
         "Environment": {
           "Variables": {
@@ -5524,35 +5455,7 @@
             "POWERTOOLS_SERVICE_NAME": "readIdentity",
             "IDX_ALLOWED": "true",
             "DYNAMODB_ENDPOINT": {
-              "Fn::Join": [
-                "",
-                [
-                  "https://",
-                  {
-                    "Fn::Select": [
-                      1,
-                      {
-                        "Fn::Split": [
-                          ":",
-                          {
-                            "Fn::Select": [
-                              0,
-                              {
-                                "Fn::Split": [
-                                  "||",
-                                  {
-                                    "Fn::ImportValue": "dev-vpc:ExportsOutputFnGetAttvpcdynamoDbEndpoint75F81D83DnsEntries4327D211"
-                                  }
-                                ]
-                              }
-                            ]
-                          }
-                        ]
-                      }
-                    ]
-                  }
-                ]
-              ]
+              "Ref": "SsmParameterValueudpdevnetworkdynamodbendpointurlC96584B6F00A464EAD1953AFF4B05118Parameter"
             },
             "APPCONFIG_APPLICATION_ID": {
               "Ref": "AppConfigApplicationA656EE38"
@@ -5665,15 +5568,35 @@
         "VpcConfig": {
           "SecurityGroupIds": [
             {
-              "Fn::ImportValue": "dev-vpc:ExportsOutputFnGetAttvpclambdaSgA8CCB420GroupId7059A72D"
+              "Ref": "SsmParameterValueudpdevnetworklambdasecuritygroupidC96584B6F00A464EAD1953AFF4B05118Parameter"
             }
           ],
           "SubnetIds": [
             {
-              "Fn::ImportValue": "dev-vpc:ExportsOutputRefvpcprivateSubnet1SubnetC9CE8AA05BB99590"
+              "Fn::Select": [
+                0,
+                {
+                  "Fn::Split": [
+                    ",",
+                    {
+                      "Ref": "SsmParameterValueudpdevnetworkisolatedsubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+                    }
+                  ]
+                }
+              ]
             },
             {
-              "Fn::ImportValue": "dev-vpc:ExportsOutputRefvpcprivateSubnet2Subnet6F5347409E7B7216"
+              "Fn::Select": [
+                1,
+                {
+                  "Fn::Split": [
+                    ",",
+                    {
+                      "Ref": "SsmParameterValueudpdevnetworkisolatedsubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -6009,10 +5932,7 @@
           "S3Key": "<asset-hash>.zip"
         },
         "CodeSigningConfigArn": {
-          "Fn::GetAtt": [
-            "CodeSigningConfigD8D41C10",
-            "CodeSigningConfigArn"
-          ]
+          "Ref": "SsmParameterValueudpdevnetworkcodesigningconfigarnC96584B6F00A464EAD1953AFF4B05118Parameter"
         },
         "Environment": {
           "Variables": {
@@ -6022,35 +5942,7 @@
             "POWERTOOLS_SERVICE_NAME": "deleteIdentity",
             "IDX_ALLOWED": "true",
             "DYNAMODB_ENDPOINT": {
-              "Fn::Join": [
-                "",
-                [
-                  "https://",
-                  {
-                    "Fn::Select": [
-                      1,
-                      {
-                        "Fn::Split": [
-                          ":",
-                          {
-                            "Fn::Select": [
-                              0,
-                              {
-                                "Fn::Split": [
-                                  "||",
-                                  {
-                                    "Fn::ImportValue": "dev-vpc:ExportsOutputFnGetAttvpcdynamoDbEndpoint75F81D83DnsEntries4327D211"
-                                  }
-                                ]
-                              }
-                            ]
-                          }
-                        ]
-                      }
-                    ]
-                  }
-                ]
-              ]
+              "Ref": "SsmParameterValueudpdevnetworkdynamodbendpointurlC96584B6F00A464EAD1953AFF4B05118Parameter"
             },
             "APPCONFIG_APPLICATION_ID": {
               "Ref": "AppConfigApplicationA656EE38"
@@ -6163,15 +6055,35 @@
         "VpcConfig": {
           "SecurityGroupIds": [
             {
-              "Fn::ImportValue": "dev-vpc:ExportsOutputFnGetAttvpclambdaSgA8CCB420GroupId7059A72D"
+              "Ref": "SsmParameterValueudpdevnetworklambdasecuritygroupidC96584B6F00A464EAD1953AFF4B05118Parameter"
             }
           ],
           "SubnetIds": [
             {
-              "Fn::ImportValue": "dev-vpc:ExportsOutputRefvpcprivateSubnet1SubnetC9CE8AA05BB99590"
+              "Fn::Select": [
+                0,
+                {
+                  "Fn::Split": [
+                    ",",
+                    {
+                      "Ref": "SsmParameterValueudpdevnetworkisolatedsubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+                    }
+                  ]
+                }
+              ]
             },
             {
-              "Fn::ImportValue": "dev-vpc:ExportsOutputRefvpcprivateSubnet2Subnet6F5347409E7B7216"
+              "Fn::Select": [
+                1,
+                {
+                  "Fn::Split": [
+                    ",",
+                    {
+                      "Ref": "SsmParameterValueudpdevnetworkisolatedsubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -6506,10 +6418,7 @@
           "S3Key": "<asset-hash>.zip"
         },
         "CodeSigningConfigArn": {
-          "Fn::GetAtt": [
-            "CodeSigningConfigD8D41C10",
-            "CodeSigningConfigArn"
-          ]
+          "Ref": "SsmParameterValueudpdevnetworkcodesigningconfigarnC96584B6F00A464EAD1953AFF4B05118Parameter"
         },
         "Environment": {
           "Variables": {
@@ -6519,35 +6428,7 @@
             "POWERTOOLS_SERVICE_NAME": "postData",
             "IDX_ALLOWED": "true",
             "DYNAMODB_ENDPOINT": {
-              "Fn::Join": [
-                "",
-                [
-                  "https://",
-                  {
-                    "Fn::Select": [
-                      1,
-                      {
-                        "Fn::Split": [
-                          ":",
-                          {
-                            "Fn::Select": [
-                              0,
-                              {
-                                "Fn::Split": [
-                                  "||",
-                                  {
-                                    "Fn::ImportValue": "dev-vpc:ExportsOutputFnGetAttvpcdynamoDbEndpoint75F81D83DnsEntries4327D211"
-                                  }
-                                ]
-                              }
-                            ]
-                          }
-                        ]
-                      }
-                    ]
-                  }
-                ]
-              ]
+              "Ref": "SsmParameterValueudpdevnetworkdynamodbendpointurlC96584B6F00A464EAD1953AFF4B05118Parameter"
             },
             "APPCONFIG_APPLICATION_ID": {
               "Ref": "AppConfigApplicationA656EE38"
@@ -6660,15 +6541,35 @@
         "VpcConfig": {
           "SecurityGroupIds": [
             {
-              "Fn::ImportValue": "dev-vpc:ExportsOutputFnGetAttvpclambdaSgA8CCB420GroupId7059A72D"
+              "Ref": "SsmParameterValueudpdevnetworklambdasecuritygroupidC96584B6F00A464EAD1953AFF4B05118Parameter"
             }
           ],
           "SubnetIds": [
             {
-              "Fn::ImportValue": "dev-vpc:ExportsOutputRefvpcprivateSubnet1SubnetC9CE8AA05BB99590"
+              "Fn::Select": [
+                0,
+                {
+                  "Fn::Split": [
+                    ",",
+                    {
+                      "Ref": "SsmParameterValueudpdevnetworkisolatedsubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+                    }
+                  ]
+                }
+              ]
             },
             {
-              "Fn::ImportValue": "dev-vpc:ExportsOutputRefvpcprivateSubnet2Subnet6F5347409E7B7216"
+              "Fn::Select": [
+                1,
+                {
+                  "Fn::Split": [
+                    ",",
+                    {
+                      "Ref": "SsmParameterValueudpdevnetworkisolatedsubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -7003,10 +6904,7 @@
           "S3Key": "<asset-hash>.zip"
         },
         "CodeSigningConfigArn": {
-          "Fn::GetAtt": [
-            "CodeSigningConfigD8D41C10",
-            "CodeSigningConfigArn"
-          ]
+          "Ref": "SsmParameterValueudpdevnetworkcodesigningconfigarnC96584B6F00A464EAD1953AFF4B05118Parameter"
         },
         "Environment": {
           "Variables": {
@@ -7016,35 +6914,7 @@
             "POWERTOOLS_SERVICE_NAME": "patchData",
             "IDX_ALLOWED": "true",
             "DYNAMODB_ENDPOINT": {
-              "Fn::Join": [
-                "",
-                [
-                  "https://",
-                  {
-                    "Fn::Select": [
-                      1,
-                      {
-                        "Fn::Split": [
-                          ":",
-                          {
-                            "Fn::Select": [
-                              0,
-                              {
-                                "Fn::Split": [
-                                  "||",
-                                  {
-                                    "Fn::ImportValue": "dev-vpc:ExportsOutputFnGetAttvpcdynamoDbEndpoint75F81D83DnsEntries4327D211"
-                                  }
-                                ]
-                              }
-                            ]
-                          }
-                        ]
-                      }
-                    ]
-                  }
-                ]
-              ]
+              "Ref": "SsmParameterValueudpdevnetworkdynamodbendpointurlC96584B6F00A464EAD1953AFF4B05118Parameter"
             },
             "APPCONFIG_APPLICATION_ID": {
               "Ref": "AppConfigApplicationA656EE38"
@@ -7157,15 +7027,35 @@
         "VpcConfig": {
           "SecurityGroupIds": [
             {
-              "Fn::ImportValue": "dev-vpc:ExportsOutputFnGetAttvpclambdaSgA8CCB420GroupId7059A72D"
+              "Ref": "SsmParameterValueudpdevnetworklambdasecuritygroupidC96584B6F00A464EAD1953AFF4B05118Parameter"
             }
           ],
           "SubnetIds": [
             {
-              "Fn::ImportValue": "dev-vpc:ExportsOutputRefvpcprivateSubnet1SubnetC9CE8AA05BB99590"
+              "Fn::Select": [
+                0,
+                {
+                  "Fn::Split": [
+                    ",",
+                    {
+                      "Ref": "SsmParameterValueudpdevnetworkisolatedsubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+                    }
+                  ]
+                }
+              ]
             },
             {
-              "Fn::ImportValue": "dev-vpc:ExportsOutputRefvpcprivateSubnet2Subnet6F5347409E7B7216"
+              "Fn::Select": [
+                1,
+                {
+                  "Fn::Split": [
+                    ",",
+                    {
+                      "Ref": "SsmParameterValueudpdevnetworkisolatedsubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -7490,10 +7380,7 @@
           "S3Key": "<asset-hash>.zip"
         },
         "CodeSigningConfigArn": {
-          "Fn::GetAtt": [
-            "CodeSigningConfigD8D41C10",
-            "CodeSigningConfigArn"
-          ]
+          "Ref": "SsmParameterValueudpdevnetworkcodesigningconfigarnC96584B6F00A464EAD1953AFF4B05118Parameter"
         },
         "Environment": {
           "Variables": {
@@ -7503,35 +7390,7 @@
             "POWERTOOLS_SERVICE_NAME": "getData",
             "IDX_ALLOWED": "true",
             "DYNAMODB_ENDPOINT": {
-              "Fn::Join": [
-                "",
-                [
-                  "https://",
-                  {
-                    "Fn::Select": [
-                      1,
-                      {
-                        "Fn::Split": [
-                          ":",
-                          {
-                            "Fn::Select": [
-                              0,
-                              {
-                                "Fn::Split": [
-                                  "||",
-                                  {
-                                    "Fn::ImportValue": "dev-vpc:ExportsOutputFnGetAttvpcdynamoDbEndpoint75F81D83DnsEntries4327D211"
-                                  }
-                                ]
-                              }
-                            ]
-                          }
-                        ]
-                      }
-                    ]
-                  }
-                ]
-              ]
+              "Ref": "SsmParameterValueudpdevnetworkdynamodbendpointurlC96584B6F00A464EAD1953AFF4B05118Parameter"
             },
             "APPCONFIG_APPLICATION_ID": {
               "Ref": "AppConfigApplicationA656EE38"
@@ -7644,15 +7503,35 @@
         "VpcConfig": {
           "SecurityGroupIds": [
             {
-              "Fn::ImportValue": "dev-vpc:ExportsOutputFnGetAttvpclambdaSgA8CCB420GroupId7059A72D"
+              "Ref": "SsmParameterValueudpdevnetworklambdasecuritygroupidC96584B6F00A464EAD1953AFF4B05118Parameter"
             }
           ],
           "SubnetIds": [
             {
-              "Fn::ImportValue": "dev-vpc:ExportsOutputRefvpcprivateSubnet1SubnetC9CE8AA05BB99590"
+              "Fn::Select": [
+                0,
+                {
+                  "Fn::Split": [
+                    ",",
+                    {
+                      "Ref": "SsmParameterValueudpdevnetworkisolatedsubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+                    }
+                  ]
+                }
+              ]
             },
             {
-              "Fn::ImportValue": "dev-vpc:ExportsOutputRefvpcprivateSubnet2Subnet6F5347409E7B7216"
+              "Fn::Select": [
+                1,
+                {
+                  "Fn::Split": [
+                    ",",
+                    {
+                      "Ref": "SsmParameterValueudpdevnetworkisolatedsubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -7986,10 +7865,7 @@
           "S3Key": "<asset-hash>.zip"
         },
         "CodeSigningConfigArn": {
-          "Fn::GetAtt": [
-            "CodeSigningConfigD8D41C10",
-            "CodeSigningConfigArn"
-          ]
+          "Ref": "SsmParameterValueudpdevnetworkcodesigningconfigarnC96584B6F00A464EAD1953AFF4B05118Parameter"
         },
         "Environment": {
           "Variables": {
@@ -7999,35 +7875,7 @@
             "POWERTOOLS_SERVICE_NAME": "deleteData",
             "IDX_ALLOWED": "true",
             "DYNAMODB_ENDPOINT": {
-              "Fn::Join": [
-                "",
-                [
-                  "https://",
-                  {
-                    "Fn::Select": [
-                      1,
-                      {
-                        "Fn::Split": [
-                          ":",
-                          {
-                            "Fn::Select": [
-                              0,
-                              {
-                                "Fn::Split": [
-                                  "||",
-                                  {
-                                    "Fn::ImportValue": "dev-vpc:ExportsOutputFnGetAttvpcdynamoDbEndpoint75F81D83DnsEntries4327D211"
-                                  }
-                                ]
-                              }
-                            ]
-                          }
-                        ]
-                      }
-                    ]
-                  }
-                ]
-              ]
+              "Ref": "SsmParameterValueudpdevnetworkdynamodbendpointurlC96584B6F00A464EAD1953AFF4B05118Parameter"
             },
             "APPCONFIG_APPLICATION_ID": {
               "Ref": "AppConfigApplicationA656EE38"
@@ -8140,15 +7988,35 @@
         "VpcConfig": {
           "SecurityGroupIds": [
             {
-              "Fn::ImportValue": "dev-vpc:ExportsOutputFnGetAttvpclambdaSgA8CCB420GroupId7059A72D"
+              "Ref": "SsmParameterValueudpdevnetworklambdasecuritygroupidC96584B6F00A464EAD1953AFF4B05118Parameter"
             }
           ],
           "SubnetIds": [
             {
-              "Fn::ImportValue": "dev-vpc:ExportsOutputRefvpcprivateSubnet1SubnetC9CE8AA05BB99590"
+              "Fn::Select": [
+                0,
+                {
+                  "Fn::Split": [
+                    ",",
+                    {
+                      "Ref": "SsmParameterValueudpdevnetworkisolatedsubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+                    }
+                  ]
+                }
+              ]
             },
             {
-              "Fn::ImportValue": "dev-vpc:ExportsOutputRefvpcprivateSubnet2Subnet6F5347409E7B7216"
+              "Fn::Select": [
+                1,
+                {
+                  "Fn::Split": [
+                    ",",
+                    {
+                      "Ref": "SsmParameterValueudpdevnetworkisolatedsubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -8407,10 +8275,7 @@
           "S3Key": "<asset-hash>.zip"
         },
         "CodeSigningConfigArn": {
-          "Fn::GetAtt": [
-            "CodeSigningConfigD8D41C10",
-            "CodeSigningConfigArn"
-          ]
+          "Ref": "SsmParameterValueudpdevnetworkcodesigningconfigarnC96584B6F00A464EAD1953AFF4B05118Parameter"
         },
         "Environment": {
           "Variables": {
@@ -8420,35 +8285,7 @@
             "POWERTOOLS_SERVICE_NAME": "startDsar",
             "IDX_ALLOWED": "true",
             "DYNAMODB_ENDPOINT": {
-              "Fn::Join": [
-                "",
-                [
-                  "https://",
-                  {
-                    "Fn::Select": [
-                      1,
-                      {
-                        "Fn::Split": [
-                          ":",
-                          {
-                            "Fn::Select": [
-                              0,
-                              {
-                                "Fn::Split": [
-                                  "||",
-                                  {
-                                    "Fn::ImportValue": "dev-vpc:ExportsOutputFnGetAttvpcdynamoDbEndpoint75F81D83DnsEntries4327D211"
-                                  }
-                                ]
-                              }
-                            ]
-                          }
-                        ]
-                      }
-                    ]
-                  }
-                ]
-              ]
+              "Ref": "SsmParameterValueudpdevnetworkdynamodbendpointurlC96584B6F00A464EAD1953AFF4B05118Parameter"
             },
             "TABLE_NAME": {
               "Ref": "DynamoDbTable95067AFD"
@@ -8551,15 +8388,35 @@
         "VpcConfig": {
           "SecurityGroupIds": [
             {
-              "Fn::ImportValue": "dev-vpc:ExportsOutputFnGetAttvpclambdaSgA8CCB420GroupId7059A72D"
+              "Ref": "SsmParameterValueudpdevnetworklambdasecuritygroupidC96584B6F00A464EAD1953AFF4B05118Parameter"
             }
           ],
           "SubnetIds": [
             {
-              "Fn::ImportValue": "dev-vpc:ExportsOutputRefvpcprivateSubnet1SubnetC9CE8AA05BB99590"
+              "Fn::Select": [
+                0,
+                {
+                  "Fn::Split": [
+                    ",",
+                    {
+                      "Ref": "SsmParameterValueudpdevnetworkisolatedsubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+                    }
+                  ]
+                }
+              ]
             },
             {
-              "Fn::ImportValue": "dev-vpc:ExportsOutputRefvpcprivateSubnet2Subnet6F5347409E7B7216"
+              "Fn::Select": [
+                1,
+                {
+                  "Fn::Split": [
+                    ",",
+                    {
+                      "Ref": "SsmParameterValueudpdevnetworkisolatedsubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -8818,10 +8675,7 @@
           "S3Key": "<asset-hash>.zip"
         },
         "CodeSigningConfigArn": {
-          "Fn::GetAtt": [
-            "CodeSigningConfigD8D41C10",
-            "CodeSigningConfigArn"
-          ]
+          "Ref": "SsmParameterValueudpdevnetworkcodesigningconfigarnC96584B6F00A464EAD1953AFF4B05118Parameter"
         },
         "Environment": {
           "Variables": {
@@ -8831,35 +8685,7 @@
             "POWERTOOLS_SERVICE_NAME": "startSar",
             "IDX_ALLOWED": "true",
             "DYNAMODB_ENDPOINT": {
-              "Fn::Join": [
-                "",
-                [
-                  "https://",
-                  {
-                    "Fn::Select": [
-                      1,
-                      {
-                        "Fn::Split": [
-                          ":",
-                          {
-                            "Fn::Select": [
-                              0,
-                              {
-                                "Fn::Split": [
-                                  "||",
-                                  {
-                                    "Fn::ImportValue": "dev-vpc:ExportsOutputFnGetAttvpcdynamoDbEndpoint75F81D83DnsEntries4327D211"
-                                  }
-                                ]
-                              }
-                            ]
-                          }
-                        ]
-                      }
-                    ]
-                  }
-                ]
-              ]
+              "Ref": "SsmParameterValueudpdevnetworkdynamodbendpointurlC96584B6F00A464EAD1953AFF4B05118Parameter"
             },
             "TABLE_NAME": {
               "Ref": "DynamoDbTable95067AFD"
@@ -8962,15 +8788,35 @@
         "VpcConfig": {
           "SecurityGroupIds": [
             {
-              "Fn::ImportValue": "dev-vpc:ExportsOutputFnGetAttvpclambdaSgA8CCB420GroupId7059A72D"
+              "Ref": "SsmParameterValueudpdevnetworklambdasecuritygroupidC96584B6F00A464EAD1953AFF4B05118Parameter"
             }
           ],
           "SubnetIds": [
             {
-              "Fn::ImportValue": "dev-vpc:ExportsOutputRefvpcprivateSubnet1SubnetC9CE8AA05BB99590"
+              "Fn::Select": [
+                0,
+                {
+                  "Fn::Split": [
+                    ",",
+                    {
+                      "Ref": "SsmParameterValueudpdevnetworkisolatedsubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+                    }
+                  ]
+                }
+              ]
             },
             {
-              "Fn::ImportValue": "dev-vpc:ExportsOutputRefvpcprivateSubnet2Subnet6F5347409E7B7216"
+              "Fn::Select": [
+                1,
+                {
+                  "Fn::Split": [
+                    ",",
+                    {
+                      "Ref": "SsmParameterValueudpdevnetworkisolatedsubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -9274,10 +9120,7 @@
           "S3Key": "<asset-hash>.zip"
         },
         "CodeSigningConfigArn": {
-          "Fn::GetAtt": [
-            "CodeSigningConfigD8D41C10",
-            "CodeSigningConfigArn"
-          ]
+          "Ref": "SsmParameterValueudpdevnetworkcodesigningconfigarnC96584B6F00A464EAD1953AFF4B05118Parameter"
         },
         "Environment": {
           "Variables": {
@@ -9287,35 +9130,7 @@
             "POWERTOOLS_SERVICE_NAME": "getSarStatus",
             "IDX_ALLOWED": "true",
             "DYNAMODB_ENDPOINT": {
-              "Fn::Join": [
-                "",
-                [
-                  "https://",
-                  {
-                    "Fn::Select": [
-                      1,
-                      {
-                        "Fn::Split": [
-                          ":",
-                          {
-                            "Fn::Select": [
-                              0,
-                              {
-                                "Fn::Split": [
-                                  "||",
-                                  {
-                                    "Fn::ImportValue": "dev-vpc:ExportsOutputFnGetAttvpcdynamoDbEndpoint75F81D83DnsEntries4327D211"
-                                  }
-                                ]
-                              }
-                            ]
-                          }
-                        ]
-                      }
-                    ]
-                  }
-                ]
-              ]
+              "Ref": "SsmParameterValueudpdevnetworkdynamodbendpointurlC96584B6F00A464EAD1953AFF4B05118Parameter"
             },
             "TABLE_NAME": {
               "Ref": "DynamoDbTable95067AFD"
@@ -9415,15 +9230,35 @@
         "VpcConfig": {
           "SecurityGroupIds": [
             {
-              "Fn::ImportValue": "dev-vpc:ExportsOutputFnGetAttvpclambdaSgA8CCB420GroupId7059A72D"
+              "Ref": "SsmParameterValueudpdevnetworklambdasecuritygroupidC96584B6F00A464EAD1953AFF4B05118Parameter"
             }
           ],
           "SubnetIds": [
             {
-              "Fn::ImportValue": "dev-vpc:ExportsOutputRefvpcprivateSubnet1SubnetC9CE8AA05BB99590"
+              "Fn::Select": [
+                0,
+                {
+                  "Fn::Split": [
+                    ",",
+                    {
+                      "Ref": "SsmParameterValueudpdevnetworkisolatedsubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+                    }
+                  ]
+                }
+              ]
             },
             {
-              "Fn::ImportValue": "dev-vpc:ExportsOutputRefvpcprivateSubnet2Subnet6F5347409E7B7216"
+              "Fn::Select": [
+                1,
+                {
+                  "Fn::Split": [
+                    ",",
+                    {
+                      "Ref": "SsmParameterValueudpdevnetworkisolatedsubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -9705,10 +9540,7 @@
           "S3Key": "<asset-hash>.zip"
         },
         "CodeSigningConfigArn": {
-          "Fn::GetAtt": [
-            "CodeSigningConfigD8D41C10",
-            "CodeSigningConfigArn"
-          ]
+          "Ref": "SsmParameterValueudpdevnetworkcodesigningconfigarnC96584B6F00A464EAD1953AFF4B05118Parameter"
         },
         "Environment": {
           "Variables": {
@@ -9718,35 +9550,7 @@
             "POWERTOOLS_SERVICE_NAME": "getAllLinkedService",
             "IDX_ALLOWED": "true",
             "DYNAMODB_ENDPOINT": {
-              "Fn::Join": [
-                "",
-                [
-                  "https://",
-                  {
-                    "Fn::Select": [
-                      1,
-                      {
-                        "Fn::Split": [
-                          ":",
-                          {
-                            "Fn::Select": [
-                              0,
-                              {
-                                "Fn::Split": [
-                                  "||",
-                                  {
-                                    "Fn::ImportValue": "dev-vpc:ExportsOutputFnGetAttvpcdynamoDbEndpoint75F81D83DnsEntries4327D211"
-                                  }
-                                ]
-                              }
-                            ]
-                          }
-                        ]
-                      }
-                    ]
-                  }
-                ]
-              ]
+              "Ref": "SsmParameterValueudpdevnetworkdynamodbendpointurlC96584B6F00A464EAD1953AFF4B05118Parameter"
             },
             "TABLE_NAME": {
               "Ref": "DynamoDbTable95067AFD"
@@ -9850,15 +9654,35 @@
         "VpcConfig": {
           "SecurityGroupIds": [
             {
-              "Fn::ImportValue": "dev-vpc:ExportsOutputFnGetAttvpclambdaSgA8CCB420GroupId7059A72D"
+              "Ref": "SsmParameterValueudpdevnetworklambdasecuritygroupidC96584B6F00A464EAD1953AFF4B05118Parameter"
             }
           ],
           "SubnetIds": [
             {
-              "Fn::ImportValue": "dev-vpc:ExportsOutputRefvpcprivateSubnet1SubnetC9CE8AA05BB99590"
+              "Fn::Select": [
+                0,
+                {
+                  "Fn::Split": [
+                    ",",
+                    {
+                      "Ref": "SsmParameterValueudpdevnetworkisolatedsubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+                    }
+                  ]
+                }
+              ]
             },
             {
-              "Fn::ImportValue": "dev-vpc:ExportsOutputRefvpcprivateSubnet2Subnet6F5347409E7B7216"
+              "Fn::Select": [
+                1,
+                {
+                  "Fn::Split": [
+                    ",",
+                    {
+                      "Ref": "SsmParameterValueudpdevnetworkisolatedsubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -10687,35 +10511,7 @@
         },
         "Type": "String",
         "Value": {
-          "Fn::Join": [
-            "",
-            [
-              "https://",
-              {
-                "Fn::Select": [
-                  1,
-                  {
-                    "Fn::Split": [
-                      ":",
-                      {
-                        "Fn::Select": [
-                          0,
-                          {
-                            "Fn::Split": [
-                              "||",
-                              {
-                                "Fn::ImportValue": "dev-vpc:ExportsOutputFnGetAttvpcdynamoDbEndpoint75F81D83DnsEntries4327D211"
-                              }
-                            ]
-                          }
-                        ]
-                      }
-                    ]
-                  }
-                ]
-              }
-            ]
-          ]
+          "Ref": "SsmParameterValueudpdevnetworkdynamodbendpointurlC96584B6F00A464EAD1953AFF4B05118Parameter"
         }
       }
     },
@@ -10972,7 +10768,7 @@
             [
               "{\"udp\":{\"accountId\":\"123456789012\",\"vpcEndpointId\":\"",
               {
-                "Fn::ImportValue": "dev-vpc:ExportsOutputRefvpcExcecuteApiEndpointB5CFDABA91C4EF52"
+                "Ref": "SsmParameterValueudpdevnetworkexecuteapiendpointidC96584B6F00A464EAD1953AFF4B05118Parameter"
               },
               "\",\"principals\":{\"create-user\":{\"arn\":\"",
               {
@@ -11230,17 +11026,6 @@
         "Name": "dev-main:ExportsOutputRefgetAllLinkedServiceFunction35A740C1734A540E"
       }
     },
-    "ExportsOutputFnGetAttKmsKeyF138A6A4Arn471BA330": {
-      "Value": {
-        "Fn::GetAtt": [
-          "KmsKeyF138A6A4",
-          "Arn"
-        ]
-      },
-      "Export": {
-        "Name": "dev-main:ExportsOutputFnGetAttKmsKeyF138A6A4Arn471BA330"
-      }
-    },
     "ExportsOutputFnGetAttDynamoDbTable95067AFDArn4F792F22": {
       "Value": {
         "Fn::GetAtt": [
@@ -11250,6 +11035,14 @@
       },
       "Export": {
         "Name": "dev-main:ExportsOutputFnGetAttDynamoDbTable95067AFDArn4F792F22"
+      }
+    },
+    "ExportsOutputRefDynamoDbTable95067AFD0299079E": {
+      "Value": {
+        "Ref": "DynamoDbTable95067AFD"
+      },
+      "Export": {
+        "Name": "dev-main:ExportsOutputRefDynamoDbTable95067AFD0299079E"
       }
     },
     "ExportsOutputFnGetAttIdentityDynamoDbTableE10ABB0EArnBFE6D151": {
@@ -11263,6 +11056,25 @@
         "Name": "dev-main:ExportsOutputFnGetAttIdentityDynamoDbTableE10ABB0EArnBFE6D151"
       }
     },
+    "ExportsOutputRefIdentityDynamoDbTableE10ABB0E1BDB2896": {
+      "Value": {
+        "Ref": "IdentityDynamoDbTableE10ABB0E"
+      },
+      "Export": {
+        "Name": "dev-main:ExportsOutputRefIdentityDynamoDbTableE10ABB0E1BDB2896"
+      }
+    },
+    "ExportsOutputFnGetAttKmsKeyF138A6A4Arn471BA330": {
+      "Value": {
+        "Fn::GetAtt": [
+          "KmsKeyF138A6A4",
+          "Arn"
+        ]
+      },
+      "Export": {
+        "Name": "dev-main:ExportsOutputFnGetAttKmsKeyF138A6A4Arn471BA330"
+      }
+    },
     "ExportsOutputFnGetAttdbKmsKeyB4517D84ArnE9A3BE50": {
       "Value": {
         "Fn::GetAtt": [
@@ -11272,22 +11084,6 @@
       },
       "Export": {
         "Name": "dev-main:ExportsOutputFnGetAttdbKmsKeyB4517D84ArnE9A3BE50"
-      }
-    },
-    "ExportsOutputRefDynamoDbTable95067AFD0299079E": {
-      "Value": {
-        "Ref": "DynamoDbTable95067AFD"
-      },
-      "Export": {
-        "Name": "dev-main:ExportsOutputRefDynamoDbTable95067AFD0299079E"
-      }
-    },
-    "ExportsOutputRefIdentityDynamoDbTableE10ABB0E1BDB2896": {
-      "Value": {
-        "Ref": "IdentityDynamoDbTableE10ABB0E"
-      },
-      "Export": {
-        "Name": "dev-main:ExportsOutputRefIdentityDynamoDbTableE10ABB0E1BDB2896"
       }
     },
     "ExportsOutputRefdbKmsKeyB4517D843820528D": {
@@ -11306,6 +11102,14 @@
         "Name": "dev-main:ExportsOutputRefApiHttpApi4C294DC0B896E62F"
       }
     },
+    "ExportsOutputRefApiHttpApiDeploymentStagedevB0202F99894ECD7B": {
+      "Value": {
+        "Ref": "ApiHttpApiDeploymentStagedevB0202F99"
+      },
+      "Export": {
+        "Name": "dev-main:ExportsOutputRefApiHttpApiDeploymentStagedevB0202F99894ECD7B"
+      }
+    },
     "ExportsOutputFnGetAttIamConsumersConsumerRoletest2605E940ArnC03FEA40": {
       "Value": {
         "Fn::GetAtt": [
@@ -11315,14 +11119,6 @@
       },
       "Export": {
         "Name": "dev-main:ExportsOutputFnGetAttIamConsumersConsumerRoletest2605E940ArnC03FEA40"
-      }
-    },
-    "ExportsOutputRefApiHttpApiDeploymentStagedevB0202F99894ECD7B": {
-      "Value": {
-        "Ref": "ApiHttpApiDeploymentStagedevB0202F99"
-      },
-      "Export": {
-        "Name": "dev-main:ExportsOutputRefApiHttpApiDeploymentStagedevB0202F99894ECD7B"
       }
     },
     "ExportsOutputFnGetAttUsagePlansGetApiKeyValuetest8D41CAE2value4BCB6E7A": {
@@ -11446,13 +11242,6 @@
       "Export": {
         "Name": "dev-main-KmsKeyArn"
       }
-    }
-  },
-  "Parameters": {
-    "BootstrapVersion": {
-      "Type": "AWS::SSM::Parameter::Value<String>",
-      "Default": "/cdk-bootstrap/hnb659fds/version",
-      "Description": "Version of the CDK Bootstrap resources in this environment, automatically retrieved from SSM Parameter Store. [cdk:skip]"
     }
   },
   "Rules": {
