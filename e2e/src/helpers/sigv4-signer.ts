@@ -2,10 +2,7 @@ import { Sha256 } from '@aws-crypto/sha256-js';
 import { SignatureV4 } from '@smithy/signature-v4';
 import { HttpRequest } from '@smithy/protocol-http';
 
-import {
-  fromNodeProviderChain,
-  fromTemporaryCredentials,
-} from '@aws-sdk/credential-providers';
+import { fromNodeProviderChain, fromTemporaryCredentials } from '@aws-sdk/credential-providers';
 import type { AwsCredentialIdentityProvider } from '@smithy/types';
 
 export interface SignedRequestHeaders {
@@ -86,13 +83,9 @@ export async function signRequest(
     headers: {
       authorization: signedReqest.headers['authorization'] as string,
       'x-amz-date': signedReqest.headers['x-amz-date'] as string,
-      'x-amz-security-token': signedReqest.headers['x-amz-security-token'] as
-        | string
-        | undefined,
+      'x-amz-security-token': signedReqest.headers['x-amz-security-token'] as string | undefined,
       host: signedReqest.headers['host'] as string,
-      'x-amz-content-sha256': signedReqest.headers['x-amz-content-sha256'] as
-        | string
-        | undefined,
+      'x-amz-content-sha256': signedReqest.headers['x-amz-content-sha256'] as string | undefined,
     },
   };
 }

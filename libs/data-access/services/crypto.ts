@@ -1,5 +1,5 @@
-import { EncryptionConfig } from '../types/Entity';
-import { EncryptedData } from './EncryptionService';
+import type { EncryptionConfig } from '../types/Entity';
+import type { EncryptedData } from './EncryptionService';
 
 /**
  * Field-level encryption helpers shared by the data-access services.
@@ -18,9 +18,7 @@ export const encryptItem = async <T extends object>(
   encryption?: EncryptionConfig,
 ): Promise<Record<string, unknown>> => {
   const record = item as Record<string, unknown>;
-  return encryption
-    ? encryption.service.encryptFields(record, encryption.dataFields)
-    : record;
+  return encryption ? encryption.service.encryptFields(record, encryption.dataFields) : record;
 };
 
 /**

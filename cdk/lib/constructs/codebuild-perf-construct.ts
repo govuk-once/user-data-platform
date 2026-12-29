@@ -9,25 +9,17 @@ import {
   Project,
   Source,
 } from 'aws-cdk-lib/aws-codebuild';
-import { ISecurityGroup, IVpc, SubnetType } from 'aws-cdk-lib/aws-ec2';
-import {
-  IRole,
-  PolicyStatement,
-  Role,
-  ServicePrincipal,
-} from 'aws-cdk-lib/aws-iam';
+import type { ISecurityGroup, IVpc } from 'aws-cdk-lib/aws-ec2';
+import { SubnetType } from 'aws-cdk-lib/aws-ec2';
+import { PolicyStatement, Role, ServicePrincipal } from 'aws-cdk-lib/aws-iam';
 import { LogGroup } from 'aws-cdk-lib/aws-logs';
 import { Bucket } from 'aws-cdk-lib/aws-s3';
-import {
-  getLogRetentionPeriod,
-  getRemovalPolicy,
-} from 'cdk/constants/environment';
+import { getLogRetentionPeriod, getRemovalPolicy } from '../constants/environment.js';
 import { Construct } from 'constructs';
 import { GovUKTag } from '@govuk-connect/tag';
+import { ContextHelper } from '../utils/context-helper.js';
 
 export interface CodeBuildPerfConstructProps {
-  readonly developerId?: string;
-  readonly environment: string;
   readonly vpc: IVpc;
   readonly securityGroups: ISecurityGroup[];
   readonly apiEndpoint: string;
@@ -35,8 +27,9 @@ export interface CodeBuildPerfConstructProps {
   readonly buildTimeout?: Duration;
   readonly sourceBucket: string;
   readonly apiId: string;
-  readonly e2eTestConsumerRole?: IRole;
-  readonly e2eTestConsumerApiKeyValue?: string;
+  readonly testConsumerRoleArn: string;
+  /** Secrets Manager secret holding the test consumer's API key. */
+  readonly testConsumerApiKeySecretName: string;
   readonly identityTableName: string;
   readonly dataTableName: string;
 }
@@ -45,16 +38,11 @@ export class CodeBuildPerfConstruct extends Construct {
   public readonly project: Project;
   public readonly logGroup: LogGroup;
 
-  constructor(
-    scope: Construct,
-    id: string,
-    props: CodeBuildPerfConstructProps,
-  ) {
+  constructor(scope: Construct, id: string, props: CodeBuildPerfConstructProps) {
     super(scope, id);
+    const environment = ContextHelper.get(this, 'environment');
 
     const {
-      developerId,
-      environment,
       vpc,
       securityGroups,
       apiEndpoint,
@@ -62,16 +50,14 @@ export class CodeBuildPerfConstruct extends Construct {
       buildTimeout = Duration.minutes(30),
       sourceBucket,
       apiId,
-      e2eTestConsumerRole,
-      e2eTestConsumerApiKeyValue,
+      testConsumerRoleArn,
+      testConsumerApiKeySecretName,
       identityTableName,
       dataTableName,
     } = props;
 
     const stack = Stack.of(this);
-    const resourcePrefix = developerId
-      ? `${developerId}-${environment}`
-      : environment;
+    const resourcePrefix = ContextHelper.get(this, 'prefix');
 
     this.logGroup = new LogGroup(this, 'BuildLogGroup', {
       logGroupName: `/aws/codebuild/${resourcePrefix}-perf-tests`,
@@ -89,15 +75,8 @@ export class CodeBuildPerfConstruct extends Construct {
     codeBuildRole.addToPolicy(
       new PolicyStatement({
         sid: 'CloudwatchLogs',
-        actions: [
-          'logs:CreateLogGroup',
-          'logs:CreateLogStream',
-          'logs:PutLogEvents',
-        ],
-        resources: [
-          this.logGroup.logGroupArn,
-          `${this.logGroup.logGroupArn}:*`,
-        ],
+        actions: ['logs:CreateLogGroup', 'logs:CreateLogStream', 'logs:PutLogEvents'],
+        resources: [this.logGroup.logGroupArn, `${this.logGroup.logGroupArn}:*`],
       }),
     );
 
@@ -134,9 +113,7 @@ export class CodeBuildPerfConstruct extends Construct {
       new PolicyStatement({
         sid: 'CreateNetworkInterfacePermission',
         actions: ['ec2:CreateNetworkInterfacePermission'],
-        resources: [
-          `arn:aws:ec2:${awsRegion}:${stack.account}:network-interface/*`,
-        ],
+        resources: [`arn:aws:ec2:${awsRegion}:${stack.account}:network-interface/*`],
         conditions: {
           StringEquals: {
             'ec2:AuthorizedService': 'codebuild.amazonaws.com',
@@ -149,21 +126,17 @@ export class CodeBuildPerfConstruct extends Construct {
       new PolicyStatement({
         sid: 'ApiGatewayInvoke',
         actions: ['execute-api:Invoke'],
-        resources: [
-          `arn:aws:execute-api:${awsRegion}:${stack.account}:${apiId}/*`,
-        ],
+        resources: [`arn:aws:execute-api:${awsRegion}:${stack.account}:${apiId}/*`],
       }),
     );
 
-    if (e2eTestConsumerRole) {
-      codeBuildRole.addToPolicy(
-        new PolicyStatement({
-          sid: 'AssumeE2ETestRole',
-          actions: ['sts:AssumeRole'],
-          resources: [e2eTestConsumerRole.roleArn],
-        }),
-      );
-    }
+    codeBuildRole.addToPolicy(
+      new PolicyStatement({
+        sid: 'AssumeE2ETestRole',
+        actions: ['sts:AssumeRole'],
+        resources: [testConsumerRoleArn],
+      }),
+    );
 
     codeBuildRole.addToPolicy(
       new PolicyStatement({
@@ -212,11 +185,7 @@ export class CodeBuildPerfConstruct extends Construct {
     codeBuildRole.addToPolicy(
       new PolicyStatement({
         sid: 'DynamoDBSeedWrite',
-        actions: [
-          'dynamodb:BatchWriteItem',
-          'dynamodb:PutItem',
-          'dynamodb:DescribeTable',
-        ],
+        actions: ['dynamodb:BatchWriteItem', 'dynamodb:PutItem', 'dynamodb:DescribeTable'],
         resources: [
           `arn:aws:dynamodb:${awsRegion}:${stack.account}:table/${identityTableName}`,
           `arn:aws:dynamodb:${awsRegion}:${stack.account}:table/${dataTableName}`,
@@ -235,17 +204,15 @@ export class CodeBuildPerfConstruct extends Construct {
     > = {
       API_BASE_URL: { value: apiEndpoint },
       AWS_REGION: { value: awsRegion },
+      API_KEY: {
+        type: BuildEnvironmentVariableType.SECRETS_MANAGER,
+        value: testConsumerApiKeySecretName,
+      },
       PERF_TARGET: { value: 'smoke' },
       ENVIRONMENT: { value: environment },
       IDENTITY_TABLE_NAME: { value: identityTableName },
       DYNAMODB_TABLE_NAME: { value: dataTableName },
     };
-
-    if (e2eTestConsumerApiKeyValue) {
-      environmentVariables.API_KEY = {
-        value: e2eTestConsumerApiKeyValue,
-      };
-    }
 
     this.project = new Project(this, 'PerfProject', {
       projectName: `${resourcePrefix}-perf-tests`,

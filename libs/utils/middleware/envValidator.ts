@@ -1,11 +1,7 @@
-import middy from '@middy/core';
+import type middy from '@middy/core';
 import type { Context } from 'aws-lambda';
-import { Logger } from '../logger/Logger';
-import {
-  BaseUDPError,
-  MissingEnvironmentVariablesError,
-  UDP_ERROR_TYPES,
-} from '../Errors';
+import type { Logger } from '../logger/Logger';
+import { BaseUDPError, MissingEnvironmentVariablesError, UDP_ERROR_TYPES } from '../Errors';
 
 export type OptionalEnvConfig<T extends string = string> = {
   [K in T]: string;
@@ -90,8 +86,7 @@ export function envValidator<TEvent = unknown, TResult = unknown>(
 
       for (const [varName, defaultValue] of Object.entries(optional)) {
         const value = process.env[varName];
-        validatedValues[varName] =
-          value !== undefined && value !== '' ? value : defaultValue;
+        validatedValues[varName] = value !== undefined && value !== '' ? value : defaultValue;
       }
 
       const validatedEnv: ValidatorEnv = {
@@ -132,11 +127,7 @@ export function createEnvValidator<
     [K in keyof TOptional]: string;
   };
 } {
-  const {
-    required = [] as unknown as TRequired,
-    optional = {} as TOptional,
-    ...rest
-  } = config;
+  const { required = [] as unknown as TRequired, optional = {} as TOptional, ...rest } = config;
 
   let cachedEnv: Record<string, string> | null = null;
 
@@ -146,9 +137,9 @@ export function createEnvValidator<
     optional: optional,
   });
 
-  const origialBefore = middleware.before!;
+  const originalBefore = middleware.before;
   middleware.before = async (request) => {
-    await origialBefore(request);
+    await originalBefore?.(request);
     const reqWithEnv = request as unknown as RequestWithEnv;
     cachedEnv = reqWithEnv.internal[VALIDATED_ENV_KEY]?.getAll() ?? null;
   };

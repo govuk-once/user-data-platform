@@ -3,7 +3,7 @@ import * as path from 'node:path';
 import {
   discoverMonitoredResources,
   type MonitoringInventory,
-} from '../lib/utils/discover-monitored-resources';
+} from '../lib/utils/discover-monitored-resources.js';
 
 async function main() {
   const region = process.env.AWS_REGION ?? 'eu-west-2';
@@ -25,10 +25,7 @@ async function main() {
     tableNames,
   };
 
-  const outputPath = path.resolve(
-    process.cwd(),
-    'cdk/.generated/monitoring-inventory.json',
-  );
+  const outputPath = path.resolve(process.cwd(), 'cdk/.generated/monitoring-inventory.json');
 
   fs.mkdirSync(path.dirname(outputPath), { recursive: true });
   fs.writeFileSync(outputPath, JSON.stringify(inventory, null, 2));

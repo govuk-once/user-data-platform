@@ -1,15 +1,14 @@
 import { IdxRequestError } from '@libs/utils';
 import { IdxClient } from './IdxClient';
 
-const { mockGetSecret, mockFromTemporaryCredentials, mockCredentialProvider } =
-  vi.hoisted(() => {
-    const mockCredentialProvider = vi.fn();
-    return {
-      mockGetSecret: vi.fn(),
-      mockCredentialProvider,
-      mockFromTemporaryCredentials: vi.fn(() => mockCredentialProvider),
-    };
-  });
+const { mockGetSecret, mockFromTemporaryCredentials, mockCredentialProvider } = vi.hoisted(() => {
+  const credentialProvider = vi.fn();
+  return {
+    mockGetSecret: vi.fn(),
+    mockCredentialProvider: credentialProvider,
+    mockFromTemporaryCredentials: vi.fn(() => credentialProvider),
+  };
+});
 
 vi.mock('@aws-lambda-powertools/parameters/secrets', () => ({
   getSecret: mockGetSecret,
@@ -20,8 +19,7 @@ vi.mock('@aws-sdk/credential-providers', () => ({
 }));
 
 describe('IdxClient', () => {
-  const configSecretArn =
-    'arn:aws:secretsmanager:eu-west-2:222222222222:secret:idx-config-AbCdEf';
+  const configSecretArn = 'arn:aws:secretsmanager:eu-west-2:222222222222:secret:idx-config-AbCdEf'; // pragma: allowlist secret
   const consumerConfig = {
     region: 'eu-west-2',
     apiAccountId: '222222222222',
@@ -29,12 +27,10 @@ describe('IdxClient', () => {
     externalId: 'external-id',
     principals: {
       'create-user': {
-        roleArn:
-          'arn:aws:iam::222222222222:role/dev-identifier-exchange-consumer-udp-create-user',
+        roleArn: 'arn:aws:iam::222222222222:role/dev-identifier-exchange-consumer-udp-create-user',
       },
       exchange: {
-        roleArn:
-          'arn:aws:iam::222222222222:role/dev-identifier-exchange-consumer-udp-exchange',
+        roleArn: 'arn:aws:iam::222222222222:role/dev-identifier-exchange-consumer-udp-exchange',
       },
     },
   };
@@ -51,9 +47,7 @@ describe('IdxClient', () => {
   beforeEach(() => {
     vi.resetAllMocks();
     vi.stubGlobal('fetch', mockFetch);
-    mockFromTemporaryCredentials.mockImplementation(
-      () => mockCredentialProvider,
-    );
+    mockFromTemporaryCredentials.mockImplementation(() => mockCredentialProvider);
     mockCredentialProvider.mockResolvedValue({
       accessKeyId: 'AKIA',
       secretAccessKey: 'secret', // pragma: allowlist secret
@@ -94,18 +88,14 @@ describe('IdxClient', () => {
     );
 
     const [url, init] = mockFetch.mock.calls[0];
-    expect(url.toString()).toBe(
-      'https://abc123.execute-api.eu-west-2.amazonaws.com/v1/link',
-    );
+    expect(url.toString()).toBe('https://abc123.execute-api.eu-west-2.amazonaws.com/v1/link');
     expect(init.method).toBe('PUT');
     expect(JSON.parse(init.body)).toEqual(linkInput);
     expect(init.headers.authorization).toMatch(
       /^AWS4-HMAC-SHA256 Credential=AKIA\/\d{8}\/eu-west-2\/execute-api\/aws4_request/,
     );
     expect(init.headers['x-amz-security-token']).toBe('token');
-    expect(init.headers.host).toBe(
-      'abc123.execute-api.eu-west-2.amazonaws.com',
-    );
+    expect(init.headers.host).toBe('abc123.execute-api.eu-west-2.amazonaws.com');
   });
 
   it('treats 200 (already linked) as success', async () => {
@@ -128,45 +118,38 @@ describe('IdxClient', () => {
     expect(mockCredentialProvider).toHaveBeenCalledTimes(1);
   });
 
-  it.each([400, 403, 500])(
-    'throws IdxRequestError when IDX returns %i',
-    async (status) => {
-      mockFetch.mockResolvedValue(
-        jsonResponse(status, {
-          code: 'SOME_ERROR',
-          message: 'nope',
-          requestId: 'req-1',
-        }),
-      );
-      const client = new IdxClient({ configSecretArn, principalName });
+  it.each([400, 403, 500])('throws IdxRequestError when IDX returns %i', async (status) => {
+    mockFetch.mockResolvedValue(
+      jsonResponse(status, {
+        code: 'SOME_ERROR',
+        message: 'nope',
+        requestId: 'req-1',
+      }),
+    );
+    const client = new IdxClient({ configSecretArn, principalName });
 
-      const error = await client.linkIdentifier(linkInput).catch((e) => e);
+    const error = await client.linkIdentifier(linkInput).catch((e) => e);
 
-      expect(error).toBeInstanceOf(IdxRequestError);
-      expect(error).toMatchObject({
-        statusCode: status,
-        idxErrorCode: 'SOME_ERROR',
-        idxRequestId: 'req-1',
-      });
-    },
-  );
+    expect(error).toBeInstanceOf(IdxRequestError);
+    expect(error).toMatchObject({
+      statusCode: status,
+      idxErrorCode: 'SOME_ERROR',
+      idxRequestId: 'req-1',
+    });
+  });
 
   it('throws IdxRequestError when the request itself fails', async () => {
     mockFetch.mockRejectedValue(new DOMException('timed out', 'TimeoutError'));
     const client = new IdxClient({ configSecretArn, principalName });
 
-    await expect(client.linkIdentifier(linkInput)).rejects.toBeInstanceOf(
-      IdxRequestError,
-    );
+    await expect(client.linkIdentifier(linkInput)).rejects.toBeInstanceOf(IdxRequestError);
   });
 
   it('throws IdxRequestError when the config secret is invalid', async () => {
     mockGetSecret.mockResolvedValue({ region: 'eu-west-2' });
     const client = new IdxClient({ configSecretArn, principalName });
 
-    await expect(client.linkIdentifier(linkInput)).rejects.toBeInstanceOf(
-      IdxRequestError,
-    );
+    await expect(client.linkIdentifier(linkInput)).rejects.toBeInstanceOf(IdxRequestError);
     expect(mockFetch).not.toHaveBeenCalled();
   });
 
@@ -218,9 +201,7 @@ describe('IdxClient', () => {
       );
       const client = new IdxClient({ configSecretArn, principalName });
 
-      await expect(client.exchangeIdentifier(exchangeInput)).resolves.toBe(
-        'urn:udp.gov.uk:token',
-      );
+      await expect(client.exchangeIdentifier(exchangeInput)).resolves.toBe('urn:udp.gov.uk:token');
 
       const [url, init] = mockFetch.mock.calls[0];
       expect(url.toString()).toBe(
@@ -243,9 +224,7 @@ describe('IdxClient', () => {
         logger: logger as never,
       });
 
-      await expect(
-        client.exchangeIdentifier(exchangeInput),
-      ).resolves.toBeUndefined();
+      await expect(client.exchangeIdentifier(exchangeInput)).resolves.toBeUndefined();
       expect(logger.error).not.toHaveBeenCalled();
     });
 
@@ -253,54 +232,41 @@ describe('IdxClient', () => {
       mockFetch.mockResolvedValue(
         jsonResponse(409, {
           code: 'MULTIPLE_LINKED_IDENTIFIERS',
-          message:
-            'app identifier x is linked to 2 udp identifiers; expected one',
+          message: 'app identifier x is linked to 2 udp identifiers; expected one',
           requestId: 'req-1',
         }),
       );
       const client = new IdxClient({ configSecretArn, principalName });
 
-      await expect(
-        client.exchangeIdentifier(exchangeInput),
-      ).rejects.toMatchObject({
+      await expect(client.exchangeIdentifier(exchangeInput)).rejects.toMatchObject({
         name: 'IdxRequestError',
         statusCode: 409,
         idxErrorCode: 'MULTIPLE_LINKED_IDENTIFIERS',
       });
     });
 
-    it.each([400, 403, 409, 500])(
-      'throws IdxRequestError on %i',
-      async (status) => {
-        mockFetch.mockResolvedValue(
-          jsonResponse(status, { code: 'X', requestId: 'req-1' }),
-        );
-        const client = new IdxClient({ configSecretArn, principalName });
+    it.each([400, 403, 409, 500])('throws IdxRequestError on %i', async (status) => {
+      mockFetch.mockResolvedValue(jsonResponse(status, { code: 'X', requestId: 'req-1' }));
+      const client = new IdxClient({ configSecretArn, principalName });
 
-        await expect(
-          client.exchangeIdentifier(exchangeInput),
-        ).rejects.toMatchObject({
-          name: 'IdxRequestError',
-          statusCode: status,
-          idxRequestId: 'req-1',
-        });
-      },
-    );
+      await expect(client.exchangeIdentifier(exchangeInput)).rejects.toMatchObject({
+        name: 'IdxRequestError',
+        statusCode: status,
+        idxRequestId: 'req-1',
+      });
+    });
 
     it.each([
       ['no exchangedId', { service: 'app' }],
       ['an empty exchangedId', { exchangedId: '' }],
-      [
-        'the old list shape',
-        { linkedIdentifiers: [{ exchangedId: 'urn:udp.gov.uk:x' }] },
-      ],
+      ['the old list shape', { linkedIdentifiers: [{ exchangedId: 'urn:udp.gov.uk:x' }] }],
     ])('throws IdxRequestError when the 200 body has %s', async (_, body) => {
       mockFetch.mockResolvedValue(jsonResponse(200, body));
       const client = new IdxClient({ configSecretArn, principalName });
 
-      await expect(
-        client.exchangeIdentifier(exchangeInput),
-      ).rejects.toBeInstanceOf(IdxRequestError);
+      await expect(client.exchangeIdentifier(exchangeInput)).rejects.toBeInstanceOf(
+        IdxRequestError,
+      );
     });
   });
   it('sends link attributes in the body', async () => {

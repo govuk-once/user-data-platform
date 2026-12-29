@@ -19,8 +19,7 @@ const { DSQL_ENDPOINT, AWS_REGION, SCHEMA_EXTRACTOR_ROLE_ARN } = requireEnvVars(
   'SCHEMA_EXTRACTOR_ROLE_ARN',
 );
 
-const { STACK: stack, SERVICE_NAME: serviceName = 'udpLiveSchemaMigration' } =
-  process.env;
+const { STACK: stack, SERVICE_NAME: serviceName = 'udpLiveSchemaMigration' } = process.env;
 
 const tracer = getTracer({ serviceName });
 const logger = getLogger({
@@ -45,14 +44,8 @@ const db = new DsqlConnection({
   user: 'admin',
 });
 
-const ensureRole = async (
-  role: string,
-  table: string,
-  privileges: string[],
-) => {
-  const existing = await db.query('SELECT 1 FROM pg_roles WHERE rolname = $1', [
-    role,
-  ]);
+const ensureRole = async (role: string, table: string, privileges: string[]) => {
+  const existing = await db.query('SELECT 1 FROM pg_roles WHERE rolname = $1', [role]);
   if (!existing.rowCount) {
     await db.query(`CREATE ROLE ${role} WITH LOGIN`);
   }
