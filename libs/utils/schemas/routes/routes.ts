@@ -38,7 +38,11 @@ import { healthCheckResponseSchema } from '../endpoints/health/healthCheck';
 
 export * from './types';
 
-export const routes: Record<string, RouteConfig> = {
+/**
+ * Every API route, typed per route so createApiHandler can type the event
+ * from its schemas: `createApiHandler(apiRoutes.getData, ...)`.
+ */
+export const apiRoutes = {
   healthCheck: {
     name: 'healthCheck',
     dynamoDbActions: ['dynamodb:DescribeTable'],
@@ -551,6 +555,9 @@ export const routes: Record<string, RouteConfig> = {
     ],
   },
 } as const satisfies Record<string, RouteConfig>;
+
+/** Every API route, for code that iterates them (CDK, OpenAPI). */
+export const routes: Record<string, RouteConfig> = apiRoutes;
 
 export type Routes = typeof routes;
 
