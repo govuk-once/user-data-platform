@@ -10,6 +10,8 @@ import { ContextHelper } from './context-helper.js';
  * The names are deployed contracts (CI, FLEX, UNS and IDX read some of them):
  * never change a value here without migrating its readers first.
  */
+/** The VPC stack is shared by every deployment in an environment, so no developer ID. */
+const networkBase = (scope: Construct) => `/udp/${ContextHelper.get(scope, 'environment')}/network`;
 const mainBase = (scope: Construct) => `/udp/${ContextHelper.get(scope, 'prefix')}/main`;
 const udpIdentifiersBase = (scope: Construct) =>
   `/udp/${ContextHelper.get(scope, 'prefix')}/udp-identifiers`;
@@ -17,6 +19,24 @@ const sharedParam = (scope: Construct, name: string) =>
   `/${ContextHelper.get(scope, 'longName')}/udp-param/udp/${name}`;
 
 export const SharedResources = {
+  // Published by VpcStack under /udp/<environment>/network.
+  networkParameters: (scope: Construct) => {
+    const base = networkBase(scope);
+    return {
+      vpcId: `${base}/vpc-id`,
+      vpcCidr: `${base}/vpc-cidr`,
+      /** Comma-separated, one per AZ, in the same order as availabilityZones. */
+      isolatedSubnetIds: `${base}/isolated-subnet-ids`,
+      availabilityZones: `${base}/availability-zones`,
+      lambdaSecurityGroupId: `${base}/lambda-security-group-id`,
+      codeBuildSecurityGroupId: `${base}/codebuild-security-group-id`,
+      executeApiEndpointId: `${base}/execute-api-endpoint-id`,
+      dynamoDbEndpointUrl: `${base}/dynamodb-endpoint-url`,
+      /** Rejects Lambda packages not signed by the pipeline's signing profile. */
+      codeSigningConfigArn: `${base}/code-signing-config-arn`,
+    };
+  },
+
   // Published by MainStack under /udp/<prefix>/main.
   /** Read by identifier-exchange: our consumer details (VPC endpoint etc). */
   identifierExchangeConsumerParameter: (scope: Construct) =>
@@ -28,8 +48,17 @@ export const SharedResources = {
       kmsKeyArn: `${base}/kms-key-arn`,
       dbKmsKeyArn: `${base}/db-kms-key-arn`,
       dynamoDbEndpointUrl: `${base}/dynamodb-endpoint-url`,
+      apiId: `${base}/api-id`,
+      apiUrl: `${base}/api-url`,
+      /** Only where the SAR / DSAR routes are deployed. */
+      dsarQueueArn: `${base}/dsar-queue-arn`,
+      sarQueueArn: `${base}/sar-queue-arn`,
+      /** Not in prod: the e2e and perf tests assume it. */
+      testConsumerRoleArn: `${base}/test-consumer-role-arn`,
     };
   },
+  /** Secrets Manager: the API key the e2e and perf tests call the API with. Not in prod. */
+  testConsumerApiKeySecretName: (scope: Construct) => `${mainBase(scope)}/test-consumer-api-key`,
 
   /**
    * Published by UdpIdentifiersStack, which deploys before MainStack, and

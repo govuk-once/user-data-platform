@@ -1,4 +1,5 @@
-import { CfnOutput, Stack, type StackProps, Tags } from 'aws-cdk-lib';
+import type { StackProps } from 'aws-cdk-lib';
+import { CfnOutput, SecretValue, Stack, Tags } from 'aws-cdk-lib';
 import type * as apigateway from 'aws-cdk-lib/aws-apigateway';
 import * as dynamodb from 'aws-cdk-lib/aws-dynamodb';
 import type * as ec2 from 'aws-cdk-lib/aws-ec2';
@@ -6,10 +7,9 @@ import * as iam from 'aws-cdk-lib/aws-iam';
 import type { IRole } from 'aws-cdk-lib/aws-iam';
 import type * as kms from 'aws-cdk-lib/aws-kms';
 import type * as lambda from 'aws-cdk-lib/aws-lambda';
-import type { ISecret } from 'aws-cdk-lib/aws-secretsmanager';
+import { Secret, type ISecret } from 'aws-cdk-lib/aws-secretsmanager';
 import type * as signer from 'aws-cdk-lib/aws-signer';
 import type * as sqs from 'aws-cdk-lib/aws-sqs';
-import { StringParameter } from 'aws-cdk-lib/aws-ssm';
 import { GovUKTag } from '@govuk-connect/tag';
 import type { Construct, IConstruct } from 'constructs';
 import { createEventQueues } from '../api/event-queues.js';
@@ -33,6 +33,7 @@ import { MacieAccess } from '../macie/macie-access.js';
 import { createReleaseNotifications } from '../notifications/release-notifications.js';
 import { ContextHelper } from '../utils/context-helper.js';
 import { createCodeSigningConfig } from '../utils/lambda.utils.js';
+import { publishParameters } from '../utils/publish-parameters.js';
 import { SharedResources } from '../utils/shared-resources.js';
 
 export interface MainStackProps extends StackProps {
@@ -262,22 +263,30 @@ export class MainStack extends Stack {
    * so consumers (e.g. LiveSchemaStack) never pin these resources in place.
    */
   private publishSharedParameters(dynamoDbEndpointUrl?: string): void {
-    const names = SharedResources.mainStackParameters(this);
-    const values: Partial<Record<keyof typeof names, string>> = {
+    const isNotProd = ContextHelper.get(this, 'isNotProd');
+
+    publishParameters(this, SharedResources.mainStackParameters(this), {
       dataTableStreamArn: this.table.tableStreamArn,
       kmsKeyArn: this.kmsKey.keyArn,
       dbKmsKeyArn: this.dbKmsKey.keyArn,
-      ...(dynamoDbEndpointUrl && { dynamoDbEndpointUrl }),
-    };
+      dynamoDbEndpointUrl,
+      apiId: this.api.restApiId,
+      apiUrl: this.api.url,
+      dsarQueueArn: this.dsarQueue?.queueArn,
+      sarQueueArn: this.sarQueue?.queueArn,
+      testConsumerRoleArn: isNotProd ? this.e2eTestConsumerRole?.roleArn : undefined,
+    });
 
-    for (const [key, value] of Object.entries(values)) {
-      if (!value) continue;
-      const param = new StringParameter(this, `SharedParam-${key}`, {
-        parameterName: names[key as keyof typeof names],
-        stringValue: value,
+    // The key is a credential, so it goes in Secrets Manager, not SSM.
+    if (isNotProd && this.e2eTestConsumerApiKeyValue) {
+      const secret = new Secret(this, 'TestConsumerApiKeySecret', {
+        secretName: SharedResources.testConsumerApiKeySecretName(this),
+        description: 'API key the e2e and perf tests call the API with',
+        // A reference to the key, resolved by CloudFormation: not in the template.
+        secretStringValue: SecretValue.unsafePlainText(this.e2eTestConsumerApiKeyValue),
+        encryptionKey: this.kmsKey,
       });
-
-      GovUKTag.of(param).DataClassification.OFFICIAL().PII.FALSE();
+      GovUKTag.of(secret).DataClassification.OFFICIAL_SENSITIVE().PII.FALSE();
     }
   }
 

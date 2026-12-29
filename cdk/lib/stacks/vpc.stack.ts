@@ -1,6 +1,6 @@
 import type { Construct } from 'constructs';
 import type { StackProps } from 'aws-cdk-lib';
-import { Stack, CfnOutput } from 'aws-cdk-lib';
+import { Stack, CfnOutput, Fn } from 'aws-cdk-lib';
 import type * as ec2 from 'aws-cdk-lib/aws-ec2';
 import * as signer from 'aws-cdk-lib/aws-signer';
 import { StringParameter } from 'aws-cdk-lib/aws-ssm';
@@ -8,6 +8,8 @@ import { VpcConstruct } from '../constructs/vpc-construct.js';
 import { KmsConstruct } from '../constructs/kms-construct.js';
 import { GovUKTag } from '@govuk-connect/tag';
 import { ContextHelper } from '../utils/context-helper.js';
+import { createCodeSigningConfig } from '../utils/lambda.utils.js';
+import { publishParameters } from '../utils/publish-parameters.js';
 import { SharedResources } from '../utils/shared-resources.js';
 
 export interface VpcStackProps extends StackProps {
@@ -62,6 +64,8 @@ export class VpcStack extends Stack {
       platform: signer.Platform.AWS_LAMBDA_SHA384_ECDSA,
     });
 
+    this.publishSharedParameters();
+
     // Temporary migration safeguard: the currently deployed prod-sar stack
     // still imports this CDK-generated VPC ID export.
     // Remove once prod-sar has been updated and no longer imports it.
@@ -108,6 +112,26 @@ export class VpcStack extends Stack {
       });
 
       GovUKTag.of(subnet).DataClassification.OFFICIAL_SENSITIVE().Exposure.ISOLATED().PII.TRUE();
+    });
+  }
+
+  /** Publishes what other stacks need via SSM rather than CFN exports. */
+  private publishSharedParameters(): void {
+    const codeSigningConfig = createCodeSigningConfig(this, this.lambdaSigningProfile);
+    // AZs come from the subnets, so both lists stay in the same order.
+    const subnets = this.vpc.isolatedSubnets;
+    const joined = (values: string[]) => Fn.join(',', values);
+
+    publishParameters(this, SharedResources.networkParameters(this), {
+      vpcId: this.vpc.vpcId,
+      vpcCidr: this.vpc.vpcCidrBlock,
+      isolatedSubnetIds: joined(subnets.map((subnet) => subnet.subnetId)),
+      availabilityZones: joined(subnets.map((subnet) => subnet.availabilityZone)),
+      lambdaSecurityGroupId: this.lambdaSecurityGroup.securityGroupId,
+      codeBuildSecurityGroupId: this.codeBuildSecurityGroup.securityGroupId,
+      executeApiEndpointId: this.executeApiEndpointId,
+      dynamoDbEndpointUrl: this.dynamoDbEndpointUrl,
+      codeSigningConfigArn: codeSigningConfig.codeSigningConfigArn,
     });
   }
 

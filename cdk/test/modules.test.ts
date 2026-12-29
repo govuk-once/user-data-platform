@@ -1,10 +1,14 @@
 import { App, Stack } from 'aws-cdk-lib';
+import { Template } from 'aws-cdk-lib/assertions';
 import { describe, expect, it } from 'vitest';
 import { routes as allRoutes } from '../../libs/utils/schemas/index.js';
 import { routesFor } from '../lib/api/routes.js';
 import { consumerConfigs, consumerVpcEndpointIds } from '../lib/consumers/consumers.js';
+import { GovUkOnceEnvironments } from '../lib/constants/environment.js';
 import { formatResource } from '../lib/monitoring/metrics.js';
 import { ContextHelper } from '../lib/utils/context-helper.js';
+import { publishParameters } from '../lib/utils/publish-parameters.js';
+import { SharedResources } from '../lib/utils/shared-resources.js';
 
 const stackIn = (environment: 'dev' | 'stag' | 'prod') => {
   const app = new App();
@@ -62,5 +66,35 @@ describe('consumerVpcEndpointIds', () => {
 describe('formatResource', () => {
   it('title-cases each segment', () => {
     expect(formatResource('udp-data-dev')).toBe('Udp-Data-Dev');
+  });
+});
+
+describe('publishParameters', () => {
+  it('publishes each value under its shared name and skips unset ones', () => {
+    const stack = stackIn('dev');
+    publishParameters(stack, SharedResources.mainStackParameters(stack), {
+      apiId: 'abc123',
+      sarQueueArn: undefined,
+    });
+
+    const template = Template.fromStack(stack);
+    template.resourceCountIs('AWS::SSM::Parameter', 1);
+    template.hasResourceProperties('AWS::SSM::Parameter', {
+      Name: '/udp/dev/main/api-id',
+      Value: 'abc123',
+    });
+  });
+});
+
+describe('networkParameters', () => {
+  it('ignores the developer ID, because every deployment shares the VPC', () => {
+    const app = new App();
+    ContextHelper.setAll(app, {
+      environment: GovUkOnceEnvironments.Dev,
+      developerId: 'pr-1',
+    });
+
+    const names = SharedResources.networkParameters(new Stack(app, 'Test'));
+    expect(names.vpcId).toBe('/udp/dev/network/vpc-id');
   });
 });

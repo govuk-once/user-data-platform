@@ -64,6 +64,11 @@ describe('SharedResources', () => {
       kmsKeyArn: '/udp/pr-7-stag/main/kms-key-arn',
       dbKmsKeyArn: '/udp/pr-7-stag/main/db-kms-key-arn',
       dynamoDbEndpointUrl: '/udp/pr-7-stag/main/dynamodb-endpoint-url',
+      apiId: '/udp/pr-7-stag/main/api-id',
+      apiUrl: '/udp/pr-7-stag/main/api-url',
+      dsarQueueArn: '/udp/pr-7-stag/main/dsar-queue-arn',
+      sarQueueArn: '/udp/pr-7-stag/main/sar-queue-arn',
+      testConsumerRoleArn: '/udp/pr-7-stag/main/test-consumer-role-arn',
     });
     expect(SharedResources.identifierExchangeConsumerParameter(stack)).toBe(
       '/udp/pr-7-stag/main/identifier-exchange-consumer',
