@@ -10,8 +10,8 @@ export default defineConfig({
     include: ['**/*.test.ts'],
     server: {
       deps: {
-        inline: ['@govuk-connect/tag']
-      }
+        inline: ['@govuk-connect/tag'],
+      },
     },
     coverage: {
       enabled: true,
