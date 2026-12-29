@@ -16,8 +16,7 @@ import {
 } from '@libs/utils';
 import { ServiceFactory, createIdentityLookup } from '@libs/data-access';
 
-const { STACK: stack, SERVICE_NAME: serviceName = 'udpPatchData' } =
-  process.env;
+const { STACK: stack, SERVICE_NAME: serviceName = 'udpPatchData' } = process.env;
 
 const tracer = getTracer({ serviceName });
 const logger = getLogger({
@@ -25,10 +24,7 @@ const logger = getLogger({
   environment: stack,
 });
 
-const { TABLE_NAME, IDENTITY_TABLE_NAME } = requireEnvVars(
-  'TABLE_NAME',
-  'IDENTITY_TABLE_NAME',
-);
+const { TABLE_NAME, IDENTITY_TABLE_NAME } = requireEnvVars('TABLE_NAME', 'IDENTITY_TABLE_NAME');
 
 const factory = new ServiceFactory({
   tableName: TABLE_NAME,
@@ -40,8 +36,7 @@ const factory = new ServiceFactory({
 });
 
 const getIdentity = createIdentityLookup({
-  legacy: (service, id) =>
-    factory.getService('identity').getByServiceId(service, id),
+  legacy: (service, id) => factory.getService('identity').getByServiceId(service, id),
   logger,
   roleSessionName: serviceName,
 });
@@ -55,9 +50,7 @@ export const lambdaHandler = async (event: APIGatewayProxyEventV2) => {
   const body = event.body as unknown as { data: Record<string, unknown> };
   const requestedAt = event.headers['requested-at'];
   if (!requestedAt) {
-    logger.warn(
-      'requested-at header missing, proceeding without concurrency check',
-    );
+    logger.warn('requested-at header missing, proceeding without concurrency check');
   }
 
   const data = factory.getService('data');
@@ -69,9 +62,7 @@ export const lambdaHandler = async (event: APIGatewayProxyEventV2) => {
     {
       logger,
       alreadyApplied: (error) =>
-        isOwnSequencedWrite(error, requestedAt)
-          ? data.getByKey(identity, resourcePath)
-          : undefined,
+        isOwnSequencedWrite(error, requestedAt) ? data.getByKey(identity, resourcePath) : undefined,
     },
   );
 

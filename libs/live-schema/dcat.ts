@@ -31,8 +31,7 @@ export const DCAT_CONTEXT = {
   },
 } as const;
 
-const JSON_MEDIA_TYPE =
-  'https://www.iana.org/assignments/media-types/application/json';
+const JSON_MEDIA_TYPE = 'https://www.iana.org/assignments/media-types/application/json';
 
 export const toDcatDistribution = (
   udpKey: string,
@@ -50,9 +49,7 @@ export const toDcatDistribution = (
 });
 
 /** Extracts the bare shape from a stored distribution, for comparison. */
-export const fromDcatDistribution = (
-  distribution: DcatDistribution,
-): JsonSchema => {
+export const fromDcatDistribution = (distribution: DcatDistribution): JsonSchema => {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { $schema, ...schema } = distribution.schemaDefinition;
   return schema;

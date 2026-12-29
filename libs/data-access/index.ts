@@ -28,24 +28,12 @@ export {
   decryptDeterministicPairwiseUrn,
   loadPairwiseUrnSecrets,
 } from './services/pairwiseUrn';
-export type {
-  PairwiseUrnSecrets,
-  PairwiseTokenPayload,
-} from './services/pairwiseUrn';
+export type { PairwiseUrnSecrets, PairwiseTokenPayload } from './services/pairwiseUrn';
 
-export {
-  createIdxIdentityResolver,
-  createIdentityLookup,
-} from './services/idxIdentity';
-export type {
-  IdxIdentityResolverOptions,
-  ResolveIdentity,
-} from './services/idxIdentity';
+export { createIdxIdentityResolver, createIdentityLookup } from './services/idxIdentity';
+export type { IdxIdentityResolverOptions, ResolveIdentity } from './services/idxIdentity';
 
-export {
-  createIdxIdentityLinks,
-  lazyIdxIdentityLinks,
-} from './services/idxIdentityLinks';
+export { createIdxIdentityLinks, lazyIdxIdentityLinks } from './services/idxIdentityLinks';
 export type {
   IdxIdentityClient,
   IdxIdentityLinks,

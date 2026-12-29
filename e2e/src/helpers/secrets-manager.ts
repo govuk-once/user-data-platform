@@ -1,7 +1,4 @@
-import {
-  SecretsManagerClient,
-  GetSecretValueCommand,
-} from '@aws-sdk/client-secrets-manager';
+import { SecretsManagerClient, GetSecretValueCommand } from '@aws-sdk/client-secrets-manager';
 
 export interface ConsumerConfig {
   region: string;
@@ -21,9 +18,7 @@ export async function getConsumerConfig(): Promise<ConsumerConfig> {
 
   const secretArn = process.env.CONSUMER_CONFIG_SECRET_ARN;
   if (!secretArn) {
-    throw new Error(
-      'CONSUMER_CONFIG_SECRET_ARN environment variable is not set',
-    );
+    throw new Error('CONSUMER_CONFIG_SECRET_ARN environment variable is not set');
   }
 
   const region = process.env.AWS_REGION || 'eu-west-2';

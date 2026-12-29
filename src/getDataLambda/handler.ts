@@ -21,10 +21,7 @@ const logger = getLogger({
   environment: stack,
 });
 
-const { TABLE_NAME, IDENTITY_TABLE_NAME } = requireEnvVars(
-  'TABLE_NAME',
-  'IDENTITY_TABLE_NAME',
-);
+const { TABLE_NAME, IDENTITY_TABLE_NAME } = requireEnvVars('TABLE_NAME', 'IDENTITY_TABLE_NAME');
 
 const factory = new ServiceFactory({
   tableName: TABLE_NAME,
@@ -36,8 +33,7 @@ const factory = new ServiceFactory({
 });
 
 const getIdentity = createIdentityLookup({
-  legacy: (service, id) =>
-    factory.getService('identity').getByServiceId(service, id),
+  legacy: (service, id) => factory.getService('identity').getByServiceId(service, id),
   logger,
   roleSessionName: serviceName,
 });
@@ -71,8 +67,7 @@ export const handler = middy()
       serializers: [
         {
           regex: /^application\/json$/,
-          serializer: ({ body }) =>
-            body && typeof body === 'object' ? JSON.stringify(body) : '',
+          serializer: ({ body }) => (body && typeof body === 'object' ? JSON.stringify(body) : ''),
         },
       ],
       defaultContentType: 'application/json',

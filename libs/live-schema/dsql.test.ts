@@ -34,10 +34,7 @@ describe('DsqlConnection', () => {
       .fn()
       .mockRejectedValueOnce(conflict)
       .mockResolvedValue({ rowCount: 1, rows: [] });
-    const db = new DsqlConnection(
-      config,
-      vi.fn().mockResolvedValue(fakeClient(query)),
-    );
+    const db = new DsqlConnection(config, vi.fn().mockResolvedValue(fakeClient(query)));
 
     await expect(db.query('UPDATE x')).resolves.toMatchObject({ rowCount: 1 });
     expect(query).toHaveBeenCalledTimes(2);
@@ -46,10 +43,7 @@ describe('DsqlConnection', () => {
   it('gives up after repeated conflicts', async () => {
     const conflict = Object.assign(new Error('conflict'), { code: '40001' });
     const query = vi.fn().mockRejectedValue(conflict);
-    const db = new DsqlConnection(
-      config,
-      vi.fn().mockResolvedValue(fakeClient(query)),
-    );
+    const db = new DsqlConnection(config, vi.fn().mockResolvedValue(fakeClient(query)));
 
     await expect(db.query('UPDATE x')).rejects.toBe(conflict);
     expect(query).toHaveBeenCalledTimes(4);

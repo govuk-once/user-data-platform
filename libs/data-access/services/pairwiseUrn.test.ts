@@ -1,9 +1,9 @@
 import { aessiv } from '@noble/ciphers/aes.js';
+import type { PairwiseUrnSecrets } from './pairwiseUrn';
 import {
   buildDeterministicPairwiseUrn,
   decryptDeterministicPairwiseUrn,
   loadPairwiseUrnSecrets,
-  PairwiseUrnSecrets,
 } from './pairwiseUrn';
 
 const { mockGetSecret } = vi.hoisted(() => ({ mockGetSecret: vi.fn() }));
@@ -59,9 +59,7 @@ describe('aessiv (RFC 5297)', () => {
                           dba77ceb 094fa663 b7a3f748 ba8af829
                           ea64ad54 4a272e9c 485b62a3 fd5c0d`);
 
-    expect(
-      Buffer.from(aessiv(key, ad1, ad2, nonce).encrypt(plaintext)),
-    ).toEqual(expected);
+    expect(Buffer.from(aessiv(key, ad1, ad2, nonce).encrypt(plaintext))).toEqual(expected);
   });
 });
 
@@ -114,9 +112,7 @@ describe('pairwise URN', () => {
     ],
   ])('changes when %s changes', (_, build) => {
     const token = (urn: string) => urn.split(':')[2];
-    expect(token(build())).not.toBe(
-      token(buildDeterministicPairwiseUrn(UDP_ID, secrets)),
-    );
+    expect(token(build())).not.toBe(token(buildDeterministicPairwiseUrn(UDP_ID, secrets)));
   });
 
   it('decrypts back to the udpId and payload', () => {
@@ -132,13 +128,11 @@ describe('pairwise URN', () => {
   });
 
   it('refuses a URN whose sectorRef was swapped (bound as associated data)', () => {
-    const [, , token] = buildDeterministicPairwiseUrn(UDP_ID, secrets).split(
-      ':',
-    );
+    const [, , token] = buildDeterministicPairwiseUrn(UDP_ID, secrets).split(':');
 
-    expect(() =>
-      decryptDeterministicPairwiseUrn(`urn:other:${token}`, secrets),
-    ).toThrow('Failed to decrypt pairwise URN');
+    expect(() => decryptDeterministicPairwiseUrn(`urn:other:${token}`, secrets)).toThrow(
+      'Failed to decrypt pairwise URN',
+    );
   });
 
   it('refuses the wrong secret or salt', () => {
@@ -150,24 +144,22 @@ describe('pairwise URN', () => {
         encryptionSecret: 'j'.repeat(48),
       }),
     ).toThrow('Failed to decrypt pairwise URN');
-    expect(() =>
-      decryptDeterministicPairwiseUrn(urn, { ...secrets, constantSalt: 'x' }),
-    ).toThrow('Failed to decrypt pairwise URN');
+    expect(() => decryptDeterministicPairwiseUrn(urn, { ...secrets, constantSalt: 'x' })).toThrow(
+      'Failed to decrypt pairwise URN',
+    );
   });
 
   it.each(['not-a-urn', 'urn:only-two', 'urn::token', 'urn:a:b:c', 'x:a:b'])(
     'rejects malformed URN %s',
     (urn) => {
-      expect(() => decryptDeterministicPairwiseUrn(urn, secrets)).toThrow(
-        'Invalid URN format',
-      );
+      expect(() => decryptDeterministicPairwiseUrn(urn, secrets)).toThrow('Invalid URN format');
     },
   );
 
   it('refuses a sectorRef that would break the URN format', () => {
-    expect(() =>
-      buildDeterministicPairwiseUrn(UDP_ID, { ...secrets, sectorRef: 'a:b' }),
-    ).toThrow('sectorRef is not URN-safe');
+    expect(() => buildDeterministicPairwiseUrn(UDP_ID, { ...secrets, sectorRef: 'a:b' })).toThrow(
+      'sectorRef is not URN-safe',
+    );
   });
 });
 
@@ -177,9 +169,7 @@ describe('loadPairwiseUrnSecrets', () => {
   it('returns the parsed secret', async () => {
     mockGetSecret.mockResolvedValue(secrets);
 
-    await expect(loadPairwiseUrnSecrets('arn:secret')).resolves.toEqual(
-      secrets,
-    );
+    await expect(loadPairwiseUrnSecrets('arn:secret')).resolves.toEqual(secrets);
     expect(mockGetSecret).toHaveBeenCalledWith('arn:secret', {
       transform: 'json',
       maxAge: 300,
@@ -194,9 +184,9 @@ describe('loadPairwiseUrnSecrets', () => {
       sectorRef: undefined,
     });
 
-    await expect(
-      loadPairwiseUrnSecrets('arn:secret', { logger: logger as never }),
-    ).rejects.toThrow('Pairwise URN secret is missing or invalid');
+    await expect(loadPairwiseUrnSecrets('arn:secret', { logger: logger as never })).rejects.toThrow(
+      'Pairwise URN secret is missing or invalid',
+    );
 
     const logged = JSON.stringify(logger.error.mock.calls);
     expect(logged).toContain('encryptionSecret');
