@@ -1,10 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import middy from '@middy/core';
-import jsonBodyParser from '@middy/http-json-body-parser';
-import httpResponseSerializer from '@middy/http-response-serializer';
 import { Tracer } from '@aws-lambda-powertools/tracer';
 import type { APIGatewayProxyEvent, Context } from 'aws-lambda';
-import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import {
   BaseUDPError,
@@ -15,8 +12,7 @@ import {
   UDP_ERROR_TYPES,
 } from '../Errors';
 import { Logger } from '../logger/Logger';
-import { responseSanitiser, udpErrorHandling, zodValidator } from '../middleware';
-import { apiRoutes, routes } from '../schemas';
+import { apiRoutes } from '../schemas';
 import type { RouteConfig } from '../schemas/routes/types';
 import { createApiHandler, type HandlerResponse } from './create-api-handler';
 
@@ -25,7 +21,7 @@ const tracer = new Tracer({ serviceName: 'test', enabled: false });
 
 const okSchema = z.object({ id: z.string(), name: z.string() });
 
-/** A route with every part, registered so the old zodValidator can find it by name. */
+/** A route with every part. */
 const route = {
   name: 'createApiHandlerTest',
   method: 'POST',
@@ -41,47 +37,7 @@ const route = {
 } satisfies RouteConfig;
 const bodylessRoute = { ...route, name: 'createApiHandlerTestNoBody', body: undefined };
 
-const registry = routes as Record<string, RouteConfig>;
-registry[route.name] = route;
-registry[bodylessRoute.name] = bodylessRoute;
-afterAll(() => {
-  delete registry[route.name];
-  delete registry[bodylessRoute.name];
-});
-
 type Inner = (event: any) => Promise<HandlerResponse | unknown>;
-
-/** The chain the API handlers build today, in the same order. */
-const oldHandler = (
-  r: RouteConfig,
-  inner: Inner,
-  { sanitise = true, emptyBody = null }: { sanitise?: boolean; emptyBody?: null | '' } = {},
-) => {
-  let chain = middy()
-    .use({ before: () => tracer.putAnnotation('stack', 'test') })
-    .use(
-      httpResponseSerializer({
-        serializers: [
-          {
-            regex: /^application\/json$/,
-            serializer: ({ body }) =>
-              emptyBody === ''
-                ? body && typeof body === 'object'
-                  ? JSON.stringify(body)
-                  : ''
-                : body
-                  ? JSON.stringify(body)
-                  : null,
-          },
-        ],
-        defaultContentType: 'application/json',
-      }),
-    );
-  if (sanitise) chain = chain.use(responseSanitiser({}));
-  chain = chain.use(udpErrorHandling(logger));
-  if (r.body) chain = chain.use(jsonBodyParser());
-  return chain.use(zodValidator(r.name, logger)).handler(inner as never);
-};
 
 const newHandler = (
   r: RouteConfig,
@@ -110,20 +66,18 @@ const event = (overrides: Partial<APIGatewayProxyEvent> = {}): APIGatewayProxyEv
     ...overrides,
   }) as APIGatewayProxyEvent;
 
-/** Runs both with fresh copies of the event and the same logger spy. */
-async function both(
+/** The response, and every logger.error call, for one invocation. */
+async function run(
   r: RouteConfig,
   inner: Inner,
   e: APIGatewayProxyEvent,
   options?: { sanitise?: boolean; emptyBody?: null | '' },
 ) {
   const errors = vi.spyOn(logger, 'error').mockImplementation(() => undefined);
-  const before = await oldHandler(r, inner, options)(structuredClone(e) as never, context);
-  const beforeLogs = errors.mock.calls.splice(0);
-  const after = await newHandler(r, inner, options)(structuredClone(e), context);
-  const afterLogs = errors.mock.calls.splice(0);
+  const response = await newHandler(r, inner, options)(structuredClone(e), context);
+  const logged = errors.mock.calls.splice(0);
   errors.mockRestore();
-  return { before, after, beforeLogs, afterLogs };
+  return { response, logged };
 }
 
 const ok = async () => ({
@@ -220,12 +174,12 @@ describe('createApiHandler matches the middy chain it replaces', () => {
   ];
 
   it.each(cases)('%s', async (_, r, inner, e, options) => {
-    const { before, after, beforeLogs, afterLogs } = await both(r, inner, e, options);
-    // Recorded with the original middleware (before it moved to ../api), so
-    // the refactored middleware is checked as well as the wrapper.
-    expect({ response: before, logged: beforeLogs }).toMatchSnapshot();
-    expect(after).toEqual(before);
-    expect(afterLogs).toEqual(beforeLogs);
+    // These snapshots were recorded from the middy chain the API handlers used
+    // before createApiHandler (zodValidator, udpErrorHandling,
+    // responseSanitiser, http-json-body-parser, http-response-serializer).
+    // Don't update them to make a change pass: a difference is a change to
+    // the API contract.
+    expect(await run(r, inner, e, options)).toMatchSnapshot();
   });
 });
 
