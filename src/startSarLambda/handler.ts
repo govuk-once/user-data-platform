@@ -1,15 +1,10 @@
-import middy from '@middy/core';
-import httpResponseSerializer from '@middy/http-response-serializer';
-import type { APIGatewayProxyEventV2 } from 'aws-lambda';
 import {
   getTracer,
-  captureLambdaHandler,
   getLogger,
-  injectLambdaContext,
-  responseSanitiser,
-  udpErrorHandling,
-  zodValidator,
   requireEnvVars,
+  createApiHandler,
+  apiRoutes,
+  type ApiEvent,
 } from '@libs/utils';
 import { SendMessageCommand, SQSClient } from '@aws-sdk/client-sqs';
 
@@ -28,7 +23,7 @@ const logger = getLogger({
 
 const client = new SQSClient({});
 
-export const lambdaHandler = async (event: APIGatewayProxyEventV2) => {
+export const lambdaHandler = async (event: ApiEvent<typeof apiRoutes.startSar>) => {
   const sarID = uuidv4();
 
   const sarRequest = {
@@ -51,26 +46,4 @@ export const lambdaHandler = async (event: APIGatewayProxyEventV2) => {
   };
 };
 
-export const handler = middy()
-  .use(injectLambdaContext(logger))
-  .use(captureLambdaHandler(tracer, { captureResponse: false }))
-  .use({
-    before: () => {
-      tracer.putAnnotation('stack', stack);
-    },
-  })
-  .use(
-    httpResponseSerializer({
-      serializers: [
-        {
-          regex: /^application\/json$/,
-          serializer: ({ body }) => (body ? JSON.stringify(body) : null),
-        },
-      ],
-      defaultContentType: 'application/json',
-    }),
-  )
-  .use(responseSanitiser({}))
-  .use(udpErrorHandling(logger))
-  .use(zodValidator('startSar', logger))
-  .handler(lambdaHandler);
+export const handler = createApiHandler(apiRoutes.startSar, lambdaHandler, { logger, tracer });

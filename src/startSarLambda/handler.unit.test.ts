@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import type { APIGatewayProxyEventV2, Context } from 'aws-lambda';
+import type { Context } from 'aws-lambda';
+import { apiEvent } from '../../libs/utils/api/test-event';
 import { SQSClient, SendMessageCommand } from '@aws-sdk/client-sqs';
 import { mockClient } from 'aws-sdk-client-mock';
 import { handler } from './handler';
@@ -34,18 +35,14 @@ describe('startSarLambda handler', () => {
     vi.clearAllMocks();
   });
 
-  const createEvent = (headers: Record<string, string> = {}): APIGatewayProxyEventV2 => ({
-    headers: {
-      'Content-Type': 'application/json',
-      ...headers,
-    },
-    requestContext: {} as any,
-    isBase64Encoded: false,
-    rawPath: '/v1/sar/',
-    rawQueryString: '',
-    version: '2.0',
-    routeKey: '$default',
-  });
+  const createEvent = (headers: Record<string, string> = {}) =>
+    apiEvent({
+      headers: {
+        'Content-Type': 'application/json',
+        ...headers,
+      },
+      path: '/v1/sar/',
+    });
 
   describe('Successful operations', () => {
     it('Should return 202 and sarID when valid headers are provided', async () => {

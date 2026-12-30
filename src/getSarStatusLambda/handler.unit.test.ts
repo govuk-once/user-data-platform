@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import type { APIGatewayProxyEventV2, Context } from 'aws-lambda';
+import type { Context } from 'aws-lambda';
+import { apiEvent } from '../../libs/utils/api/test-event';
 
 import { DynamoDBDocumentClient, GetCommand, QueryCommand } from '@aws-sdk/lib-dynamodb';
 import { mockClient } from 'aws-sdk-client-mock';
@@ -57,16 +58,12 @@ describe('getSarStatusLambda handler', () => {
     vi.clearAllMocks();
   });
 
-  const createEvent = (headers, pathParameters): APIGatewayProxyEventV2 => ({
-    headers: { ...headers, 'requesting-service': 'app' },
-    requestContext: {} as any,
-    isBase64Encoded: false,
-    rawPath: '',
-    pathParameters,
-    rawQueryString: '',
-    version: '2.0',
-    routeKey: '$default',
-  });
+  const createEvent = (headers, pathParameters) =>
+    apiEvent({
+      headers: { ...headers, 'requesting-service': 'app' },
+      path: '',
+      pathParameters,
+    });
 
   describe('successful operations', () => {
     it('should return 200 with SAR data when SAR record is found', async () => {
