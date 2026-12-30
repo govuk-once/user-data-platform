@@ -1,23 +1,16 @@
-import middy from '@middy/core';
-import jsonBodyParser from '@middy/http-json-body-parser';
-import httpResponseSerializer from '@middy/http-response-serializer';
-import type { APIGatewayProxyEventV2 } from 'aws-lambda';
 import {
-  injectLambdaContext,
   getLogger,
   getTracer,
-  captureLambdaHandler,
-  udpErrorHandling,
-  zodValidator,
-  responseSanitiser,
   requireEnvVars,
   withWriteRetry,
   isOwnSequencedWrite,
+  createApiHandler,
+  apiRoutes,
+  type ApiEvent,
 } from '@libs/utils';
 import { ServiceFactory, createIdentityLookup } from '@libs/data-access';
 
-const { STACK: stack, SERVICE_NAME: serviceName = 'udpPatchData' } =
-  process.env;
+const { STACK: stack, SERVICE_NAME: serviceName = 'udpPatchData' } = process.env;
 
 const tracer = getTracer({ serviceName });
 const logger = getLogger({
@@ -25,10 +18,7 @@ const logger = getLogger({
   environment: stack,
 });
 
-const { TABLE_NAME, IDENTITY_TABLE_NAME } = requireEnvVars(
-  'TABLE_NAME',
-  'IDENTITY_TABLE_NAME',
-);
+const { TABLE_NAME, IDENTITY_TABLE_NAME } = requireEnvVars('TABLE_NAME', 'IDENTITY_TABLE_NAME');
 
 const factory = new ServiceFactory({
   tableName: TABLE_NAME,
@@ -40,13 +30,12 @@ const factory = new ServiceFactory({
 });
 
 const getIdentity = createIdentityLookup({
-  legacy: (service, id) =>
-    factory.getService('identity').getByServiceId(service, id),
+  legacy: (service, id) => factory.getService('identity').getByServiceId(service, id),
   logger,
   roleSessionName: serviceName,
 });
 
-export const lambdaHandler = async (event: APIGatewayProxyEventV2) => {
+export const lambdaHandler = async (event: ApiEvent<typeof apiRoutes.patchData>) => {
   const identity = await getIdentity(
     event.headers['requesting-service'],
     event.headers['requesting-service-user-id'],
@@ -55,9 +44,7 @@ export const lambdaHandler = async (event: APIGatewayProxyEventV2) => {
   const body = event.body as unknown as { data: Record<string, unknown> };
   const requestedAt = event.headers['requested-at'];
   if (!requestedAt) {
-    logger.warn(
-      'requested-at header missing, proceeding without concurrency check',
-    );
+    logger.warn('requested-at header missing, proceeding without concurrency check');
   }
 
   const data = factory.getService('data');
@@ -69,9 +56,7 @@ export const lambdaHandler = async (event: APIGatewayProxyEventV2) => {
     {
       logger,
       alreadyApplied: (error) =>
-        isOwnSequencedWrite(error, requestedAt)
-          ? data.getByKey(identity, resourcePath)
-          : undefined,
+        isOwnSequencedWrite(error, requestedAt) ? data.getByKey(identity, resourcePath) : undefined,
     },
   );
 
@@ -82,27 +67,4 @@ export const lambdaHandler = async (event: APIGatewayProxyEventV2) => {
   };
 };
 
-export const handler = middy()
-  .use(injectLambdaContext(logger))
-  .use(captureLambdaHandler(tracer, { captureResponse: false }))
-  .use({
-    before: () => {
-      tracer.putAnnotation('stack', stack);
-    },
-  })
-  .use(
-    httpResponseSerializer({
-      serializers: [
-        {
-          regex: /^application\/json$/,
-          serializer: ({ body }) => (body ? JSON.stringify(body) : null),
-        },
-      ],
-      defaultContentType: 'application/json',
-    }),
-  )
-  .use(responseSanitiser({}))
-  .use(udpErrorHandling(logger))
-  .use(jsonBodyParser())
-  .use(zodValidator('patchData', logger))
-  .handler(lambdaHandler);
+export const handler = createApiHandler(apiRoutes.patchData, lambdaHandler, { logger, tracer });

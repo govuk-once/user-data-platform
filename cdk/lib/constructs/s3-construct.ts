@@ -1,16 +1,15 @@
 import { Construct } from 'constructs';
 import { Duration, RemovalPolicy } from 'aws-cdk-lib';
 import * as s3 from 'aws-cdk-lib/aws-s3';
-import * as kms from 'aws-cdk-lib/aws-kms';
+import type * as kms from 'aws-cdk-lib/aws-kms';
 import * as iam from 'aws-cdk-lib/aws-iam';
+import { ContextHelper } from '../utils/context-helper.js';
 
-import { getRemovalPolicy } from 'cdk/constants/environment';
-import { MacieAccess } from '../macie/macie-access';
-import { Checkov } from '../checkov/checkov';
+import { getRemovalPolicy } from '../constants/environment.js';
+import { MacieAccess } from '../macie/macie-access.js';
+import { Checkov } from '../checkov/checkov.js';
 
 export interface S3ConstructProps {
-  developerId?: string;
-  environment: string;
   bucketName: string;
   kmsKey: kms.IKey;
   vpcId?: string;
@@ -25,19 +24,11 @@ export class S3Construct extends Construct {
 
   constructor(scope: Construct, id: string, props: S3ConstructProps) {
     super(scope, id);
+    const environment = ContextHelper.get(this, 'environment');
 
-    const {
-      developerId,
-      environment,
-      bucketName,
-      kmsKey,
-      vpcId,
-      deploymentRoleArn,
-    } = props;
+    const { bucketName, kmsKey, vpcId, deploymentRoleArn } = props;
 
-    const fullBucketName = developerId
-      ? `${developerId}-${bucketName}-${environment}`
-      : `${bucketName}-${environment}`;
+    const fullBucketName = ContextHelper.resourceName(this, bucketName);
 
     const enableAutoDelete = environment === 'dev';
 
@@ -67,8 +58,7 @@ export class S3Construct extends Construct {
       enforceSSL: true,
       versioned: true,
       blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
-      removalPolicy:
-        environment === 'dev' ? RemovalPolicy.DESTROY : RemovalPolicy.RETAIN,
+      removalPolicy: environment === 'dev' ? RemovalPolicy.DESTROY : RemovalPolicy.RETAIN,
       autoDeleteObjects: enableAutoDelete,
       serverAccessLogsBucket: accessLogsBucket,
       serverAccessLogsPrefix: 'access-logs/',

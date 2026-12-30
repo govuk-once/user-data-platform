@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { APIGatewayProxyEventV2, Context } from 'aws-lambda';
+import type { Context } from 'aws-lambda';
+import { apiEvent } from '../../libs/utils/api/test-event';
 
 const mockCheckHealthData = vi.fn();
 const mockCheckHealthIdentity = vi.fn();
@@ -23,8 +24,7 @@ describe('healthCheckLambda handler', () => {
     callbackWaitsForEmptyEventLoop: true,
     functionName: 'healthCheckLambda',
     functionVersion: '1',
-    invokedFunctionArn:
-      'arn:aws:lambda:us-east-1:123456789012:function:healthCheckLambda',
+    invokedFunctionArn: 'arn:aws:lambda:us-east-1:123456789012:function:healthCheckLambda',
     memoryLimitInMB: '128',
     awsRequestId: 'test-request-id',
     logGroupName: '/aws/lambda/healthCheckLambda',
@@ -53,15 +53,11 @@ describe('healthCheckLambda handler', () => {
     });
   });
 
-  const createEvent = (): APIGatewayProxyEventV2 => ({
-    headers: {},
-    requestContext: {} as any,
-    isBase64Encoded: false,
-    rawPath: '',
-    rawQueryString: '',
-    version: '2.0',
-    routeKey: '$default',
-  });
+  const createEvent = () =>
+    apiEvent({
+      headers: {},
+      path: '',
+    });
 
   describe('successful operations', () => {
     it('should return 200 when ServiceFactory initialises and services are healthy', async () => {

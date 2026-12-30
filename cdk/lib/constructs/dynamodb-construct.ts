@@ -1,10 +1,8 @@
 import { Construct } from 'constructs';
 import * as dynamodb from 'aws-cdk-lib/aws-dynamodb';
-import * as kms from 'aws-cdk-lib/aws-kms';
-import {
-  getRemovalPolicy,
-  GovUkOnceEnvironments,
-} from 'cdk/constants/environment';
+import type * as kms from 'aws-cdk-lib/aws-kms';
+import { getRemovalPolicy, GovUkOnceEnvironments } from '../constants/environment.js';
+import { ContextHelper } from '../utils/context-helper.js';
 
 export interface LocalSecondaryIndexeConfig {
   readonly indexName: string;
@@ -25,8 +23,6 @@ export interface GlobalSecondaryIndexeConfig {
 }
 
 export interface DynamoDBConstructProps {
-  readonly developerId?: string;
-  readonly environment: string;
   readonly tableName?: string;
   readonly partitionKey?: string;
   readonly sortKey?: string;
@@ -43,10 +39,10 @@ export class DynamoDBConstruct extends Construct {
 
   constructor(scope: Construct, id: string, props: DynamoDBConstructProps) {
     super(scope, id);
+    const developerId = ContextHelper.get(this, 'developerId');
+    const environment = ContextHelper.get(this, 'environment');
 
     const {
-      developerId,
-      environment,
       tableName = 'user-data-store',
       partitionKey = 'pk',
       sortKey = 'sk',
@@ -58,9 +54,7 @@ export class DynamoDBConstruct extends Construct {
       stream,
     } = props;
 
-    const fullTableName = developerId
-      ? `${developerId}-${tableName}-${environment}`
-      : `${tableName}-${environment}`;
+    const fullTableName = ContextHelper.resourceName(this, tableName);
 
     this.table = new dynamodb.Table(this, 'Table', {
       tableName: fullTableName,
@@ -74,8 +68,7 @@ export class DynamoDBConstruct extends Construct {
       pointInTimeRecoverySpecification: {
         pointInTimeRecoveryEnabled: pointInTimeRecovery,
       },
-      deletionProtection:
-        environment !== GovUkOnceEnvironments.Dev && !developerId,
+      deletionProtection: environment !== GovUkOnceEnvironments.Dev && !developerId,
       removalPolicy: getRemovalPolicy(environment),
       timeToLiveAttribute: ttlAttributeName,
       stream,

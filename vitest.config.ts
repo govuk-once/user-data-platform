@@ -8,6 +8,11 @@ export default defineConfig({
     globals: true,
     environment: 'node',
     include: ['**/*.test.ts'],
+    server: {
+      deps: {
+        inline: ['@govuk-connect/tag'],
+      },
+    },
     coverage: {
       enabled: true,
       provider: 'v8',
@@ -17,15 +22,9 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      '@libs/data-access': path.resolve(
-        __dirname,
-        './libs/data-access/index.ts',
-      ),
+      '@libs/data-access': path.resolve(__dirname, './libs/data-access/index.ts'),
       '@libs/utils': path.resolve(__dirname, './libs/utils/index.ts'),
-      '@libs/live-schema': path.resolve(
-        __dirname,
-        './libs/live-schema/index.ts',
-      ),
+      '@libs/live-schema': path.resolve(__dirname, './libs/live-schema/index.ts'),
     },
   },
 });

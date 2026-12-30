@@ -1,44 +1,34 @@
-import middy from '@middy/core';
-import jsonBodyParser from '@middy/http-json-body-parser';
-import httpResponseSerializer from '@middy/http-response-serializer';
-import type { APIGatewayProxyEventV2 } from 'aws-lambda';
 import { v4 as uuidv4 } from 'uuid';
+import type { IdentityInput } from '@libs/data-access';
 import {
   ServiceFactory,
-  IdentityInput,
   IdxClient,
   buildDeterministicPairwiseUrn,
   loadPairwiseUrnSecrets,
 } from '@libs/data-access';
 import { DsqlConnection } from '@libs/live-schema';
+import type { CreateUserRequest, CreateUserResponse } from '@libs/utils';
 import {
   getTracer,
-  captureLambdaHandler,
   getLogger,
-  injectLambdaContext,
-  udpErrorHandling,
-  zodValidator,
-  CreateUserRequest,
-  CreateUserResponse,
   requireEnvVars,
   isFeatureEnabled,
   MissingEnvironmentVariablesError,
   UDP_ERROR_TYPES,
   UdpIdentifierMismatchError,
   withRetry,
+  createApiHandler,
+  apiRoutes,
+  type ApiEvent,
 } from '@libs/utils';
 import { getOrCreateUdpId } from './udpIdentifiers';
 
 /** DSQL role the execution role is mapped to (see the identifiers stack). */
 const DSQL_DB_ROLE = 'udp_create_user';
 
-const { TABLE_NAME, IDENTITY_TABLE_NAME } = requireEnvVars(
-  'TABLE_NAME',
-  'IDENTITY_TABLE_NAME',
-);
+const { TABLE_NAME, IDENTITY_TABLE_NAME } = requireEnvVars('TABLE_NAME', 'IDENTITY_TABLE_NAME');
 
-const { STACK: stack, SERVICE_NAME: serviceName = 'udpCreateUser' } =
-  process.env;
+const { STACK: stack, SERVICE_NAME: serviceName = 'udpCreateUser' } = process.env;
 
 const tracer = getTracer({ serviceName });
 const logger = getLogger({
@@ -71,9 +61,10 @@ const requireIdxEnv = () => {
       missing,
     );
   }
-  return Object.fromEntries(
-    names.map((name) => [name, process.env[name] as string]),
-  ) as Record<(typeof names)[number], string>;
+  return Object.fromEntries(names.map((name) => [name, process.env[name] as string])) as Record<
+    (typeof names)[number],
+    string
+  >;
 };
 
 /** Clients for the IDX path, built on first use and kept warm. */
@@ -112,9 +103,7 @@ const getIdx = () => {
  */
 const udpIdMismatch = (step: string): never => {
   logger.error('udpId differs between DynamoDB and DSQL', { step });
-  throw new UdpIdentifierMismatchError(
-    'udpId differs between DynamoDB and DSQL',
-  );
+  throw new UdpIdentifierMismatchError('udpId differs between DynamoDB and DSQL');
 };
 
 /**
@@ -181,7 +170,7 @@ const createUserWithIdx = async (appId: string) => {
   });
 };
 
-export const lambdaHandler = async (event: APIGatewayProxyEventV2) => {
+export const lambdaHandler = async (event: ApiEvent<typeof apiRoutes.createUser>) => {
   const input = {
     ...(event.body as unknown as CreateUserRequest),
   } as unknown as IdentityInput;
@@ -198,26 +187,8 @@ export const lambdaHandler = async (event: APIGatewayProxyEventV2) => {
   };
 };
 
-export const handler = middy()
-  .use(injectLambdaContext(logger))
-  .use(captureLambdaHandler(tracer, { captureResponse: false }))
-  .use({
-    before: () => {
-      tracer.putAnnotation('stack', stack);
-    },
-  })
-  .use(
-    httpResponseSerializer({
-      serializers: [
-        {
-          regex: /^application\/json$/,
-          serializer: ({ body }) => (body ? JSON.stringify(body) : null),
-        },
-      ],
-      defaultContentType: 'application/json',
-    }),
-  )
-  .use(udpErrorHandling(logger))
-  .use(jsonBodyParser())
-  .use(zodValidator('createUser', logger))
-  .handler(lambdaHandler);
+export const handler = createApiHandler(apiRoutes.createUser, lambdaHandler, {
+  logger,
+  tracer,
+  sanitise: false,
+});

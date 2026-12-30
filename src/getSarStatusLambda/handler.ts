@@ -1,22 +1,16 @@
-import middy from '@middy/core';
-import httpResponseSerializer from '@middy/http-response-serializer';
-import type { APIGatewayProxyEventV2 } from 'aws-lambda';
+import type { GetSarStatusResponse } from '@libs/utils';
 import {
   getLogger,
   getTracer,
-  captureLambdaHandler,
-  injectLambdaContext,
-  responseSanitiser,
-  udpErrorHandling,
-  zodValidator,
-  GetSarStatusResponse,
   SarNotFoundError,
   requireEnvVars,
+  createApiHandler,
+  apiRoutes,
+  type ApiEvent,
 } from '@libs/utils';
 import { ServiceFactory } from '@libs/data-access';
 
-const { STACK: stack, SERVICE_NAME: serviceName = 'udpGetSarStatus' } =
-  process.env;
+const { STACK: stack, SERVICE_NAME: serviceName = 'udpGetSarStatus' } = process.env;
 
 const tracer = getTracer({ serviceName });
 const logger = getLogger({
@@ -24,10 +18,7 @@ const logger = getLogger({
   environment: stack,
 });
 
-const { TABLE_NAME, IDENTITY_TABLE_NAME } = requireEnvVars(
-  'TABLE_NAME',
-  'IDENTITY_TABLE_NAME',
-);
+const { TABLE_NAME, IDENTITY_TABLE_NAME } = requireEnvVars('TABLE_NAME', 'IDENTITY_TABLE_NAME');
 
 const factory = new ServiceFactory({
   tableName: TABLE_NAME,
@@ -38,7 +29,7 @@ const factory = new ServiceFactory({
   logger,
 });
 
-export const lambdaHandler = async (event: APIGatewayProxyEventV2) => {
+export const lambdaHandler = async (event: ApiEvent<typeof apiRoutes.getSarStatus>) => {
   const sarId = event.pathParameters?.sarId;
 
   if (!sarId) {
@@ -86,27 +77,8 @@ export const lambdaHandler = async (event: APIGatewayProxyEventV2) => {
   };
 };
 
-export const handler = middy()
-  .use(injectLambdaContext(logger))
-  .use(captureLambdaHandler(tracer, { captureResponse: false }))
-  .use({
-    before: () => {
-      tracer.putAnnotation('stack', stack);
-    },
-  })
-  .use(
-    httpResponseSerializer({
-      serializers: [
-        {
-          regex: /^application\/json$/,
-          serializer: ({ body }) =>
-            body && typeof body === 'object' ? JSON.stringify(body) : '',
-        },
-      ],
-      defaultContentType: 'application/json',
-    }),
-  )
-  .use(responseSanitiser({}))
-  .use(udpErrorHandling(logger))
-  .use(zodValidator('getSarStatus', logger))
-  .handler(lambdaHandler);
+export const handler = createApiHandler(apiRoutes.getSarStatus, lambdaHandler, {
+  logger,
+  tracer,
+  emptyBody: '',
+});

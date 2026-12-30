@@ -1,18 +1,7 @@
-import middy from '@middy/core';
-import httpResponseSerializer from '@middy/http-response-serializer';
-import {
-  getLogger,
-  getTracer,
-  captureLambdaHandler,
-  injectLambdaContext,
-  udpErrorHandling,
-  zodValidator,
-  requireEnvVars,
-} from '@libs/utils';
+import { getLogger, getTracer, requireEnvVars, createApiHandler, apiRoutes } from '@libs/utils';
 import { ServiceFactory } from '@libs/data-access';
 
-const { STACK: stack, SERVICE_NAME: serviceName = 'udpHealthCheck' } =
-  process.env;
+const { STACK: stack, SERVICE_NAME: serviceName = 'udpHealthCheck' } = process.env;
 
 const tracer = getTracer({ serviceName });
 const logger = getLogger({
@@ -24,10 +13,7 @@ let factory: ServiceFactory | undefined;
 
 function getFactory(): ServiceFactory {
   if (!factory) {
-    const { TABLE_NAME, IDENTITY_TABLE_NAME } = requireEnvVars(
-      'TABLE_NAME',
-      'IDENTITY_TABLE_NAME',
-    );
+    const { TABLE_NAME, IDENTITY_TABLE_NAME } = requireEnvVars('TABLE_NAME', 'IDENTITY_TABLE_NAME');
 
     factory = new ServiceFactory({
       tableName: TABLE_NAME,
@@ -103,26 +89,9 @@ export const lambdaHandler = async () => {
   };
 };
 
-export const handler = middy()
-  .use(injectLambdaContext(logger))
-  .use(captureLambdaHandler(tracer, { captureResponse: false }))
-  .use({
-    before: () => {
-      tracer.putAnnotation('stack', stack ?? 'unknown');
-    },
-  })
-  .use(
-    httpResponseSerializer({
-      serializers: [
-        {
-          regex: /^application\/json$/,
-          serializer: ({ body }) =>
-            body && typeof body === 'object' ? JSON.stringify(body) : '',
-        },
-      ],
-      defaultContentType: 'application/json',
-    }),
-  )
-  .use(udpErrorHandling(logger))
-  .use(zodValidator('healthCheck', logger))
-  .handler(lambdaHandler);
+export const handler = createApiHandler(apiRoutes.healthCheck, lambdaHandler, {
+  logger,
+  tracer,
+  sanitise: false,
+  emptyBody: '',
+});

@@ -1,4 +1,4 @@
-import { Options } from 'k6/options';
+import type { Options } from 'k6/options';
 import { nfr } from '../config.js';
 import { createScenarioRunner } from '../helpers/scenario-runner.js';
 import { textSummary } from '../vendor/k6-summary-0.1.0.js';
@@ -70,9 +70,7 @@ export const options: Options = {
 export default run;
 export const teardown = scenarioTeardown;
 
-export function handleSummary(
-  data: Record<string, unknown>,
-): Record<string, string> {
+export function handleSummary(data: Record<string, unknown>): Record<string, string> {
   return {
     stdout: textSummary(data, { indent: ' ', enableColors: true }),
     '/tmp/k6-summary.json': JSON.stringify(data),

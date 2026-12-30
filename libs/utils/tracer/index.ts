@@ -5,7 +5,4 @@ export { Tracer } from '@aws-lambda-powertools/tracer';
 
 type TracerOptions = ConstructorParameters<typeof Tracer>[0];
 
-let tracer: Tracer | undefined;
-
-export const getTracer = (options?: TracerOptions): Tracer =>
-  tracer ?? new Tracer(options);
+export const getTracer = (options?: TracerOptions): Tracer => new Tracer(options);
