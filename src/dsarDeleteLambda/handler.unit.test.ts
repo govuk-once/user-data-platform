@@ -1,10 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { Context, SQSEvent } from 'aws-lambda';
-import {
-  DynamoDBDocumentClient,
-  DeleteCommand,
-  QueryCommand,
-} from '@aws-sdk/lib-dynamodb';
+import type { Context, SQSEvent } from 'aws-lambda';
+import { DynamoDBDocumentClient, DeleteCommand, QueryCommand } from '@aws-sdk/lib-dynamodb';
 import { mockClient } from 'aws-sdk-client-mock';
 import { handler } from './handler';
 
@@ -23,8 +19,7 @@ describe('dsarDeleteLambda handler', () => {
     callbackWaitsForEmptyEventLoop: true,
     functionName: 'dsarDeleteLambda',
     functionVersion: '1',
-    invokedFunctionArn:
-      'arn:aws:lambda:us-east-1:123456789012:function:dsarDeleteLambda',
+    invokedFunctionArn: 'arn:aws:lambda:us-east-1:123456789012:function:dsarDeleteLambda',
     memoryLimitInMB: '512',
     awsRequestId: 'test-request-id',
     logGroupName: '/aws/lambda/dsarDeleteLambda',
@@ -50,9 +45,7 @@ describe('dsarDeleteLambda handler', () => {
     ],
   };
 
-  const createSQSEvent = (
-    body: Record<string, unknown> = defaultSQSBody,
-  ): SQSEvent => ({
+  const createSQSEvent = (body: Record<string, unknown> = defaultSQSBody): SQSEvent => ({
     Records: [
       {
         messageId: 'msg-1',
@@ -149,11 +142,7 @@ describe('dsarDeleteLambda handler', () => {
       conditionalError.name = 'ConditionalCheckFailedException';
 
       dynamoMock.on(QueryCommand).resolves({ Items: [] });
-      dynamoMock
-        .on(DeleteCommand)
-        .resolvesOnce({})
-        .rejectsOnce(conditionalError)
-        .resolvesOnce({});
+      dynamoMock.on(DeleteCommand).resolvesOnce({}).rejectsOnce(conditionalError).resolvesOnce({});
 
       const keys = [
         { pk: mockUdpId, sk: 'resource/path1' },
@@ -201,9 +190,7 @@ describe('dsarDeleteLambda handler', () => {
       dynamoMock.on(DeleteCommand).rejects(new Error('Internal Server Error'));
 
       const event = createSQSEvent();
-      await expect(handler(event, mockContext)).rejects.toThrow(
-        'Internal Server Error',
-      );
+      await expect(handler(event, mockContext)).rejects.toThrow('Internal Server Error');
     });
   });
 });

@@ -1,40 +1,32 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { APIGatewayProxyEventV2, Context } from 'aws-lambda';
+import type { Context } from 'aws-lambda';
+import { apiEvent } from '../../libs/utils/api/test-event';
 import { handler } from './handler';
 
-import {
-  DynamoDBDocumentClient,
-  PutCommand,
-  QueryCommand,
-} from '@aws-sdk/lib-dynamodb';
+import { DynamoDBDocumentClient, PutCommand, QueryCommand } from '@aws-sdk/lib-dynamodb';
 import { mockClient } from 'aws-sdk-client-mock';
-import { IdentityRecordEntity } from 'libs/data-access/types/Entity';
+import type { IdentityRecordEntity } from 'libs/data-access/types/Entity';
 import { IdxRequestError } from '@libs/utils';
 import { decryptDeterministicPairwiseUrn } from '@libs/data-access';
 
-const {
-  mockIsFeatureEnabled,
-  mockLinkIdentifier,
-  dsqlRows,
-  dsqlFailures,
-  mockGetSecret,
-} = vi.hoisted(() => {
-  process.env['TABLE_NAME'] = 'test-table';
-  process.env['IDENTITY_TABLE_NAME'] = 'identity-test-table';
-  process.env['IDX_CONFIG_SECRET_ARN'] =
-    'arn:aws:secretsmanager:eu-west-2:111111111111:secret:idx-config';
-  process.env['IDX_PRINCIPAL_NAME'] = 'create-user';
-  process.env['DSQL_ENDPOINT'] = 'cluster.dsql-test.eu-west-2.on.aws';
-  process.env['PAIRWISE_URN_SECRET_ID'] =
-    'arn:aws:secretsmanager:eu-west-2:111111111111:secret:pairwise-urn';
-  return {
-    mockIsFeatureEnabled: vi.fn(),
-    mockLinkIdentifier: vi.fn(),
-    dsqlRows: new Map<string, string>(),
-    dsqlFailures: [] as Error[],
-    mockGetSecret: vi.fn(),
-  };
-});
+const { mockIsFeatureEnabled, mockLinkIdentifier, dsqlRows, dsqlFailures, mockGetSecret } =
+  vi.hoisted(() => {
+    process.env['TABLE_NAME'] = 'test-table';
+    process.env['IDENTITY_TABLE_NAME'] = 'identity-test-table';
+    process.env['IDX_CONFIG_SECRET_ARN'] =
+      'arn:aws:secretsmanager:eu-west-2:111111111111:secret:idx-config';
+    process.env['IDX_PRINCIPAL_NAME'] = 'create-user';
+    process.env['DSQL_ENDPOINT'] = 'cluster.dsql-test.eu-west-2.on.aws';
+    process.env['PAIRWISE_URN_SECRET_ID'] =
+      'arn:aws:secretsmanager:eu-west-2:111111111111:secret:pairwise-urn';
+    return {
+      mockIsFeatureEnabled: vi.fn(),
+      mockLinkIdentifier: vi.fn(),
+      dsqlRows: new Map<string, string>(),
+      dsqlFailures: [] as Error[],
+      mockGetSecret: vi.fn(),
+    };
+  });
 
 const urnSecrets = {
   encryptionSecret: 'k'.repeat(48),
@@ -67,12 +59,12 @@ vi.mock('@libs/live-schema', () => ({
 }));
 
 vi.mock('@libs/utils', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@libs/utils')>()),
+  ...(await importOriginal<object>()),
   isFeatureEnabled: mockIsFeatureEnabled,
 }));
 
 vi.mock('@libs/data-access', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@libs/data-access')>()),
+  ...(await importOriginal<object>()),
   IdxClient: class {
     linkIdentifier = mockLinkIdentifier;
   },
@@ -88,8 +80,7 @@ describe('createItentityHandler', () => {
     callbackWaitsForEmptyEventLoop: true,
     functionName: 'createIdentityLambda',
     functionVersion: '1',
-    invokedFunctionArn:
-      'arn:aws:lambda:us-east-1:123456789012:function:createIdentityLambda',
+    invokedFunctionArn: 'arn:aws:lambda:us-east-1:123456789012:function:createIdentityLambda',
     memoryLimitInMB: '128',
     awsRequestId: 'test-request-id',
     logGroupName: '/aws/lambda/createIdentityLambda',
@@ -109,18 +100,14 @@ describe('createItentityHandler', () => {
     mockGetSecret.mockResolvedValue(urnSecrets);
   });
 
-  const createUserEvent = (appId: string): APIGatewayProxyEventV2 => ({
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    requestContext: {} as any,
-    isBase64Encoded: false,
-    rawPath: '/v1/user',
-    rawQueryString: '',
-    version: '2.0',
-    routeKey: 'POST /v1/user',
-    body: JSON.stringify({ appId }) as any,
-  });
+  const createUserEvent = (appId: string) =>
+    apiEvent({
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      path: '/v1/user',
+      body: JSON.stringify({ appId }) as any,
+    });
 
   describe('Create App User', () => {
     const mockAppId = 'app123';
@@ -135,18 +122,13 @@ describe('createItentityHandler', () => {
 
     describe('Validation Errors', () => {
       it('Should throw validation error if the appId is not set in the body', async () => {
-        const event: APIGatewayProxyEventV2 = {
+        const event = apiEvent({
           headers: {
             'Content-Type': 'application/json',
           },
-          requestContext: {} as any,
-          isBase64Encoded: false,
-          rawPath: '/v1/user',
-          rawQueryString: '',
-          version: '2.0',
-          routeKey: 'POST /v1/user',
+          path: '/v1/user',
           body: JSON.stringify({}) as any,
-        };
+        });
 
         const result = await handler(event, mockContext);
 
@@ -161,20 +143,15 @@ describe('createItentityHandler', () => {
     });
 
     it('Should return a 500 if there is a DB error', async () => {
-      const event: APIGatewayProxyEventV2 = {
+      const event = apiEvent({
         headers: {
           'Content-Type': 'application/json',
         },
-        requestContext: {} as any,
-        isBase64Encoded: false,
-        rawPath: '/v1/user',
-        rawQueryString: '',
-        version: '2.0',
-        routeKey: 'POST /v1/user',
+        path: '/v1/user',
         body: JSON.stringify({
           appId: mockAppId,
         }) as any,
-      };
+      });
 
       dynamoMock.on(QueryCommand).resolves({ Items: [] });
       dynamoMock.on(PutCommand).rejects(new Error('DB Failure'));
@@ -190,20 +167,15 @@ describe('createItentityHandler', () => {
     });
 
     it('Should return a 204 if the user already exists', async () => {
-      const event: APIGatewayProxyEventV2 = {
+      const event = apiEvent({
         headers: {
           'Content-Type': 'application/json',
         },
-        requestContext: {} as any,
-        isBase64Encoded: false,
-        rawPath: '/v1/user',
-        rawQueryString: '',
-        version: '2.0',
-        routeKey: 'POST /v1/user',
+        path: '/v1/user',
         body: JSON.stringify({
           appId: mockAppId,
         }) as any,
-      };
+      });
 
       dynamoMock.on(QueryCommand).resolves({ Items: [mockAppIdentity] });
 
@@ -214,20 +186,15 @@ describe('createItentityHandler', () => {
     });
 
     it('Should return a 204 if the user is created', async () => {
-      const event: APIGatewayProxyEventV2 = {
+      const event = apiEvent({
         headers: {
           'Content-Type': 'application/json',
         },
-        requestContext: {} as any,
-        isBase64Encoded: false,
-        rawPath: '/v1/user',
-        rawQueryString: '',
-        version: '2.0',
-        routeKey: 'POST /v1/user',
+        path: '/v1/user',
         body: JSON.stringify({
           appId: mockAppId,
         }) as any,
-      };
+      });
 
       dynamoMock.on(QueryCommand).resolves({ Items: [] });
       dynamoMock.on(PutCommand).resolves({});
@@ -256,10 +223,7 @@ describe('createItentityHandler', () => {
       const result = await handler(createUserEvent(appId), mockContext);
 
       expect(result.statusCode).toBe(204);
-      expect(mockIsFeatureEnabled).toHaveBeenCalledWith(
-        'enableIdx',
-        expect.anything(),
-      );
+      expect(mockIsFeatureEnabled).toHaveBeenCalledWith('enableIdx', expect.anything());
       expect(mockLinkIdentifier).not.toHaveBeenCalled();
     });
 
@@ -274,9 +238,10 @@ describe('createItentityHandler', () => {
       expect(JSON.parse(result.body)).toEqual({});
       expect(dsqlRows.get(`app#${appId}`)).toBe(udpId);
       expect(dynamoMock.commandCalls(PutCommand)).toHaveLength(1);
-      expect(
-        dynamoMock.commandCalls(PutCommand)[0].args[0].input.Item,
-      ).toMatchObject({ pk: `app#${appId}`, udpId });
+      expect(dynamoMock.commandCalls(PutCommand)[0].args[0].input.Item).toMatchObject({
+        pk: `app#${appId}`,
+        udpId,
+      });
       expect(mockLinkIdentifier).toHaveBeenCalledWith({
         service: 'app',
         serviceId: appId,
@@ -284,9 +249,7 @@ describe('createItentityHandler', () => {
         linkedServiceId: expect.stringMatching(/^urn:udp\.gov\.uk:[\w-]+$/),
       });
       const urn = mockLinkIdentifier.mock.calls[0][0].linkedServiceId;
-      expect(decryptDeterministicPairwiseUrn(urn, urnSecrets).udpId).toBe(
-        udpId,
-      );
+      expect(decryptDeterministicPairwiseUrn(urn, urnSecrets).udpId).toBe(udpId);
     });
 
     it('re-links an existing user with the URN of their existing udpId', async () => {
@@ -309,9 +272,7 @@ describe('createItentityHandler', () => {
       expect(dynamoMock.commandCalls(PutCommand)).toHaveLength(0);
       expect(dsqlRows.get(`app#${appId}`)).toBe(existingUdpId);
       const urn = mockLinkIdentifier.mock.calls[0][0].linkedServiceId;
-      expect(decryptDeterministicPairwiseUrn(urn, urnSecrets).udpId).toBe(
-        existingUdpId,
-      );
+      expect(decryptDeterministicPairwiseUrn(urn, urnSecrets).udpId).toBe(existingUdpId);
     });
 
     it('sends the same URN on replay', async () => {
@@ -322,9 +283,7 @@ describe('createItentityHandler', () => {
       await handler(createUserEvent(appId), mockContext);
       await handler(createUserEvent(appId), mockContext);
 
-      const [first, second] = mockLinkIdentifier.mock.calls.map(
-        ([input]) => input.linkedServiceId,
-      );
+      const [first, second] = mockLinkIdentifier.mock.calls.map(([input]) => input.linkedServiceId);
       expect(second).toBe(first);
       expect(dsqlRows.size).toBe(1);
     });
@@ -341,9 +300,7 @@ describe('createItentityHandler', () => {
 
       expect(results.map((r) => r.statusCode)).toEqual([204, 204]);
       expect(dsqlRows.size).toBe(1);
-      const [first, second] = mockLinkIdentifier.mock.calls.map(
-        ([input]) => input.linkedServiceId,
-      );
+      const [first, second] = mockLinkIdentifier.mock.calls.map(([input]) => input.linkedServiceId);
       expect(second).toBe(first);
     });
 
@@ -364,9 +321,7 @@ describe('createItentityHandler', () => {
       dynamoMock.on(QueryCommand).resolves({ Items: [] });
       dynamoMock.on(PutCommand).resolves({});
       mockLinkIdentifier
-        .mockRejectedValueOnce(
-          new IdxRequestError('down', 'linkIdentifier', { statusCode: 503 }),
-        )
+        .mockRejectedValueOnce(new IdxRequestError('down', 'linkIdentifier', { statusCode: 503 }))
         .mockResolvedValue({ created: true });
 
       const result = await handler(createUserEvent(appId), mockContext);
@@ -399,11 +354,9 @@ describe('createItentityHandler', () => {
       dynamoMock.on(QueryCommand).resolves({ Items: [] });
       dynamoMock.on(PutCommand).resolves({});
       mockLinkIdentifier.mockRejectedValue(
-        new IdxRequestError(
-          'IDX linkIdentifier returned status 400',
-          'linkIdentifier',
-          { statusCode: 400 },
-        ),
+        new IdxRequestError('IDX linkIdentifier returned status 400', 'linkIdentifier', {
+          statusCode: 400,
+        }),
       );
 
       const result = await handler(createUserEvent(appId), mockContext);

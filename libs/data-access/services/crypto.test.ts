@@ -1,5 +1,5 @@
-import { EncryptionConfig } from '../types/Entity';
-import { EncryptionService } from './EncryptionService';
+import type { EncryptionConfig } from '../types/Entity';
+import type { EncryptionService } from './EncryptionService';
 import { decryptItem, encryptItem } from './crypto';
 
 describe('crypto helpers', () => {

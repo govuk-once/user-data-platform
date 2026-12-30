@@ -14,8 +14,7 @@ const { DSQL_ENDPOINT, AWS_REGION, CREATE_USER_ROLE_ARN } = requireEnvVars(
   'CREATE_USER_ROLE_ARN',
 );
 
-const { STACK: stack, SERVICE_NAME: serviceName = 'udpIdentifiersMigration' } =
-  process.env;
+const { STACK: stack, SERVICE_NAME: serviceName = 'udpIdentifiersMigration' } = process.env;
 
 const tracer = getTracer({ serviceName });
 const logger = getLogger({ serviceName, environment: stack });
@@ -51,16 +50,12 @@ export const lambdaHandler = async () => {
   try {
     await db.query(DDL);
 
-    const role = await db.query('SELECT 1 FROM pg_roles WHERE rolname = $1', [
-      CREATE_USER_DB_ROLE,
-    ]);
+    const role = await db.query('SELECT 1 FROM pg_roles WHERE rolname = $1', [CREATE_USER_DB_ROLE]);
     if (!role.rowCount) {
       await db.query(`CREATE ROLE ${CREATE_USER_DB_ROLE} WITH LOGIN`);
     }
     // No UPDATE or DELETE: a user's udpId never changes.
-    await db.query(
-      `GRANT SELECT, INSERT ON udp_identifiers TO ${CREATE_USER_DB_ROLE}`,
-    );
+    await db.query(`GRANT SELECT, INSERT ON udp_identifiers TO ${CREATE_USER_DB_ROLE}`);
 
     const { rows } = await db.query<{ arn: string }>(
       'SELECT arn FROM sys.iam_pg_role_mappings WHERE pg_role_name = $1',
@@ -68,9 +63,7 @@ export const lambdaHandler = async () => {
     );
     const mapped = rows.map((r) => r.arn);
     if (!mapped.includes(CREATE_USER_ROLE_ARN)) {
-      await db.query(
-        `AWS IAM GRANT ${CREATE_USER_DB_ROLE} TO '${CREATE_USER_ROLE_ARN}'`,
-      );
+      await db.query(`AWS IAM GRANT ${CREATE_USER_DB_ROLE} TO '${CREATE_USER_ROLE_ARN}'`);
     }
     for (const stale of mapped.filter((arn) => arn !== CREATE_USER_ROLE_ARN)) {
       if (IAM_ROLE_ARN.test(stale)) {

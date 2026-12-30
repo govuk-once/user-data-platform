@@ -1,19 +1,11 @@
 /* eslint-disable  @typescript-eslint/no-explicit-any */
 
-import {
-  DynamoDBDocumentClient,
-  GetCommand,
-  PutCommand,
-} from '@aws-sdk/lib-dynamodb';
-import {
-  DecryptCommand,
-  GenerateDataKeyCommand,
-  KMSClient,
-} from '@aws-sdk/client-kms';
+import { DynamoDBDocumentClient, GetCommand, PutCommand } from '@aws-sdk/lib-dynamodb';
+import { DecryptCommand, GenerateDataKeyCommand, KMSClient } from '@aws-sdk/client-kms';
 import { mockClient } from 'aws-sdk-client-mock';
-import { SarService } from './SarService';
+import type { SarService } from './SarService';
 import { ServiceFactory } from '../factory/ServiceFactory';
-import { SAREntity } from '../types/Entity';
+import type { SAREntity } from '../types/Entity';
 
 const dynamoMock = mockClient(DynamoDBDocumentClient);
 const kmsMock = mockClient(KMSClient);
@@ -73,9 +65,7 @@ describe('SarService', () => {
       const error = new Error('DynamoDB unavailable');
       dynamoMock.on(GetCommand).rejects(error);
 
-      await expect(
-        service.get({ pk: sarRecord.pk, sk: sarRecord.sk }),
-      ).rejects.toThrow(error);
+      await expect(service.get({ pk: sarRecord.pk, sk: sarRecord.sk })).rejects.toThrow(error);
     });
   });
 

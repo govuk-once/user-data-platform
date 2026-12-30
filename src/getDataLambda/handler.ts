@@ -1,15 +1,10 @@
-import middy from '@middy/core';
-import httpResponseSerializer from '@middy/http-response-serializer';
-import type { APIGatewayProxyEventV2 } from 'aws-lambda';
 import {
   getLogger,
   getTracer,
-  captureLambdaHandler,
-  injectLambdaContext,
-  responseSanitiser,
-  udpErrorHandling,
-  zodValidator,
   requireEnvVars,
+  createApiHandler,
+  apiRoutes,
+  type ApiEvent,
 } from '@libs/utils';
 import { ServiceFactory, createIdentityLookup } from '@libs/data-access';
 
@@ -21,10 +16,7 @@ const logger = getLogger({
   environment: stack,
 });
 
-const { TABLE_NAME, IDENTITY_TABLE_NAME } = requireEnvVars(
-  'TABLE_NAME',
-  'IDENTITY_TABLE_NAME',
-);
+const { TABLE_NAME, IDENTITY_TABLE_NAME } = requireEnvVars('TABLE_NAME', 'IDENTITY_TABLE_NAME');
 
 const factory = new ServiceFactory({
   tableName: TABLE_NAME,
@@ -36,13 +28,12 @@ const factory = new ServiceFactory({
 });
 
 const getIdentity = createIdentityLookup({
-  legacy: (service, id) =>
-    factory.getService('identity').getByServiceId(service, id),
+  legacy: (service, id) => factory.getService('identity').getByServiceId(service, id),
   logger,
   roleSessionName: serviceName,
 });
 
-export const lambdaHandler = async (event: APIGatewayProxyEventV2) => {
+export const lambdaHandler = async (event: ApiEvent<typeof apiRoutes.getData>) => {
   const identity = await getIdentity(
     event.headers['requesting-service'],
     event.headers['requesting-service-user-id'],
@@ -58,27 +49,8 @@ export const lambdaHandler = async (event: APIGatewayProxyEventV2) => {
   };
 };
 
-export const handler = middy()
-  .use(injectLambdaContext(logger))
-  .use(captureLambdaHandler(tracer, { captureResponse: false }))
-  .use({
-    before: () => {
-      tracer.putAnnotation('stack', stack);
-    },
-  })
-  .use(
-    httpResponseSerializer({
-      serializers: [
-        {
-          regex: /^application\/json$/,
-          serializer: ({ body }) =>
-            body && typeof body === 'object' ? JSON.stringify(body) : '',
-        },
-      ],
-      defaultContentType: 'application/json',
-    }),
-  )
-  .use(responseSanitiser({}))
-  .use(udpErrorHandling(logger))
-  .use(zodValidator('getData', logger))
-  .handler(lambdaHandler);
+export const handler = createApiHandler(apiRoutes.getData, lambdaHandler, {
+  logger,
+  tracer,
+  emptyBody: '',
+});

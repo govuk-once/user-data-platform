@@ -56,15 +56,12 @@ describe('isFeatureEnabled', () => {
     await expect(isFeatureEnabled('enableIdx')).resolves.toBe(false);
   });
 
-  it.each(envKeys)(
-    'returns false without calling AppConfig when %s is missing',
-    async (key) => {
-      delete process.env[key];
+  it.each(envKeys)('returns false without calling AppConfig when %s is missing', async (key) => {
+    delete process.env[key];
 
-      await expect(isFeatureEnabled('enableIdx')).resolves.toBe(false);
-      expect(mockGetAppConfig).not.toHaveBeenCalled();
-    },
-  );
+    await expect(isFeatureEnabled('enableIdx')).resolves.toBe(false);
+    expect(mockGetAppConfig).not.toHaveBeenCalled();
+  });
 
   it('returns false when AppConfig cannot be read', async () => {
     mockGetAppConfig.mockRejectedValue(new Error('AccessDenied'));
@@ -76,23 +73,18 @@ describe('isFeatureEnabled', () => {
     it.each([
       ['false', 'false'],
       ['empty', ''],
-    ])(
-      'returns false without calling AppConfig when IDX_ALLOWED is %s',
-      async (_label, value) => {
-        process.env.IDX_ALLOWED = value;
-        mockGetAppConfig.mockResolvedValue({ enableIdx: { enabled: true } });
-        const logger = { warn: vi.fn() };
+    ])('returns false without calling AppConfig when IDX_ALLOWED is %s', async (_label, value) => {
+      process.env.IDX_ALLOWED = value;
+      mockGetAppConfig.mockResolvedValue({ enableIdx: { enabled: true } });
+      const logger = { warn: vi.fn() };
 
-        await expect(
-          isFeatureEnabled('enableIdx', { logger: logger as never }),
-        ).resolves.toBe(false);
-        expect(mockGetAppConfig).not.toHaveBeenCalled();
-        expect(logger.warn).toHaveBeenCalledWith(
-          'Feature flag is not allowed here, flag is off',
-          { flag: 'enableIdx', gate: 'IDX_ALLOWED' },
-        );
-      },
-    );
+      await expect(isFeatureEnabled('enableIdx', { logger: logger as never })).resolves.toBe(false);
+      expect(mockGetAppConfig).not.toHaveBeenCalled();
+      expect(logger.warn).toHaveBeenCalledWith('Feature flag is not allowed here, flag is off', {
+        flag: 'enableIdx',
+        gate: 'IDX_ALLOWED',
+      });
+    });
 
     it('returns false without calling AppConfig when IDX_ALLOWED is unset', async () => {
       delete process.env.IDX_ALLOWED;
@@ -108,9 +100,7 @@ describe('isFeatureEnabled', () => {
         enableNewIdentityFlow: { enabled: true },
       });
 
-      await expect(isFeatureEnabled('enableNewIdentityFlow')).resolves.toBe(
-        true,
-      );
+      await expect(isFeatureEnabled('enableNewIdentityFlow')).resolves.toBe(true);
     });
   });
 
@@ -118,9 +108,7 @@ describe('isFeatureEnabled', () => {
     it('passes a custom maxAge to AppConfig', async () => {
       mockGetAppConfig.mockResolvedValue({ enableIdx: { enabled: true } });
 
-      await expect(isFeatureEnabled('enableIdx', { maxAge: 5 })).resolves.toBe(
-        true,
-      );
+      await expect(isFeatureEnabled('enableIdx', { maxAge: 5 })).resolves.toBe(true);
       expect(mockGetAppConfig).toHaveBeenCalledWith(
         'profile-id',
         expect.objectContaining({ maxAge: 5 }),
@@ -137,13 +125,10 @@ describe('isFeatureEnabled', () => {
       delete process.env.APPCONFIG_PROFILE_ID;
       const logger = { warn: vi.fn() };
 
-      await expect(
-        isFeatureEnabled('enableIdx', { logger: logger as never }),
-      ).resolves.toBe(false);
-      expect(logger.warn).toHaveBeenCalledWith(
-        'AppConfig is not configured, feature flag is off',
-        { flag: 'enableIdx' },
-      );
+      await expect(isFeatureEnabled('enableIdx', { logger: logger as never })).resolves.toBe(false);
+      expect(logger.warn).toHaveBeenCalledWith('AppConfig is not configured, feature flag is off', {
+        flag: 'enableIdx',
+      });
     });
 
     it('logs a warning when AppConfig cannot be read', async () => {
@@ -151,9 +136,7 @@ describe('isFeatureEnabled', () => {
       mockGetAppConfig.mockRejectedValue(error);
       const logger = { warn: vi.fn() };
 
-      await expect(
-        isFeatureEnabled('enableIdx', { logger: logger as never }),
-      ).resolves.toBe(false);
+      await expect(isFeatureEnabled('enableIdx', { logger: logger as never })).resolves.toBe(false);
       expect(logger.warn).toHaveBeenCalledWith(
         'Failed to read feature flags, feature flag is off',
         { flag: 'enableIdx', error },

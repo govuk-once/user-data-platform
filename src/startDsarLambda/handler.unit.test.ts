@@ -1,12 +1,12 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { APIGatewayProxyEventV2, Context } from 'aws-lambda';
+import type { Context } from 'aws-lambda';
+import { apiEvent } from '../../libs/utils/api/test-event';
 import { SQSClient, SendMessageCommand } from '@aws-sdk/client-sqs';
 import { mockClient } from 'aws-sdk-client-mock';
 import { handler } from './handler';
 
 vi.hoisted(() => {
-  process.env['QUEUE_URL'] =
-    'https://sqs.eu-west-2.amazonaws.com/123345/12223343432312/test-ueue';
+  process.env['QUEUE_URL'] = 'https://sqs.eu-west-2.amazonaws.com/123345/12223343432312/test-ueue';
 });
 
 const sqsMock = mockClient(SQSClient);
@@ -19,8 +19,7 @@ describe('dsarRequestLambda handler', () => {
     callbackWaitsForEmptyEventLoop: true,
     functionName: 'startDsarLambda',
     functionVersion: '1',
-    invokedFunctionArn:
-      'arn:aws:lambda:us-east-1:123456789012:function:startDsarLambda',
+    invokedFunctionArn: 'arn:aws:lambda:us-east-1:123456789012:function:startDsarLambda',
     memoryLimitInMB: '128',
     awsRequestId: 'test-request-id',
     logGroupName: '/aws/lambda/startDsarLambda',
@@ -36,20 +35,14 @@ describe('dsarRequestLambda handler', () => {
     vi.clearAllMocks();
   });
 
-  const createEvent = (
-    headers: Record<string, string> = {},
-  ): APIGatewayProxyEventV2 => ({
-    headers: {
-      'Content-Type': 'application/json',
-      ...headers,
-    },
-    requestContext: {} as any,
-    isBase64Encoded: false,
-    rawPath: '/v1/dsar/',
-    rawQueryString: '',
-    version: '2.0',
-    routeKey: '$default',
-  });
+  const createEvent = (headers: Record<string, string> = {}) =>
+    apiEvent({
+      headers: {
+        'Content-Type': 'application/json',
+        ...headers,
+      },
+      path: '/v1/dsar/',
+    });
 
   describe('Successful operations', () => {
     it('Should return 200 and dsarID when valid headers are provided', async () => {
@@ -66,9 +59,7 @@ describe('dsarRequestLambda handler', () => {
 
       const body = JSON.parse(response.body);
       expect(body.dsarID).toBeDefined();
-      expect(body.dsarID).toMatch(
-        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,
-      );
+      expect(body.dsarID).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
 
       const sqsCalls = sqsMock.commandCalls(SendMessageCommand);
       expect(sqsCalls).toHaveLength(1);

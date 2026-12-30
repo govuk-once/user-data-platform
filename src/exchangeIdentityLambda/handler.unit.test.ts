@@ -1,7 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 // The enableIdx switch for exchangeIdentity: flag off keeps the DynamoDB path, flag on
 // goes to IDX (with retries) and DynamoDB is not touched.
-import { APIGatewayProxyEventV2, Context } from 'aws-lambda';
+import type { APIGatewayProxyEvent, Context } from 'aws-lambda';
+import { apiEvent } from '../../libs/utils/api/test-event';
 import {
   DeleteCommand,
   DynamoDBDocumentClient,
@@ -27,7 +28,7 @@ const idx = vi.hoisted(() => {
 });
 
 vi.mock('@libs/utils', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@libs/utils')>()),
+  ...(await importOriginal<object>()),
   isFeatureEnabled: idx.isFeatureEnabled,
 }));
 
@@ -42,22 +43,14 @@ vi.mock('../../libs/data-access/services/IdxClient', () => ({
 const dynamoMock = mockClient(DynamoDBDocumentClient);
 const context = {} as Context;
 // const URN = 'urn:udp.gov.uk:token';
-const unavailable = () =>
-  new IdxRequestError('IDX returned 503', 'op', { statusCode: 503 });
+const unavailable = () => new IdxRequestError('IDX returned 503', 'op', { statusCode: 503 });
 
-const event = (
-  overrides: Partial<APIGatewayProxyEventV2>,
-): APIGatewayProxyEventV2 =>
-  ({
+const event = (overrides: Partial<APIGatewayProxyEvent>) =>
+  apiEvent({
     headers: { 'content-type': 'application/json' },
-    requestContext: {} as any,
-    isBase64Encoded: false,
-    rawPath: '',
-    rawQueryString: '',
-    version: '2.0',
-    routeKey: '$default',
+    path: '',
     ...overrides,
-  }) as APIGatewayProxyEventV2;
+  });
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -132,9 +125,7 @@ describe('exchangeIdentity enableIdx switch', () => {
 
   it('flag on: retries a transient failure', async () => {
     idx.isFeatureEnabled.mockResolvedValue(true);
-    idx.exchangeIdentifier
-      .mockRejectedValueOnce(unavailable())
-      .mockResolvedValue('123');
+    idx.exchangeIdentifier.mockRejectedValueOnce(unavailable()).mockResolvedValue('123');
 
     const response = await handler(request(), context);
 

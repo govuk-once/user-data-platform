@@ -1,21 +1,13 @@
-import {
-  IdentityRecordNotFoundError,
-  IdxRequestError,
-  PairwiseUrnError,
-} from '@libs/utils';
-import {
-  buildDeterministicPairwiseUrn,
-  PairwiseUrnSecrets,
-} from './pairwiseUrn';
+import { IdentityRecordNotFoundError, IdxRequestError, PairwiseUrnError } from '@libs/utils';
+import type { PairwiseUrnSecrets } from './pairwiseUrn';
+import { buildDeterministicPairwiseUrn } from './pairwiseUrn';
 import { createIdentityLookup, createIdxIdentityResolver } from './idxIdentity';
 
-const { mockExchange, mockGetSecret, mockIsFeatureEnabled } = vi.hoisted(
-  () => ({
-    mockExchange: vi.fn(),
-    mockGetSecret: vi.fn(),
-    mockIsFeatureEnabled: vi.fn(),
-  }),
-);
+const { mockExchange, mockGetSecret, mockIsFeatureEnabled } = vi.hoisted(() => ({
+  mockExchange: vi.fn(),
+  mockGetSecret: vi.fn(),
+  mockIsFeatureEnabled: vi.fn(),
+}));
 
 vi.mock('./IdxClient', () => ({
   IdxClient: class {
@@ -28,7 +20,7 @@ vi.mock('@aws-lambda-powertools/parameters/secrets', () => ({
 }));
 
 vi.mock('@libs/utils', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@libs/utils')>()),
+  ...(await importOriginal<object>()),
   isFeatureEnabled: mockIsFeatureEnabled,
 }));
 
@@ -94,60 +86,46 @@ describe('createIdxIdentityResolver', () => {
 
     const error = await resolver()('app', 'app-1').catch((e) => e);
     expect(error).toBeInstanceOf(IdentityRecordNotFoundError);
-    expect(error.message).toBe(
-      'Identity not found with service: app and id: app-1',
-    );
+    expect(error.message).toBe('Identity not found with service: app and id: app-1');
   });
 
   it.each([
     ['an unrecognised identifier', 'not-a-urn-or-uuid'],
-    [
-      'a URN made with another key',
-      urnFor(UDP_ID, { encryptionSecret: 'j'.repeat(48) }),
-    ],
+    ['a URN made with another key', urnFor(UDP_ID, { encryptionSecret: 'j'.repeat(48) })],
     ['a malformed URN', 'urn:udp.gov.uk'],
   ])('throws PairwiseUrnError for %s', async (_, exchangedId) => {
     mockExchange.mockResolvedValue(exchangedId);
 
-    await expect(resolver()('app', 'app-1')).rejects.toBeInstanceOf(
-      PairwiseUrnError,
-    );
+    await expect(resolver()('app', 'app-1')).rejects.toBeInstanceOf(PairwiseUrnError);
   });
 
   it.each([
     ['sectorRef', { sectorRef: 'other.gov.uk' }],
     ['ogdSectorId', { ogdSectorId: 'ogd-sector-2' }],
     ['pairwiseBase', { pairwiseBase: 'other-base' }],
-  ])(
-    'rejects a URN whose %s differs from this environment',
-    async (field, overrides) => {
-      mockExchange.mockResolvedValue(urnFor(UDP_ID, overrides));
-      const log = logger();
+  ])('rejects a URN whose %s differs from this environment', async (field, overrides) => {
+    mockExchange.mockResolvedValue(urnFor(UDP_ID, overrides));
+    const log = logger();
 
-      await expect(resolver(0, log)('app', 'app-1')).rejects.toThrow(
-        'Pairwise URN from IDX failed validation',
-      );
-      expect(log.error).toHaveBeenCalledWith(
-        'Pairwise URN from IDX does not match this environment',
-        { mismatched: [field], udpIdValid: true },
-      );
-      expect(JSON.stringify(log.error.mock.calls)).not.toContain(UDP_ID);
-    },
-  );
+    await expect(resolver(0, log)('app', 'app-1')).rejects.toThrow(
+      'Pairwise URN from IDX failed validation',
+    );
+    expect(log.error).toHaveBeenCalledWith(
+      'Pairwise URN from IDX does not match this environment',
+      { mismatched: [field], udpIdValid: true },
+    );
+    expect(JSON.stringify(log.error.mock.calls)).not.toContain(UDP_ID);
+  });
 
   it('rejects a URN whose payload is not a UUID udpId', async () => {
     mockExchange.mockResolvedValue(urnFor('not-a-uuid'));
 
-    await expect(resolver()('app', 'app-1')).rejects.toBeInstanceOf(
-      PairwiseUrnError,
-    );
+    await expect(resolver()('app', 'app-1')).rejects.toBeInstanceOf(PairwiseUrnError);
   });
 
   it('retries a transient IDX failure', async () => {
     mockExchange
-      .mockRejectedValueOnce(
-        new IdxRequestError('down', 'exchangeIdentifier', { statusCode: 503 }),
-      )
+      .mockRejectedValueOnce(new IdxRequestError('down', 'exchangeIdentifier', { statusCode: 503 }))
       .mockResolvedValue(urnFor(UDP_ID));
 
     await expect(resolver()('app', 'app-1')).resolves.toMatchObject({
@@ -211,14 +189,10 @@ describe('createIdxIdentityResolver', () => {
     });
 
     it('never caches a not-found result', async () => {
-      mockExchange
-        .mockResolvedValueOnce(undefined)
-        .mockResolvedValue(urnFor(UDP_ID));
+      mockExchange.mockResolvedValueOnce(undefined).mockResolvedValue(urnFor(UDP_ID));
       const resolve = resolver(60);
 
-      await expect(resolve('app', 'app-1')).rejects.toBeInstanceOf(
-        IdentityRecordNotFoundError,
-      );
+      await expect(resolve('app', 'app-1')).rejects.toBeInstanceOf(IdentityRecordNotFoundError);
       await expect(resolve('app', 'app-1')).resolves.toMatchObject({
         udpId: UDP_ID,
       });
@@ -284,9 +258,7 @@ describe('createIdentityLookup', () => {
   });
 
   it('switches with the flag between calls', async () => {
-    mockIsFeatureEnabled
-      .mockResolvedValueOnce(true)
-      .mockResolvedValueOnce(false);
+    mockIsFeatureEnabled.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
     mockExchange.mockResolvedValue(urnFor(UDP_ID));
     const legacy = vi.fn().mockResolvedValue(legacyIdentity);
     const lookup = createIdentityLookup({ legacy, logger: logger() as never });

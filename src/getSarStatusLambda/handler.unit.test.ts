@@ -1,13 +1,10 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { APIGatewayProxyEventV2, Context } from 'aws-lambda';
+import type { Context } from 'aws-lambda';
+import { apiEvent } from '../../libs/utils/api/test-event';
 
-import {
-  DynamoDBDocumentClient,
-  GetCommand,
-  QueryCommand,
-} from '@aws-sdk/lib-dynamodb';
+import { DynamoDBDocumentClient, GetCommand, QueryCommand } from '@aws-sdk/lib-dynamodb';
 import { mockClient } from 'aws-sdk-client-mock';
-import { IdentityRecordEntity, SAREntity } from 'libs/data-access/types/Entity';
+import type { IdentityRecordEntity, SAREntity } from 'libs/data-access/types/Entity';
 import { handler } from './handler';
 
 vi.hoisted(() => {
@@ -45,8 +42,7 @@ describe('getSarStatusLambda handler', () => {
     callbackWaitsForEmptyEventLoop: true,
     functionName: 'getSarStatusLambda',
     functionVersion: '1',
-    invokedFunctionArn:
-      'arn:aws:lambda:us-east-1:123456789012:function:getSarStatusLambda',
+    invokedFunctionArn: 'arn:aws:lambda:us-east-1:123456789012:function:getSarStatusLambda',
     memoryLimitInMB: '128',
     awsRequestId: 'test-request-id',
     logGroupName: '/aws/lambda/getSarStatusLambda',
@@ -62,16 +58,12 @@ describe('getSarStatusLambda handler', () => {
     vi.clearAllMocks();
   });
 
-  const createEvent = (headers, pathParameters): APIGatewayProxyEventV2 => ({
-    headers: { ...headers, 'requesting-service': 'app' },
-    requestContext: {} as any,
-    isBase64Encoded: false,
-    rawPath: '',
-    pathParameters,
-    rawQueryString: '',
-    version: '2.0',
-    routeKey: '$default',
-  });
+  const createEvent = (headers, pathParameters) =>
+    apiEvent({
+      headers: { ...headers, 'requesting-service': 'app' },
+      path: '',
+      pathParameters,
+    });
 
   describe('successful operations', () => {
     it('should return 200 with SAR data when SAR record is found', async () => {
